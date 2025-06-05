@@ -1,0 +1,11 @@
+
+.bg-color {
+  background: linear-gradient(135deg, #254bd4 0%, #2e26c9 60%, #210263 100%);
+}   
+
+
+.hightAdjust{
+  height: calc(100vh - 67px);
+  position: sticky;
+  top: 67px;
+}

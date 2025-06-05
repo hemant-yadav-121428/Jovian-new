@@ -1,0 +1,77 @@
+import os
+from datetime import date
+from dotenv import load_dotenv
+import logging
+from typing import Optional
+
+load_dotenv()
+
+class Config:
+    """
+    A class to handle configuration settings and logging for the application.
+    """
+    # --- Logging Setup ---
+    logging.basicConfig(
+        filename="app.log",
+        encoding="utf-8",
+        filemode="a",
+        format="{asctime} - {levelname} - {message}",
+        style="{",
+        datefmt="%Y-%m-%d %H:%M",
+    )
+    logger: logging.Logger = logging.getLogger(__name__)
+    logger.setLevel(logging.DEBUG)
+    console_handler: logging.StreamHandler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+    console_formatter: logging.Formatter = logging.Formatter("{asctime} - {levelname} - {message}", style="{")
+    console_handler.setFormatter(console_formatter)
+    logger.addHandler(console_handler)
+
+    # --- Environment Variables ---
+    HTML_OUTPUT_DIR: Optional[str] = os.getenv("HTML_OUTPUT_DIR")
+    TEMPLATE_FILE: Optional[str] = os.getenv("TEMPLATE_FILE")
+    C4_CONTAINER_PATH: Optional[str] = os.getenv("C4_CONTAINER_PATH")
+    STRIDE_PATH: Optional[str] = os.getenv("STRIDE_PATH")
+    PLANTUML_JAR_PATH: Optional[str] = os.getenv("PLANTUML_JAR_PATH")
+    DIAGRAM_OUTPUT_DIR: Optional[str] = os.getenv("DIAGRAM_OUTPUT_DIR")
+    ICON_DIR: Optional[str] = os.getenv("ICON_DIR")
+    OLLAMA_SERVICE_URL: Optional[str] = os.getenv("OLLAMA_SERVICE_URL")
+    DATABASE_URL: Optional[str] = os.getenv("DATABASE_URL")
+    SQLALCHEMY_DATABASE_URI = DATABASE_URL
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    JWT_SECRET = os.getenv("JWT_SECRET")
+    JWT_ISSUER = os.getenv("JWT_ISSUER")
+    JWT_AUDIENCE = os.getenv("JWT_AUDIENCE")
+    DEBUG: bool = False
+
+    # --- Check for required environment variables ---
+    required_vars = {
+        'HTML_OUTPUT_DIR': HTML_OUTPUT_DIR,
+        'TEMPLATE_FILE': TEMPLATE_FILE,
+        'C4_CONTAINER_PATH': C4_CONTAINER_PATH,
+        'STRIDE_PATH': STRIDE_PATH,
+        'PLANTUML_JAR_PATH': PLANTUML_JAR_PATH,
+        'DIAGRAM_OUTPUT_DIR': DIAGRAM_OUTPUT_DIR,
+        'ICON_DIR': ICON_DIR,
+        'OLLAMA_SERVICE_URL': OLLAMA_SERVICE_URL,
+        'DATABASE_URL': DATABASE_URL
+    }
+    missing_vars = [var for var, value in required_vars.items() if value is None]
+    if missing_vars:
+        logger.error(f"required variables not found: {', '.join(missing_vars)}")
+        raise EnvironmentError(f"required variables not found: {', '.join(missing_vars)}")
+
+    @staticmethod
+    def set_output_file(service_name: str) -> None:
+        """
+        Sets the output file path for the HTML report.
+        Args:
+            service_name (str): The name of the service for which the report is generated.
+        """
+        current_date: str = date.today().strftime("%Y-%m-%d")
+        os.makedirs(Config.HTML_OUTPUT_DIR, exist_ok=True)
+        os.makedirs(Config.DIAGRAM_OUTPUT_DIR, exist_ok=True)
+        Config.HTML_OUTPUT_FILE: str = os.path.join(
+            Config.HTML_OUTPUT_DIR,
+            f"{service_name.replace(' ', '_')}_{current_date}_ThreatModelingReport.html"
+        )

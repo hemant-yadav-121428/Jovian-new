@@ -1,0 +1,179 @@
+2025-06-04 11:06 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://10.0.0.5:5166
+2025-06-04 11:06 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-04 11:06 - INFO -  * Restarting with stat
+2025-06-04 11:06 - WARNING -  * Debugger is active!
+2025-06-04 11:06 - INFO -  * Debugger PIN: 421-466-332
+2025-06-04 11:08 - INFO - 127.0.0.1 - - [04/Jun/2025 11:08:40] "POST /api/Login HTTP/1.1" 200 -
+2025-06-04 11:08 - INFO - 127.0.0.1 - - [04/Jun/2025 11:08:40] "GET /api/Infoes/by-actor/7b9b3e02-5c6c-44e1-b0c1-b733e62ccff2 HTTP/1.1" 200 -
+2025-06-04 11:08 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:08 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:08 - INFO - 127.0.0.1 - - [04/Jun/2025 11:08:47] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:08 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:08 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:08 - INFO - 127.0.0.1 - - [04/Jun/2025 11:08:57] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:09 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:09 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:09 - INFO - 127.0.0.1 - - [04/Jun/2025 11:09:05] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:09 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://10.0.0.5:5166
+2025-06-04 11:09 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-04 11:09 - INFO -  * Restarting with stat
+2025-06-04 11:09 - WARNING -  * Debugger is active!
+2025-06-04 11:09 - INFO -  * Debugger PIN: 421-466-332
+2025-06-04 11:11 - INFO - 127.0.0.1 - - [04/Jun/2025 11:11:04] "GET /api/Infoes/by-actor/7b9b3e02-5c6c-44e1-b0c1-b733e62ccff2 HTTP/1.1" 200 -
+2025-06-04 11:11 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:11 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:11 - INFO - 127.0.0.1 - - [04/Jun/2025 11:11:08] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:11 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:11 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:11 - INFO - 127.0.0.1 - - [04/Jun/2025 11:11:31] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:11 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:11 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:11 - INFO - 127.0.0.1 - - [04/Jun/2025 11:11:37] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:14 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://10.0.0.5:5166
+2025-06-04 11:14 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-04 11:14 - INFO -  * Restarting with stat
+2025-06-04 11:14 - WARNING -  * Debugger is active!
+2025-06-04 11:14 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:15 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/routes/pipeline.py', reloading
+2025-06-04 11:15 - INFO -  * Restarting with stat
+2025-06-04 11:15 - WARNING -  * Debugger is active!
+2025-06-04 11:15 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:15 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/routes/pipeline.py', reloading
+2025-06-04 11:15 - INFO -  * Restarting with stat
+2025-06-04 11:15 - WARNING -  * Debugger is active!
+2025-06-04 11:15 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:15 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/routes/pipeline.py', reloading
+2025-06-04 11:15 - INFO -  * Restarting with stat
+2025-06-04 11:15 - WARNING -  * Debugger is active!
+2025-06-04 11:15 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:15 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://10.0.0.5:5166
+2025-06-04 11:15 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-04 11:15 - INFO -  * Restarting with stat
+2025-06-04 11:15 - WARNING -  * Debugger is active!
+2025-06-04 11:15 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:15 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:15 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:15 - INFO - 127.0.0.1 - - [04/Jun/2025 11:15:34] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:16 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:16 - INFO -  * Restarting with stat
+2025-06-04 11:16 - WARNING -  * Debugger is active!
+2025-06-04 11:16 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:16 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:16 - INFO -  * Restarting with stat
+2025-06-04 11:16 - WARNING -  * Debugger is active!
+2025-06-04 11:16 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:16 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:16 - INFO -  * Restarting with stat
+2025-06-04 11:17 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://10.0.0.5:5166
+2025-06-04 11:17 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-04 11:17 - INFO -  * Restarting with stat
+2025-06-04 11:17 - WARNING -  * Debugger is active!
+2025-06-04 11:17 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:17 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:17 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:17 - INFO - 127.0.0.1 - - [04/Jun/2025 11:17:04] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:17 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:17 - INFO -  * Restarting with stat
+2025-06-04 11:17 - WARNING -  * Debugger is active!
+2025-06-04 11:17 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:17 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:17 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:17 - INFO - 127.0.0.1 - - [04/Jun/2025 11:17:39] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:17 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:17 - INFO -  * Restarting with stat
+2025-06-04 11:17 - WARNING -  * Debugger is active!
+2025-06-04 11:17 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:18 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:18 - INFO -  * Restarting with stat
+2025-06-04 11:18 - WARNING -  * Debugger is active!
+2025-06-04 11:18 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:18 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:18 - INFO -  * Restarting with stat
+2025-06-04 11:18 - WARNING -  * Debugger is active!
+2025-06-04 11:18 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:18 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:18 - INFO -  * Restarting with stat
+2025-06-04 11:18 - WARNING -  * Debugger is active!
+2025-06-04 11:18 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:19 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:19 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:19 - INFO - 127.0.0.1 - - [04/Jun/2025 11:19:00] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:19 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:19 - INFO -  * Restarting with stat
+2025-06-04 11:19 - WARNING -  * Debugger is active!
+2025-06-04 11:19 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:19 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:19 - INFO -  * Restarting with stat
+2025-06-04 11:19 - WARNING -  * Debugger is active!
+2025-06-04 11:19 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:19 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:19 - INFO -  * Restarting with stat
+2025-06-04 11:19 - WARNING -  * Debugger is active!
+2025-06-04 11:19 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:19 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:19 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:19 - INFO - 127.0.0.1 - - [04/Jun/2025 11:19:49] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:19 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:19 - INFO -  * Restarting with stat
+2025-06-04 11:19 - WARNING -  * Debugger is active!
+2025-06-04 11:19 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:21 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://10.0.0.5:5166
+2025-06-04 11:21 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-04 11:21 - INFO -  * Restarting with stat
+2025-06-04 11:21 - WARNING -  * Debugger is active!
+2025-06-04 11:21 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:21 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:21 - INFO -  * Restarting with stat
+2025-06-04 11:21 - WARNING -  * Debugger is active!
+2025-06-04 11:21 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:21 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:21 - INFO -  * Restarting with stat
+2025-06-04 11:21 - WARNING -  * Debugger is active!
+2025-06-04 11:21 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:21 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:21 - INFO -  * Restarting with stat
+2025-06-04 11:21 - WARNING -  * Debugger is active!
+2025-06-04 11:21 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:21 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:21 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:21 - INFO - 127.0.0.1 - - [04/Jun/2025 11:21:39] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:21 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:21 - INFO -  * Restarting with stat
+2025-06-04 11:21 - WARNING -  * Debugger is active!
+2025-06-04 11:21 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:22 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:22 - INFO -  * Restarting with stat
+2025-06-04 11:22 - WARNING -  * Debugger is active!
+2025-06-04 11:22 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:22 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:22 - INFO -  * Restarting with stat
+2025-06-04 11:22 - WARNING -  * Debugger is active!
+2025-06-04 11:22 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:22 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/services/yaml_generation.py', reloading
+2025-06-04 11:22 - INFO -  * Restarting with stat
+2025-06-04 11:22 - WARNING -  * Debugger is active!
+2025-06-04 11:22 - INFO -  * Debugger PIN: 843-258-562
+2025-06-04 11:22 - ERROR - Prompt file config/file_selection_prompt.txt not found
+2025-06-04 11:22 - ERROR - Pipeline failed: [Errno 2] No such file or directory: 'config/file_selection_prompt.txt'
+2025-06-04 11:22 - INFO - 127.0.0.1 - - [04/Jun/2025 11:22:18] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-04 11:22 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/app.py', reloading
+2025-06-04 11:22 - INFO -  * Restarting with stat
+2025-06-04 11:22 - INFO -  * Restarting with stat

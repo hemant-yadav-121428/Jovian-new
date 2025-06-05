@@ -1,0 +1,151 @@
+import argparse
+import datetime
+import logging
+import os
+import requests
+import zipfile
+from pathlib import Path
+from yamlgeneration.structure_generator import generate_file_structure
+from yamlgeneration.file_selector import select_relevant_files
+from yamlgeneration.content_processor import process_file_contents
+from yamlgeneration.yaml_generator import generate_yaml
+from yamlgeneration.yaml_validator import validate_and_save_yaml
+from services import threat_modling
+from openai import OpenAI
+from models import db, Info  # <-- Add this import
+import uuid
+
+def setup_logging():
+    """Set up logging to file and console."""
+    os.makedirs("logs", exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        handlers=[
+            logging.FileHandler("logs/pipeline.log"),
+            logging.StreamHandler()
+        ]
+    )
+
+
+def download_github_repo(repo_URL):
+    """Download a GitHub repo as zip and save it, then extract."""
+    zip_url = repo_URL.rstrip('/') + '/archive/refs/heads/main.zip'
+    response = requests.get(zip_url)
+    if response.status_code == 200:
+        zip_path = Path("downloaded_repo.zip")
+        with open(zip_path, "wb") as f:
+            f.write(response.content)
+        logging.info(f"Downloaded repo zip to {zip_path}")
+        extract_zip(zip_path)
+    else:
+        logging.error(f"Failed to download repo: {response.status_code}")
+
+def save_zip(zip_file_content):
+    """Save zip content to file, then extract."""
+    zip_path = Path("uploaded_repo.zip")
+    with open(zip_path, "wb") as f:
+        f.write(zip_file_content)
+    logging.info(f"Saved uploaded zip to {zip_path}")
+    extract_zip(zip_path)
+
+def extract_zip(zip_path):
+    """Extract zip and run main pipeline on extracted folder, then delete the zip."""
+    extract_dir = Path("extracted_repo")
+    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        zip_ref.extractall(extract_dir)
+    logging.info(f"Extracted zip to {extract_dir}")
+    # Delete the zip file after extraction
+    try:
+        os.remove(zip_path)
+        logging.info(f"Deleted zip file: {zip_path}")
+    except Exception as e:
+        logging.error(f"Failed to delete zip file {zip_path}: {e}")
+    # Find the top-level directory in the zip
+    extracted_dirs = [d for d in extract_dir.iterdir() if d.is_dir()]
+    if extracted_dirs:
+        codebase_path = extracted_dirs[0]
+    else:
+        codebase_path = extract_dir
+    main(codebase_path)
+
+def main(codebase_path):
+    """Main function to run the YAML generator pipeline."""
+    setup_logging()
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
+        logging.error("OPENROUTER_API_KEY not set in environment variables")
+        raise ValueError("OPENROUTER_API_KEY not set in environment variables")
+
+    codebase_path = Path(codebase_path)
+    if not codebase_path.is_dir():
+        logging.error(f"Invalid codebase path: {codebase_path}")
+        raise ValueError(f"Invalid codebase path: {codebase_path}")
+
+    # --- Create Info entry before file selection ---
+    session = db.session
+    info_id = uuid.uuid4()
+    project_name = codebase_path.name
+    try:
+        info = Info(
+            id=str(info_id),
+            name=project_name,
+            repo_name=project_name,
+            scan_date=datetime.now(),
+            is_updated=False,
+            is_deleted=False,
+            status='notstarted'
+        )
+        session.add(info)
+        session.commit()
+        logging.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
+    except Exception as e:
+        session.rollback()
+        logging.error(f"Failed to create Info entry: {str(e)}")
+        raise
+    finally:
+        session.close()
+    # ------------------------------------------------
+
+    # Initialize OpenAI client with OpenRouter API
+    client = OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=api_key,
+    )
+    logging.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
+
+    try:
+        # Step 1: Generate file structure
+        logging.info("Generating file structure")
+        file_paths = generate_file_structure(codebase_path)
+
+        # Step 2: Select relevant files
+        logging.info("Selecting relevant files")
+        selected_files = select_relevant_files(client, file_paths, codebase_path)
+        if not selected_files:
+            logging.warning("No relevant files selected")
+            return
+
+        # Step 3: Process file contents
+        logging.info("Processing file contents")
+        summaries = process_file_contents(client, selected_files, codebase_path)
+        if not summaries:
+            logging.warning("No summaries generated")
+            return
+
+        # Step 4: Generate YAML
+        logging.info("Generating YAML")
+        yaml_content = generate_yaml(client, summaries)
+
+        # Step 5: Validate and save YAML
+        logging.info("Validating and saving YAML")
+        validate_and_save_yaml(client, yaml_content)
+
+        base_dir = Path(os.path.abspath(__file__)).parent.parent
+        yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
+
+        # Pass info_id to threat_modling.main if needed
+        # threat_modling.main(yaml_content, info_id=info_id)
+    except Exception as e:
+        logging.error(f"Pipeline failed: {str(e)}")
+        raise

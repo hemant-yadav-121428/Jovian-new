@@ -1,0 +1,45 @@
+@startuml
+skinparam {
+    BorderColor red
+    RoundCorner 20
+    Shadowing true
+}
+
+skinparam actor {
+    BackgroundColor #FFFFE0
+    BorderColor red
+    BorderThickness 2
+}
+
+skinparam entity {
+    BackgroundColor #FFFFE0
+    BorderColor red
+    BorderThickness 2
+}
+
+skinparam database {
+    BackgroundColor #FFFFE0
+    BorderColor black
+    BorderThickness 2
+}
+
+skinparam ArrowColor red
+skinparam LifeLineBorderColor red
+
+actor "Viewer" as Viewer
+actor "Content Admin" as Admin
+entity "Web Client" as WebClient
+entity "Streaming Server" as StreamingServer
+database "Content Database" as ContentDB
+entity "Content Delivery Network" as CDN
+entity "Metrics Service" as Metrics
+Viewer -> WebClient: HTTPS
+WebClient -> StreamingServer: HTTPS
+StreamingServer -> ContentDB: TCP
+ContentDB -> StreamingServer: TCP
+StreamingServer -> CDN: HTTPS
+CDN -> WebClient: HTTPS
+WebClient -> Viewer: HTTPS
+Admin -> StreamingServer: HTTPS
+StreamingServer -> Metrics: HTTPS
+@enduml

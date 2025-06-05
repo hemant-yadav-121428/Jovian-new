@@ -1,0 +1,103 @@
+<div
+  class="hightAdjust flex flex-col bg-color shadow-lg transition-all duration-300 overflow-hidden"
+  [class.w-64]="!collapsed"
+  [class.w-16]="collapsed"
+>
+  <!-- Navigation -->
+  <mat-nav-list class="flex-grow">
+    <div class="flex justify-between items-center">
+      <p
+        class="font-medium text-lg uppercase tracking-wide px-4 text-white"
+        *ngIf="!collapsed"
+      >
+        Menu
+      </p>
+      <!-- Hamburger Bar -->
+      <div class="flex items-center justify-end pr-2 pt-2" *ngIf="!collapsed">
+        <button
+          class="p-3 focus:outline-none hover:bg-blue-800 transition rounded-md"
+          (click)="toggleSidebar()"
+          aria-label="Toggle sidebar"
+        >
+          <i *ngIf="collapsed" class="fas fa-bars text-white"></i>
+          <i *ngIf="!collapsed" class="fas fa-arrow-left text-white"></i>
+        </button>
+      </div> 
+    </div>
+    <div class="flex items-center justify-center pr-2 pt-2" *ngIf="collapsed">
+      <button
+        class="p-3 focus:outline-none hover:bg-blue-800 transition rounded-md"
+        (click)="toggleSidebar()"
+        aria-label="Toggle sidebar"
+      >
+        <i *ngIf="collapsed" class="fas fa-bars text-white"></i>
+        <i *ngIf="!collapsed" class="fas fa-arrow-left text-white"></i>
+      </button>
+    </div>
+
+    <!-- New Analysis -->
+    <a
+      mat-list-item
+      (click)="openNewAnalysisModal()"
+      [disabled]="showNewAnalysisModal"
+      [ngClass]="{
+        'justify-center': collapsed,
+        'rounded-lg transition-all duration-200': true
+      }"
+    >
+      <i class="fas fa-plus-circle mr-2" *ngIf="!collapsed"></i>
+      <span *ngIf="!collapsed">New Analysis</span>
+      <i class="fas fa-plus-circle text-white text-xl" *ngIf="collapsed"></i>
+    </a>
+    <app-new-analysis-modal
+      *ngIf="showNewAnalysisModal"
+      (close)="closeNewAnalysisModal()"
+    ></app-new-analysis-modal>
+  </mat-nav-list>
+
+  <!-- Footer Links -->
+  <div
+    class="my-4 border-t border-gray-300 flex flex-col items-center space-y-2"
+  >
+    <!-- Profile -->
+    <a
+      mat-list-item
+      routerLink="/profile"
+      [ngClass]="{
+        'justify-center': collapsed,
+        'rounded-lg text-lg transition-all duration-200 hover:bg-blue-800 ': true
+      }"
+    >
+      <i class="fas fa-user-circle mr-2 text-white" *ngIf="!collapsed"></i>
+      <i
+        class="fas fa-user-circle mr-0 text-xl text-white"
+        *ngIf="collapsed"
+      ></i>
+      <span *ngIf="!collapsed">Profile</span>
+    </a>
+
+    <!-- Settings -->
+    <a
+      mat-list-item
+      routerLink="/settings"
+      [ngClass]="{
+        'justify-center': collapsed,
+        'rounded-lg text-lg transition-all duration-200 hover:bg-blue-800 ': true
+      }"
+    >
+      <i class="fas fa-cog text-xl text-white" *ngIf="collapsed"></i>
+      <i class="fas fa-cog mr-2 text-white" *ngIf="!collapsed"></i>
+      <span *ngIf="!collapsed">Settings</span>
+    </a>
+
+    <!-- Logout Button -->
+    <button
+      class="w-full bg-red-500 text-white py-2 rounded-lg text-sm font-medium hover:bg-red-600 transition mt-4 flex items-center justify-center"
+      (click)="logout()"
+    >
+      <i class="fas fa-sign-out-alt text-xl" *ngIf="collapsed"></i>
+      <i class="fas fa-sign-out-alt mr-2" *ngIf="!collapsed"></i>
+      <span *ngIf="!collapsed">Logout</span>
+    </button>
+  </div>
+</div>

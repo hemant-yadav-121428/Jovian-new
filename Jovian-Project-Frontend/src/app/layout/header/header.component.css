@@ -1,0 +1,43 @@
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(135deg, #254bd4 0%, #2e26c9 60%, #210263 100%);
+  color: #fff;
+  z-index: 50;
+}
+
+header a,
+header input,
+header button,
+header i {
+  color: #fff !important;
+}
+
+header input {
+  background: rgba(255,255,255,0.08);
+  border-color: #514ad8 ;
+  outline: none;
+}
+
+header input:focus {
+  outline: none;
+  box-shadow: none;
+  border-color: #6366f1; /* Optional: subtle highlight */
+}
+
+header input::placeholder {
+  color: #e0e7ff;
+  opacity: 1;
+}
+
+header button[type="submit"] {
+  background: #4f46e5;
+  border: none;
+}
+
+header button[type="submit"]:hover {
+  background: #463cce;
+}
+
