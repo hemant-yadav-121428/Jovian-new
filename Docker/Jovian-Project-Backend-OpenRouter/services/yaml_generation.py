@@ -1,5 +1,4 @@
 import argparse
-import datetime
 import logging
 import os
 import requests
@@ -12,8 +11,9 @@ from yamlgeneration.yaml_generator import generate_yaml
 from yamlgeneration.yaml_validator import validate_and_save_yaml
 from services import threat_modling
 from openai import OpenAI
-from models import db, Info  # <-- Add this import
+from models import db, Info  
 import uuid
+from datetime import datetime
 
 def setup_logging():
     """Set up logging to file and console."""
@@ -145,7 +145,7 @@ def main(codebase_path):
         yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
 
         # Pass info_id to threat_modling.main if needed
-        # threat_modling.main(yaml_content, info_id=info_id)
+        threat_modling.main(yaml_content, info_id=info_id)
     except Exception as e:
         logging.error(f"Pipeline failed: {str(e)}")
         raise
