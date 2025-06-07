@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./Jovian-Project-Backend-OpenRouter
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+    volumes:
+      - ./Jovian-Project-Backend-OpenRouter/logs:/app/logs
+    networks:
+      - jovian-network
+
+  frontend:
+    build:
+      context: ./Jovian-Project-Frontend
+    ports:
+      - "8080:80"
+    networks:
+      - jovian-network
+
+networks:
+  jovian-network:
+    driver: bridge

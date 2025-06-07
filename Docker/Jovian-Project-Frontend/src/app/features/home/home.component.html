@@ -1,3 +1,4 @@
+<app-toast [message]="errorMessage" [type]="errorType" class="bg-red-500 text-white"></app-toast>
 <div class="flex">
   <app-sidebar-home></app-sidebar-home>
   <div class="container mx-auto p-8">
@@ -14,8 +15,8 @@
       </button>
       <button
         class="px-6 py-2 font-medium text-blue-700 border-b-2 transition-all"
-        [ngClass]="{'border-blue-700': activeSection === 'ongoing', 'border-transparent': activeSection !== 'ongoing'}"
-        (click)="setActiveSection('ongoing')"
+        [ngClass]="{'border-blue-700': activeSection === 'inprogress', 'border-transparent': activeSection !== 'inprogress'}"
+        (click)="setActiveSection('inprogress')"
       >
         Ongoing Scan
       </button>
@@ -147,9 +148,9 @@
                 <span
                   class="px-4 py-1 rounded-full font-medium"
                   [ngClass]="{
-                    'bg-green-500 text-white': info.status === 'Completed',
-                    'bg-yellow-400 text-black': info.status === 'In Progress',
-                    'bg-red-500 text-white': info.status === 'Failed',
+                    'bg-green-500 text-white': info.status === 'completed',
+                    'bg-yellow-400 text-black': info.status === 'inprogress',
+                    'bg-red-500 text-white': info.status === 'failed',
                     'bg-gray-500 text-white': info.status === 'notstarted'
                   }"
                 >
@@ -172,7 +173,7 @@
     </div>
 
     <!-- Ongoing Scans Table -->
-    <div *ngIf="activeSection === 'ongoing'">
+    <div *ngIf="activeSection === 'inprogress'">
       <div class="overflow-x-auto border border-blue-200 rounded-xl">
         <table class="min-w-full bg-white shadow-xl text-base">
           <thead

@@ -1,14 +1,14 @@
 import { Component, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { SidebarHomeComponent } from '../../layout/sidebar-home/sidebar-home.component';
 import { InfoService } from '../../core/info.service';
+import { ToastComponent } from '../../shared/toast/toast.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [NgFor, RouterLink, NgClass, DatePipe, TitleCasePipe, SidebarHomeComponent, NgIf],
+  imports: [NgFor, RouterLink, NgClass, DatePipe, TitleCasePipe, SidebarHomeComponent, NgIf, ToastComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css']
 })
@@ -16,35 +16,45 @@ export class HomeComponent implements OnInit {
   infoList: any[] = [];
   completedScans: any[] = [];
   ongoingScans: any[] = [];
-  activeSection: 'completed' | 'ongoing' = 'completed';
+  activeSection: 'completed' | 'inprogress' = 'completed';
   sortColumn = '';
   sortDirection: 'asc' | 'desc' = 'asc';
+  errorMessage: string | null = null; // For toast message
+  errorType: string | null = null;
 
   constructor(private infoService: InfoService) { }
 
   ngOnInit() {
     const actorId = localStorage.getItem('actorId');
     if (actorId) {
-      this.infoService.getInfoByActor(actorId)
-        .subscribe({
-          next: (data) => {
-
-
-            this.infoList = data.data.map((info: any) => ({
-              ...info,
-              scanDate: new Date(info.ScanDate),
-              name: info.Name,
-              repoName: info.RepoName,
-              status: info.Status,
-              id: info.ID
-            }));
-            this.completedScans = this.infoList.filter(i => i.status?.toLowerCase() === 'completed');
-            this.ongoingScans = this.infoList.filter(i => i.status?.toLowerCase() !== 'completed');
-          },
-          error: (err) => {
+      this.infoService.getInfoByActor(actorId).subscribe({
+        next: (data) => {
+          this.infoList = data.data.map((info: any) => ({
+            ...info,
+            scanDate: new Date(info.ScanDate),
+            name: info.Name,
+            repoName: info.RepoName,
+            status: info.Status,
+            id: info.ID
+          }));
+          this.completedScans = this.infoList.filter(i => i.status?.toLowerCase() === 'completed');
+          this.ongoingScans = this.infoList.filter(i => i.status?.toLowerCase() !== 'completed');
+        
+        }
+        ,
+        error: (err) => {
+          if (err.status === 401) {
+            this.errorMessage = 'Session expired. Please log in again.';
+            this.errorType = "error"
+            setTimeout(() => {
+              this.errorMessage = null; // Clear the toast after 3 seconds
+              this.errorType = null;
+            }, 3000);
+          } else {
             console.error('Error fetching data:', err);
           }
-        });
+        }
+      });
     }
   }
 
@@ -80,7 +90,42 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  setActiveSection(section: 'completed' | 'ongoing') {
+  setActiveSection(section: 'completed' | 'inprogress') {
     this.activeSection = section;
+
+    const actorId = localStorage.getItem('actorId');
+    if (actorId) {
+      this.infoService.getInfoByActor(actorId).subscribe({
+        next: (data) => {
+          this.infoList = data.data.map((info: any) => ({
+            ...info,
+            scanDate: new Date(info.ScanDate),
+            name: info.Name,
+            repoName: info.RepoName,
+            status: info.Status,
+            id: info.ID,
+          }));
+
+          this.completedScans = this.infoList.filter(
+            (i) => i.status?.toLowerCase() === 'completed'
+          );
+          this.ongoingScans = this.infoList.filter(
+            (i) => i.status?.toLowerCase() !== 'completed'
+          );
+        },
+        error: (err) => {
+          if (err.status === 401) {
+            this.errorMessage = 'Session expired. Please log in again.';
+            this.errorType = "error"
+            setTimeout(() => {
+              this.errorMessage = null; // Clear the toast after 3 seconds
+              this.errorType = null
+            }, 3000);
+          } else {
+            console.error('Error fetching data:', err);
+          }
+        },
+      });
+    }
   }
 }

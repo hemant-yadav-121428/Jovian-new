@@ -17,6 +17,7 @@
         <button
           class="p-3 focus:outline-none hover:bg-blue-800 transition rounded-md"
           (click)="toggleSidebar()"
+          (keydown.enter)="toggleSidebar()"
           aria-label="Toggle sidebar"
         >
           <i *ngIf="collapsed" class="fas fa-bars text-white"></i>
@@ -39,6 +40,7 @@
     <a
       mat-list-item
       (click)="openNewAnalysisModal()"
+      (keydown.enter)="openNewAnalysisModal()"
       [disabled]="showNewAnalysisModal"
       [ngClass]="{
         'justify-center': collapsed,

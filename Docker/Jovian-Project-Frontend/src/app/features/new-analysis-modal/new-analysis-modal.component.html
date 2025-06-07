@@ -1,8 +1,10 @@
-<div class="fixed inset-0 backdrop-blur-sm bg-black/75 flex items-center justify-center z-50">
+
+<div class="fixed inset-0 backdrop-blur-sm bg-black/75 flex items-center justify-center z-80">
   <div class="bg-white rounded-xl w-full max-w-md">
+    <app-toast [message]="message" [type]="type" ></app-toast>
     <div class="flex justify-between items-center px-6 py-4">
       <h2 class="text-xl font-medium">Start New Analysis</h2>
-      <button (click)="close.emit()" aria-label="Close" class="text-red-500 text-2xl hover:text-red-700">
+      <button (click)="modalClosed.emit()" aria-label="Close" class="text-red-500 text-2xl hover:text-red-700">
         <i class="fas fa-times"></i>
       </button>
     </div>
@@ -22,10 +24,11 @@
         By ZIP File
       </button>
     </div>
-    <form class="p-6 space-y-4" (ngSubmit)="startAnalysis()">
+    <form class="p-6 space-y-4" >
       <div *ngIf="tab==='url'">
-        <label class="block mb-1">Repository URL:</label>
+        <label class="block mb-1" for="repoUrlInput">Repository URL:</label>
         <input
+          id="repoUrlInput"
           type="text"
           class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
           placeholder="Enter repository URL"
@@ -35,8 +38,9 @@
         />
       </div>
       <div *ngIf="tab==='local'">
-        <label class="block font-medium mb-1">Upload ZIP File:</label>
+        <label class="block font-medium mb-1" for="fileInput">Upload ZIP File:</label>
         <input
+          id="fileInput"
           type="file"
           class="w-full border rounded px-3 py-2"
           (change)="onFileSelected($event)"
@@ -51,8 +55,9 @@
         (click)="startAnalysis()"
       >
         <span *ngIf="!isLoading">START ANALYSIS</span>
-        <span *ngIf="isLoading"><i class="fas fa-spinner fa-spin"></i> Starting...</span>
+        <span *ngIf="isLoading"><i class="fas fa-spinner fa-spin"></i> Started Analysis Please Wait...</span>
       </button>
+      <p *ngIf="isLoading" class="center text-gray-400 italic">You can close this window, it will update automatically.</p>
     </form>
   </div>
 </div>

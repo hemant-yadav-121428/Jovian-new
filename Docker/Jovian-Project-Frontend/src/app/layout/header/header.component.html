@@ -2,9 +2,10 @@
   <!-- Left: Project Name -->
   <div class="text-2xl font-bold text-violet-800 tracking-wide">
     <a
-      class="hover:text-violet-600 transition"
-      style="cursor:pointer"
+      class="hover:text-violet-600 transition cursor-pointer"
       (click)="goToHome()"
+      (keyup.enter)="goToHome()"
+      tabindex="0"
       aria-label="Home"
     >
       Jovian Project
@@ -42,7 +43,10 @@
       >
         <div *ngIf="searching" class="px-4 py-3 text-blue-700">Loading...</div>
         <div *ngFor="let info of searchResults" class="px-4 py-3 hover:bg-blue-50 cursor-pointer flex flex-col"
-             (click)="goToReport(info)">
+             (click)="goToReport(info)"
+             (keyup.enter)="goToReport(info)"
+             tabindex="0"
+             [attr.aria-label]="'Open report for ' + (info.Name | titlecase)">
           <span class="font-medium text-blue-900">{{ info.Name | titlecase }}</span>
           <span class="text-xs text-gray-500">{{ info.RepoName | titlecase }}</span>
         </div>

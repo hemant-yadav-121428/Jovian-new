@@ -2,15 +2,15 @@ import { Component, OnInit } from '@angular/core';
 import { InfoService } from '../../core/info.service';
 import { NgClass, NgFor, NgIf, TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { ThreatService } from '../../core/threat.service';
 import { SidebarProjectComponent } from '../../layout/sidebar-project/sidebar-project.component';
+import { ToastComponent } from '../../shared/toast/toast.component';
 
 @Component({
   selector: 'app-threat-modling',
   templateUrl: './threat-modling.component.html',
   styleUrls: ['./threat-modling.component.css'],
-  imports: [NgIf, NgFor, NgClass, TitleCasePipe, FormsModule,SidebarProjectComponent,DatePipe],
+  imports: [NgIf, NgFor, NgClass, TitleCasePipe, FormsModule, SidebarProjectComponent, DatePipe, ToastComponent],
   standalone: true
 })
 export class ThreatModlingComponent implements OnInit {
@@ -23,6 +23,7 @@ export class ThreatModlingComponent implements OnInit {
   totalThreats = 0;
   reviewedThreats = 0;
   successMessage: string | null = null;
+  successType: string | null = null;
 
   threatDiagrams: any;
   sequenceDiagram: any;
@@ -33,7 +34,7 @@ export class ThreatModlingComponent implements OnInit {
   constructor(
     private infoService: InfoService,
     private threatService: ThreatService,
-  ) {}
+  ) { }
 
   ngOnInit() {
     const infoId = localStorage.getItem('currentProjectId');
@@ -49,8 +50,16 @@ export class ThreatModlingComponent implements OnInit {
     this.loading = true;
     this.infoService.getThreatDetails(infoId).subscribe({
       next: (data) => {
+        this.threatDetails = data;
 
-        this.threatDetails = data; // data is now an array
+        // Ensure threats exist and sort them by date and time (latest first)
+        if (this.threatDetails?.threats) {
+          this.threatDetails.threats.sort((a: any, b: any) => {
+            const dateA = new Date(a.ThreatDate).getTime();
+            const dateB = new Date(b.ThreatDate).getTime();
+            return dateB - dateA; // Sort descending (latest first)
+          });
+        }
 
         // Calculate total and reviewed threats
         const threats = Array.isArray(data.threats) ? data.threats : [];
@@ -62,6 +71,7 @@ export class ThreatModlingComponent implements OnInit {
             t.Justification &&
             t.Justification.trim().length > 0
         ).length;
+
         this.loading = false;
       },
       error: () => {
@@ -79,7 +89,7 @@ export class ThreatModlingComponent implements OnInit {
         this.sequenceDiagram = data.SequenceDiagram;
       },
       error: () => {
-        this.threatDiagrams ={};
+        this.threatDiagrams = {};
       }
     });
   }
@@ -91,10 +101,19 @@ export class ThreatModlingComponent implements OnInit {
       this.sortColumn = column;
       this.sortDirection = 'asc';
     }
+
     if (this.threatDetails?.threats) {
       this.threatDetails.threats.sort((a: any, b: any) => {
         let valA = a[column] ? a[column].toString().toLowerCase() : '';
         let valB = b[column] ? b[column].toString().toLowerCase() : '';
+        
+
+        if (column === 'Risk') {
+          const riskOrder = { 'low': 1, 'medium': 2, 'high': 3 };
+          valA = riskOrder[valA as keyof typeof riskOrder] || 0;
+          valB = riskOrder[valB as keyof typeof riskOrder] || 0;
+        }
+
         if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
         if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
         return 0;
@@ -114,7 +133,7 @@ export class ThreatModlingComponent implements OnInit {
 
   updateThreatStatusAndComment(threat: any) {
     this.threatService.getThreatById(threat.ID).subscribe((fullThreat) => {
-      
+
       const updatedThreat = {
         ID: fullThreat.ID,
         InfoID: fullThreat.InfoID,
@@ -138,7 +157,9 @@ export class ThreatModlingComponent implements OnInit {
       this.threatService.updateThreat(threat.ID, updatedThreat).subscribe({
         next: () => {
           this.successMessage = 'Review updated';
+          this.successType = "success"
           setTimeout(() => {
+            this.successMessage = null;
             this.successMessage = null;
           }, 3000);
         },

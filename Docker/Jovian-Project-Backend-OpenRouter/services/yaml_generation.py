@@ -144,8 +144,25 @@ def main(codebase_path):
         base_dir = Path(os.path.abspath(__file__)).parent.parent
         yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
 
+        print(base_dir)
+
         # Pass info_id to threat_modling.main if needed
         threat_modling.main(yaml_content, info_id=info_id)
     except Exception as e:
         logging.error(f"Pipeline failed: {str(e)}")
         raise
+    finally:
+        # Delete folder extracted_repo
+        import shutil
+        base_dir = Path(os.path.abspath(__file__)).parent.parent
+        extracted_repo_dir = os.path.join(base_dir, "extracted_repo")
+        try:
+            if os.path.exists(extracted_repo_dir):
+                shutil.rmtree(extracted_repo_dir)
+                logging.info(f"Deleted directory: {extracted_repo_dir}")
+            else:
+                logging.info(f"Directory does not exist: {extracted_repo_dir}")
+        except Exception as e:
+            logging.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
+
+
