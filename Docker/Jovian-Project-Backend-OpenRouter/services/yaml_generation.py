@@ -16,20 +16,7 @@ from models import InfoActor, db, Info
 import uuid
 from datetime import datetime
 from config import Config
-from sqlalchemy.exc import SQLAlchemyError, IntegrityError, OperationalError
 
-
-def setup_logging():
-    """Set up logging to file and console."""
-    os.makedirs("logs", exist_ok=True)
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s - %(levelname)s - %(message)s",
-        handlers=[
-            logging.FileHandler("logs/pipeline.log"),
-            logging.StreamHandler()
-        ]
-    )
 
 
 def download_github_repo(repo_URL, actor_id=None):
@@ -40,17 +27,17 @@ def download_github_repo(repo_URL, actor_id=None):
         zip_path = Path("downloaded_repo.zip")
         with open(zip_path, "wb") as f:
             f.write(response.content)
-        logging.info(f"Downloaded repo zip to {zip_path}")
+        Config.logger.info(f"Downloaded repo zip to {zip_path}")
         extract_zip(zip_path, actor_id)
     else:
-        logging.error(f"Failed to download repo: {response.status_code}")
+        Config.logger.error(f"Failed to download repo: {response.status_code}")
 
 def save_zip(zip_file_content, actor_id=None):
     """Save zip content to file, then extract."""
     zip_path = Path("uploaded_repo.zip")
     with open(zip_path, "wb") as f:
         f.write(zip_file_content)
-    logging.info(f"Saved uploaded zip to {zip_path}")
+    Config.logger.info(f"Saved uploaded zip to {zip_path}")
     extract_zip(zip_path, actor_id)
 
 def extract_zip(zip_path, actor_id=None):
@@ -58,13 +45,13 @@ def extract_zip(zip_path, actor_id=None):
     extract_dir = Path("extracted_repo")
     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
         zip_ref.extractall(extract_dir)
-    logging.info(f"Extracted zip to {extract_dir}")
+    Config.logger.info(f"Extracted zip to {extract_dir}")
     # Delete the zip file after extraction
     try:
         os.remove(zip_path)
-        logging.info(f"Deleted zip file: {zip_path}")
+        Config.logger.info(f"Deleted zip file: {zip_path}")
     except Exception as e:
-        logging.error(f"Failed to delete zip file {zip_path}: {e}")
+        Config.logger.error(f"Failed to delete zip file {zip_path}: {e}")
     # Find the top-level directory in the zip
     extracted_dirs = [d for d in extract_dir.iterdir() if d.is_dir()]
     if extracted_dirs:
@@ -146,16 +133,15 @@ def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bo
 
 def main(codebase_path, actor_id=None):
     """Main function to run the YAML generator pipeline."""
-    setup_logging()
     api_key = os.environ.get("OPENROUTER_API_KEY")
     
     if not api_key:
-        logging.error("OPENROUTER_API_KEY not set in environment variables")
+        Config.logger.error("OPENROUTER_API_KEY not set in environment variables")
         raise ValueError("OPENROUTER_API_KEY not set in environment variables")
 
     codebase_path = Path(codebase_path)
     if not codebase_path.is_dir():
-        logging.error(f"Invalid codebase path: {codebase_path}")
+        Config.logger.error(f"Invalid codebase path: {codebase_path}")
         raise ValueError(f"Invalid codebase path: {codebase_path}")
 
     # --- Create Info entry before file selection ---
@@ -174,17 +160,17 @@ def main(codebase_path, actor_id=None):
         )
         session.add(info)
         session.commit()
-        logging.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
+        Config.logger.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
 
         # Save actor info if actor_id is provided
         if actor_id:
             save_actorinfo(session, info_id, actor_id)
             session.commit()
-            logging.info(f"Saved actor info for Info ID {info_id} and Actor ID {actor_id}")
+            Config.logger.info(f"Saved actor info for Info ID {info_id} and Actor ID {actor_id}")
 
     except Exception as e:
         session.rollback()
-        logging.error(f"Failed to create Info entry or save actor info: {str(e)}")
+        Config.logger.error(f"Failed to create Info entry or save actor info: {str(e)}")
         raise
     finally:
         session.close()
@@ -195,33 +181,33 @@ def main(codebase_path, actor_id=None):
         base_url="https://openrouter.ai/api/v1",
         api_key=api_key,
     )
-    logging.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
+    Config.logger.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
     try:
         # Step 1: Generate file structure
-        logging.info("Generating file structure")
+        Config.logger.info("Generating file structure")
         file_paths = generate_file_structure(codebase_path)
 
         # Step 2: Select relevant files
-        logging.info("Selecting relevant files")
+        Config.logger.info("Selecting relevant files")
         selected_files = select_relevant_files(client, file_paths, codebase_path)
         if not selected_files:
-            logging.warning("No relevant files selected")
+            Config.logger.warning("No relevant files selected")
             return
 
         # Step 3: Process file contents
-        logging.info("Processing file contents")
+        Config.logger.info("Processing file contents")
         summaries = process_file_contents(client, selected_files, codebase_path)
         if not summaries:
-            logging.warning("No summaries generated")
+            Config.logger.warning("No summaries generated")
             return
 
         # Step 4: Generate YAML
-        logging.info("Generating YAML")
+        Config.logger.info("Generating YAML")
         yaml_content = generate_yaml(client, summaries)
 
         # Step 5: Validate and save YAML
-        logging.info("Validating and saving YAML")
+        Config.logger.info("Validating and saving YAML")
         validate_and_save_yaml(client, yaml_content)
 
         base_dir = Path(os.path.abspath(__file__)).parent.parent
@@ -232,10 +218,10 @@ def main(codebase_path, actor_id=None):
         threat_modling.main(yaml_content, info_id=info_id, actor_id=actor_id)
         # threat_modling.main("D:\\Coding\\company\\Jovian Project\\Docker\\Jovian-Project-Backend-OpenRouter\\output\\architecture.yaml", info_id=info_id, actor_id=actor_id)
     except requests.RequestException as e:
-        logging.error(f"Request failed: {str(e)}")
+        Config.logger.error(f"Request failed: {str(e)}")
         raise
     except Exception as e:
-        logging.error(f"Pipeline failed: {str(e)}")
+        Config.logger.error(f"Pipeline failed: {str(e)}")
         raise
     finally:
         # Delete folder extracted_repo
@@ -245,10 +231,10 @@ def main(codebase_path, actor_id=None):
         try:
             if os.path.exists(extracted_repo_dir):
                 shutil.rmtree(extracted_repo_dir)
-                logging.info(f"Deleted directory: {extracted_repo_dir}")
+                Config.logger.info(f"Deleted directory: {extracted_repo_dir}")
             else:
-                logging.info(f"Directory does not exist: {extracted_repo_dir}")
+                Config.logger.info(f"Directory does not exist: {extracted_repo_dir}")
         except Exception as e:
-            logging.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
+            Config.logger.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
 
 
