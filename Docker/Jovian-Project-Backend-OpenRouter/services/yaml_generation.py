@@ -213,15 +213,15 @@ def main(codebase_path, actor_id=None):
         base_dir = Path(os.path.abspath(__file__)).parent.parent
         yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
 
-
         # Pass info_id to threat_modling.main if needed
         threat_modling.main(yaml_content, info_id=info_id, actor_id=actor_id)
-        # threat_modling.main("D:\\Coding\\company\\Jovian Project\\Docker\\Jovian-Project-Backend-OpenRouter\\output\\architecture.yaml", info_id=info_id, actor_id=actor_id)
     except requests.RequestException as e:
         Config.logger.error(f"Request failed: {str(e)}")
+        _set_info_status_failed(str(info_id))
         raise
     except Exception as e:
         Config.logger.error(f"Pipeline failed: {str(e)}")
+        _set_info_status_failed(str(info_id))
         raise
     finally:
         # Delete folder extracted_repo
@@ -236,5 +236,20 @@ def main(codebase_path, actor_id=None):
                 Config.logger.info(f"Directory does not exist: {extracted_repo_dir}")
         except Exception as e:
             Config.logger.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
+
+def _set_info_status_failed(info_id):
+    """Set Info.status to 'failed' in the database."""
+    session = db.session
+    try:
+        info = session.query(Info).filter_by(id=str(info_id)).first()
+        if info:
+            info.status = 'failed'
+            session.commit()
+            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+    except Exception as e:
+        session.rollback()
+        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+    finally:
+        session.close()
 
 

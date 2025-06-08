@@ -281,6 +281,21 @@ def log(message: str) -> None:
 
         print(f"[DEBUG] {message}")
  
+def _set_info_status_failed(info_id):
+    """Set Info.status to 'failed' in the database."""
+    session = db.session
+    try:
+        info = session.query(Info).filter_by(id=str(info_id)).first()
+        if info:
+            info.status = 'failed'
+            session.commit()
+            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+    except Exception as e:
+        session.rollback()
+        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+    finally:
+        session.close()
+
 def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = False) -> dict:
     """
     Main function to generate a threat modeling report from a YAML file.
@@ -314,6 +329,8 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
 
         valid, service_info, message = YAMLDataHandler.load_and_validate_yaml_file(yaml_file)
         if not valid:
+            if info_id:
+                _set_info_status_failed(info_id)
             return {"success": False, "message": message}
 
         service_name = service_info.get('Description', {}).get('Name', 'Report')
@@ -340,6 +357,8 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
         try:
             threat_data = json.loads(threat_analysis_json)
         except json.JSONDecodeError as e:
+            if info_id:
+                _set_info_status_failed(info_id)
             return {"success": False, "message": f"Error parsing threat analysis JSON: {str(e)}"}
 
         actor_id_uuid = uuid.UUID(str(actor_id))
@@ -349,10 +368,14 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
 
         success, data = read_yaml(yaml_file)
         if not success:
+            if info_id:
+                _set_info_status_failed(info_id)
             return {"success": False, "message": data}
 
         success, message = generate_diagrams(data, threat_data)
         if not success:
+            if info_id:
+                _set_info_status_failed(info_id)
             return {"success": False, "message": message}
 
         save_diagram(info_id)
@@ -377,4 +400,6 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
 
     except Exception as e:
         Config.logger.error(f"Unexpected error: {str(e)}")
+        if info_id:
+            _set_info_status_failed(info_id)
         return {"success": False, "message": f"Unexpected error: {str(e)}"}

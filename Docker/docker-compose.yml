@@ -10,8 +10,6 @@ services:
       - .env
     environment:
       - FLASK_ENV=production
-    volumes:
-      - ./Jovian-Project-Backend-OpenRouter/logs:/app/logs # Ensure logs are mapped
     depends_on:
       - db
     networks:

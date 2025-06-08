@@ -26,7 +26,7 @@ class Info(db.Model):
     deleted_on = db.Column('deleted_on', db.DateTime)
     status = db.Column(
         'status',
-        db.Enum('notstarted', 'inprogress', 'completed', name='info_status_enum'),
+        db.Enum('notstarted', 'inprogress', 'completed', 'failed', name='info_status_enum'),
         nullable=True
     )
     threats = db.relationship("Threat", back_populates="info")
