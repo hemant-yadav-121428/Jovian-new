@@ -167,4 +167,19 @@ export class HomeComponent implements OnInit {
       });
     }
   }
+
+  showReportAlert(status: string) {
+    if (!status) {
+      alert('Scan is under progress.');
+      return;
+    }
+    const lowerStatus = status.toLowerCase();
+    if (lowerStatus === 'inprogress' || lowerStatus === 'notstarted') {
+      alert('Scan is under progress.');
+    } else if (lowerStatus === 'failed') {
+      alert('Scan failed. Try again.');
+    } else {
+      alert('Report is not available.');
+    }
+  }
 }

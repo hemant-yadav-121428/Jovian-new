@@ -168,13 +168,30 @@
                 </span>
               </td>
               <td class="w-32 px-6 py-4 text-base">
-                <a
-                  [routerLink]="['/', info.id, 'report']"
-                  (click)="setCurrentProjectId(info.id)"
-                  class="text-blue-700 hover:underline font-medium"
+                <ng-container
+                  *ngIf="
+                    info.status?.toLowerCase() === 'completed';
+                    else disabledReport
+                  "
                 >
-                  View Report
-                </a>
+                  <a
+                    [routerLink]="['/', info.id, 'report']"
+                    (click)="setCurrentProjectId(info.id)"
+                    class="text-blue-700 hover:underline font-medium"
+                  >
+                    View Report
+                  </a>
+                </ng-container>
+                <ng-template #disabledReport>
+                  <button
+                    type="button"
+                    class="text-gray-400 font-medium cursor-not-allowed"
+                    style="background: none; border: none; padding: 0"
+                    (click)="showReportAlert(info.status)"
+                  >
+                    View Report
+                  </button>
+                </ng-template>
               </td>
             </tr>
           </tbody>
@@ -318,13 +335,30 @@
                 </span>
               </td>
               <td class="w-32 px-6 py-4 text-base">
-                <a
-                  [routerLink]="['/', info.id, 'report']"
-                  (click)="setCurrentProjectId(info.id)"
-                  class="text-blue-700 hover:underline font-medium"
+                <ng-container
+                  *ngIf="
+                    info.status?.toLowerCase() === 'completed';
+                    else disabledReport
+                  "
                 >
-                  View Report
-                </a>
+                  <a
+                    [routerLink]="['/', info.id, 'report']"
+                    (click)="setCurrentProjectId(info.id)"
+                    class="text-blue-700 hover:underline font-medium"
+                  >
+                    View Report
+                  </a>
+                </ng-container>
+                <ng-template #disabledReport>
+                  <button
+                    type="button"
+                    class="text-gray-400 font-medium cursor-not-allowed"
+                    style="background: none; border: none; padding: 0"
+                    (click)="showReportAlert(info.status)"
+                  >
+                    View Report
+                  </button>
+                </ng-template>
               </td>
             </tr>
           </tbody>
