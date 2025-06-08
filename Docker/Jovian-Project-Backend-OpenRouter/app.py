@@ -1,5 +1,11 @@
 import logging
 import os
+from flask import Flask
+from flask_cors import CORS
+from config import Config
+from models import db, init_app
+from routes import auth_bp, info_bp, threat_bp
+from routes.pipeline import pipeline_bp
 
 os.makedirs("logs", exist_ok=True)
 logging.basicConfig(
@@ -11,16 +17,9 @@ logging.basicConfig(
     ]
 )
 
-# Now import the rest
-from flask import Flask
-from flask_cors import CORS
-from config import Config
-from models import db, init_app
-from routes import auth_bp, info_bp, threat_bp
-from routes.pipeline import pipeline_bp
 
 # --- Logging Setup ---
-logger = logging.getLogger("jovian_backend")
+logger = Config.logger
 
 # --- Flask App and Blueprints ---
 

@@ -177,3 +177,152 @@
 2025-06-04 11:22 - INFO -  * Detected change in '/home/devsecops/Website/Jovian-Project-Backend-Flask/app.py', reloading
 2025-06-04 11:22 - INFO -  * Restarting with stat
 2025-06-04 11:22 - INFO -  * Restarting with stat
+2025-06-08 12:32 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:32 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:32 - INFO -  * Restarting with stat
+2025-06-08 12:32 - WARNING -  * Debugger is active!
+2025-06-08 12:32 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:33 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:33 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:33 - INFO -  * Restarting with stat
+2025-06-08 12:33 - WARNING -  * Debugger is active!
+2025-06-08 12:33 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:41] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:41] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:41] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:42] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:46] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:47] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:33 - INFO - 127.0.0.1 - - [08/Jun/2025 12:33:48] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:34 - INFO - 127.0.0.1 - - [08/Jun/2025 12:34:00] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
+2025-06-08 12:34 - INFO - Inserting new InfoActor: <InfoActor (transient 2343412332160)>
+2025-06-08 12:34 - ERROR - Model inference failed for file selection: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2y5C2kIot5o13Pdx5qGDFKDwXrA'}
+2025-06-08 12:34 - ERROR - Pipeline failed: Model inference failed for file selection: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2y5C2kIot5o13Pdx5qGDFKDwXrA'}
+2025-06-08 12:34 - INFO - 127.0.0.1 - - [08/Jun/2025 12:34:09] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-08 12:35 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:35 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:35 - INFO -  * Restarting with stat
+2025-06-08 12:36 - WARNING -  * Debugger is active!
+2025-06-08 12:36 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:36 - INFO - 127.0.0.1 - - [08/Jun/2025 12:36:12] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
+2025-06-08 12:36 - INFO - Inserting new InfoActor: <InfoActor (transient 2077059861152)>
+2025-06-08 12:36 - ERROR - Model inference failed for file selection: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2y5C2kIot5o13Pdx5qGDFKDwXrA'}
+2025-06-08 12:36 - ERROR - Pipeline failed: Model inference failed for file selection: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2y5C2kIot5o13Pdx5qGDFKDwXrA'}
+2025-06-08 12:36 - INFO - 127.0.0.1 - - [08/Jun/2025 12:36:21] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-08 12:37 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:37 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:37 - INFO -  * Restarting with stat
+2025-06-08 12:37 - WARNING -  * Debugger is active!
+2025-06-08 12:37 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:37 - INFO - 127.0.0.1 - - [08/Jun/2025 12:37:30] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
+2025-06-08 12:37 - INFO - Inserting new InfoActor: <InfoActor (transient 2428901134448)>
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:20] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:21] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:21] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:22] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:29] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:29] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:30] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:30] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:31] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:39 - INFO - 127.0.0.1 - - [08/Jun/2025 12:39:32] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:41 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:41 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:41 - INFO -  * Restarting with stat
+2025-06-08 12:41 - WARNING -  * Debugger is active!
+2025-06-08 12:41 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:42 - INFO - 127.0.0.1 - - [08/Jun/2025 12:42:54] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:42 - WARNING - Invalid login attempt for email: aaa@aaa.com
+2025-06-08 12:42 - INFO - 127.0.0.1 - - [08/Jun/2025 12:42:54] "[31m[1mPOST /api/Login HTTP/1.1[0m" 401 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:01] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:43 - WARNING - Invalid login attempt for email: aaa@aaa.com
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:01] "[31m[1mPOST /api/Login HTTP/1.1[0m" 401 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:11] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:12] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:12] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:13] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:41] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:43 - WARNING - Invalid login attempt for email: aaa@aaa.com
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:42] "[31m[1mPOST /api/Login HTTP/1.1[0m" 401 -
+2025-06-08 12:43 - WARNING - Invalid login attempt for email: aaa@aaa.com
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:42] "[31m[1mPOST /api/Login HTTP/1.1[0m" 401 -
+2025-06-08 12:43 - WARNING - Invalid login attempt for email: aaa@aaa.com
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:44] "[31m[1mPOST /api/Login HTTP/1.1[0m" 401 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:57] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:57] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:58] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:43 - INFO - 127.0.0.1 - - [08/Jun/2025 12:43:58] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:04] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:05] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:05] "OPTIONS /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:05] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:06] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:06] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:07] "GET /api/Infoes/by-actor/036a369e-657a-49da-a7c6-4a5794067e4f HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - 127.0.0.1 - - [08/Jun/2025 12:44:11] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
+2025-06-08 12:44 - INFO - Inserting new InfoActor: <InfoActor (transient 1614582478128)>
+2025-06-08 12:46 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:46 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:46 - INFO -  * Restarting with stat
+2025-06-08 12:46 - WARNING -  * Debugger is active!
+2025-06-08 12:46 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:30] "OPTIONS /api/Register HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:31] "[35m[1mPOST /api/Register HTTP/1.1[0m" 201 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:32] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:33] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:33] "OPTIONS /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:33] "GET /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:34] "GET /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:35] "GET /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - 127.0.0.1 - - [08/Jun/2025 12:47:38] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
+2025-06-08 12:47 - INFO - Inserting new InfoActor: <InfoActor (transient 2163948545776)>
+2025-06-08 12:49 - ERROR - Failed to process src\services\api.ts: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:49 - ERROR - Failed to process server\models\Doctor.js: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:49 - ERROR - Failed to process server\routes\patients.js: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:49 - ERROR - Failed to process src\services\ecgService.ts: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-min. ', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '20', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749367200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:49 - ERROR - Failed to generate YAML: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-min. ', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '20', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749367200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:49 - ERROR - Pipeline failed: Failed to generate YAML: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-min. ', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '20', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749367200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:49 - INFO - 127.0.0.1 - - [08/Jun/2025 12:49:33] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
+2025-06-08 12:50 - INFO - 127.0.0.1 - - [08/Jun/2025 12:50:39] "OPTIONS /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:50 - INFO - 127.0.0.1 - - [08/Jun/2025 12:50:39] "GET /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:55 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5166
+ * Running on http://192.168.29.106:5166
+2025-06-08 12:55 - INFO - [33mPress CTRL+C to quit[0m
+2025-06-08 12:55 - INFO -  * Restarting with stat
+2025-06-08 12:55 - WARNING -  * Debugger is active!
+2025-06-08 12:55 - INFO -  * Debugger PIN: 423-185-823
+2025-06-08 12:56 - INFO - 127.0.0.1 - - [08/Jun/2025 12:56:00] "OPTIONS /api/Infoes/by-actor/15c11ea5-7176-4e17-809c-0e51efa6b729 HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:05] "OPTIONS /api/Register HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - User registered: bbb@bbb.com
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:06] "[35m[1mPOST /api/Register HTTP/1.1[0m" 201 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:09] "OPTIONS /api/Login HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - User logged in: bbb@bbb.com
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:10] "POST /api/Login HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:10] "OPTIONS /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:10] "GET /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:11] "GET /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:12] "GET /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:31] "OPTIONS /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:31] "GET /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:43] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
+2025-06-08 12:57 - INFO - Inserting new InfoActor: <InfoActor (transient 1542748396752)>

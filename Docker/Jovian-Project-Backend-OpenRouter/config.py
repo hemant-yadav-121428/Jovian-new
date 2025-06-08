@@ -19,12 +19,16 @@ class Config:
         style="{",
         datefmt="%Y-%m-%d %H:%M",
     )
-    logger: logging.Logger = logging.getLogger(__name__)
+    logger: logging.Logger = logging.getLogger("jovian_backend")
     logger.setLevel(logging.DEBUG)
-    console_handler: logging.StreamHandler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    console_formatter: logging.Formatter = logging.Formatter("{asctime} - {levelname} - {message}", style="{")
-    console_handler.setFormatter(console_formatter)
+    # Remove all handlers first to avoid duplicates
+    if logger.hasHandlers():
+        logger.handlers.clear()
+    # Console handler
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.DEBUG)  # Show all logs
+    formatter = logging.Formatter("{asctime} - {levelname} - {message}", style="{")
+    console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 
     # --- Environment Variables ---

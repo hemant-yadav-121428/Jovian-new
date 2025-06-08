@@ -1,29 +1,33 @@
-# Use Python 3.11 as the base image
+# Use official Python 3.11 image as base
 FROM python:3.11
 
-# Set the working directory inside the container
+# Set working directory inside container
 WORKDIR /app
 
-# Copy the entire project into the container
-COPY . /app
+# Copy only requirements first to leverage Docker cache
+COPY requirements.txt /app/
 
-# Install system dependencies
+# Install system dependencies and Python dependencies
 RUN apt-get update && \
-    apt-get install -y openjdk-17-jre unixodbc-dev graphviz curl apt-transport-https gnupg && \
+    apt-get install -y --no-install-recommends \
+        openjdk-17-jre \
+        unixodbc-dev \
+        graphviz \
+        curl \
+        apt-transport-https \
+        gnupg && \
     curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \
     curl https://packages.microsoft.com/config/debian/10/prod.list > /etc/apt/sources.list.d/mssql-release.list && \
     apt-get update && \
     ACCEPT_EULA=Y apt-get install -y msodbcsql17 && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    pip install --no-cache-dir -r requirements.txt
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+# Copy the rest of your backend app code
+COPY . /app
 
-# Copy the .env file into the container
-COPY .env /app/.env
+# Expose the port your Flask app runs on
+EXPOSE 5166
 
-# Expose the Flask application port
-EXPOSE 5000
-
-# Command to run the Flask application
+# Run the Flask application
 CMD ["python", "app.py", "--host=0.0.0.0"]

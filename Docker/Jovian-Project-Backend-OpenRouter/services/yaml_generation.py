@@ -198,39 +198,39 @@ def main(codebase_path, actor_id=None):
     logging.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
     try:
-        # # Step 1: Generate file structure
-        # logging.info("Generating file structure")
-        # file_paths = generate_file_structure(codebase_path)
+        # Step 1: Generate file structure
+        logging.info("Generating file structure")
+        file_paths = generate_file_structure(codebase_path)
 
-        # # Step 2: Select relevant files
-        # logging.info("Selecting relevant files")
-        # selected_files = select_relevant_files(client, file_paths, codebase_path)
-        # if not selected_files:
-        #     logging.warning("No relevant files selected")
-        #     return
+        # Step 2: Select relevant files
+        logging.info("Selecting relevant files")
+        selected_files = select_relevant_files(client, file_paths, codebase_path)
+        if not selected_files:
+            logging.warning("No relevant files selected")
+            return
 
-        # # Step 3: Process file contents
-        # logging.info("Processing file contents")
-        # summaries = process_file_contents(client, selected_files, codebase_path)
-        # if not summaries:
-        #     logging.warning("No summaries generated")
-        #     return
+        # Step 3: Process file contents
+        logging.info("Processing file contents")
+        summaries = process_file_contents(client, selected_files, codebase_path)
+        if not summaries:
+            logging.warning("No summaries generated")
+            return
 
-        # # Step 4: Generate YAML
-        # logging.info("Generating YAML")
-        # yaml_content = generate_yaml(client, summaries)
+        # Step 4: Generate YAML
+        logging.info("Generating YAML")
+        yaml_content = generate_yaml(client, summaries)
 
-        # # Step 5: Validate and save YAML
-        # logging.info("Validating and saving YAML")
-        # validate_and_save_yaml(client, yaml_content)
+        # Step 5: Validate and save YAML
+        logging.info("Validating and saving YAML")
+        validate_and_save_yaml(client, yaml_content)
 
-        # base_dir = Path(os.path.abspath(__file__)).parent.parent
-        # yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
+        base_dir = Path(os.path.abspath(__file__)).parent.parent
+        yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
 
 
         # Pass info_id to threat_modling.main if needed
-        # threat_modling.main(yaml_content, info_id=info_id, actor_id=actor_id)
-        threat_modling.main("D:\\Coding\\company\\Jovian Project\\Docker\\Jovian-Project-Backend-OpenRouter\\output\\architecture.yaml", info_id=info_id, actor_id=actor_id)
+        threat_modling.main(yaml_content, info_id=info_id, actor_id=actor_id)
+        # threat_modling.main("D:\\Coding\\company\\Jovian Project\\Docker\\Jovian-Project-Backend-OpenRouter\\output\\architecture.yaml", info_id=info_id, actor_id=actor_id)
     except requests.RequestException as e:
         logging.error(f"Request failed: {str(e)}")
         raise
