@@ -11,23 +11,24 @@ class Config:
     A class to handle configuration settings and logging for the application.
     """
     # --- Logging Setup ---
-    logging.basicConfig(
-        filename="app.log",
-        encoding="utf-8",
-        filemode="a",
-        format="{asctime} - {levelname} - {message}",
-        style="{",
-        datefmt="%Y-%m-%d %H:%M",
-    )
+    LOG_DIR = "logs"
+    LOG_FILE = os.path.join(LOG_DIR, "pipeline.log")
+    os.makedirs(LOG_DIR, exist_ok=True)
+
     logger: logging.Logger = logging.getLogger("jovian_backend")
     logger.setLevel(logging.DEBUG)
     # Remove all handlers first to avoid duplicates
     if logger.hasHandlers():
         logger.handlers.clear()
+    # File handler
+    file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8", mode="a")
+    file_handler.setLevel(logging.DEBUG)
+    formatter = logging.Formatter("{asctime} - {levelname} - {message}", style="{")
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
     # Console handler
     console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.DEBUG)  # Show all logs
-    formatter = logging.Formatter("{asctime} - {levelname} - {message}", style="{")
+    console_handler.setLevel(logging.DEBUG)
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 

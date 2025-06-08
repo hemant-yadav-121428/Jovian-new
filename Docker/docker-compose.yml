@@ -11,7 +11,7 @@ services:
     environment:
       - FLASK_ENV=production
     volumes:
-      - ./Jovian-Project-Backend-OpenRouter/logs:/app/logs
+      - ./Jovian-Project-Backend-OpenRouter/logs:/app/logs # Ensure logs are mapped
     depends_on:
       - db
     networks:
@@ -21,7 +21,7 @@ services:
     build:
       context: ./Jovian-Project-Frontend
     ports:
-      - "4200:80" 
+      - "4200:80"
     networks:
       - jovian-network
 

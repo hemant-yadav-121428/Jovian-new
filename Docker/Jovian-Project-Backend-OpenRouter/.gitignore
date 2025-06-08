@@ -3,9 +3,12 @@ __pycache__/
 venv
 .venv
 
+app.log
 
 output
 
 extracted_repo
 
 services/__pycache__
+
+logs

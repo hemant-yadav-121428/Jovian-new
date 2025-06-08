@@ -1,4 +1,3 @@
-import logging
 import os
 from flask import Flask
 from flask_cors import CORS
@@ -8,18 +7,9 @@ from routes import auth_bp, info_bp, threat_bp
 from routes.pipeline import pipeline_bp
 
 os.makedirs("logs", exist_ok=True)
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler("logs/pipeline.log"),
-        logging.StreamHandler()
-    ]
-)
-
 
 # --- Logging Setup ---
-logger = Config.logger
+logger = Config.logger  # Use the logger from config.py
 
 # --- Flask App and Blueprints ---
 
@@ -27,7 +17,6 @@ app = Flask(__name__)
 app.config.from_object(Config)
 CORS(app)
 init_app(app)
-
 
 # Register Blueprints
 app.register_blueprint(auth_bp)
@@ -45,7 +34,6 @@ def not_found(e):
 def server_error(e):
     logger.error("500 Internal Server Error: %s", e)
     return {"error": "Internal server error"}, 500
-
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5166)
