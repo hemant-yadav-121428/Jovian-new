@@ -326,3 +326,6 @@
 2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:31] "GET /api/Infoes/by-actor/c448abe9-9f5f-417b-94df-a6d14794de6f HTTP/1.1" 200 -
 2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:43] "OPTIONS /api/Analysis/by-repoURL HTTP/1.1" 200 -
 2025-06-08 12:57 - INFO - Inserting new InfoActor: <InfoActor (transient 1542748396752)>
+2025-06-08 12:57 - ERROR - Model inference failed for file selection: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:57 - ERROR - Pipeline failed: Model inference failed for file selection: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '50', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1749427200000'}, 'provider_name': None}}, 'user_id': 'user_2yDPyTiFlZhAIBFT14uiReOS5q0'}
+2025-06-08 12:57 - INFO - 127.0.0.1 - - [08/Jun/2025 12:57:54] "[35m[1mPOST /api/Analysis/by-repoURL HTTP/1.1[0m" 500 -
