@@ -4,170 +4,166 @@ db = SQLAlchemy()
 
 def init_app(app):
     db.init_app(app)
+    with app.app_context():
+        db.create_all()
 
 class User(db.Model):
-    __tablename__ = 'LOGIN'
-    id = db.Column('ID', db.String(36), primary_key=True)
-    email = db.Column('Email', db.String(200), unique=True, nullable=False)
-    password = db.Column('Password', db.String(255), nullable=False)
-    actor_id = db.Column('ActorID', db.String(36), nullable=True)
+    __tablename__ = 'login'
+    id = db.Column('id', db.String(36), primary_key=True)
+    email = db.Column('email', db.String(200), unique=True, nullable=False)
+    password = db.Column('password', db.String(255), nullable=False)
+    actor_id = db.Column('actor_id', db.String(36), nullable=True)
 
 class Info(db.Model): 
-    __tablename__ = "INFO"
-    id = db.Column('ID', db.String(36), primary_key=True)
-    name = db.Column('Name', db.String(200), nullable=False)
-    repo_name = db.Column('RepoName', db.String(200), nullable=False)
-    scan_date = db.Column('ScanDate', db.DateTime)
-    is_updated = db.Column('IsUpdated', db.Boolean, nullable=True)
-    is_deleted = db.Column('IsDeleted', db.Boolean, nullable=True)
-    updated_on = db.Column('UpdatedOn', db.DateTime)
-    deleted_on = db.Column('DeletedOn', db.DateTime)
+    __tablename__ = "info"
+    id = db.Column('id', db.String(36), primary_key=True)
+    name = db.Column('name', db.String(200), nullable=False)
+    repo_name = db.Column('repo_name', db.String(200), nullable=False)
+    scan_date = db.Column('scan_date', db.DateTime)
+    is_updated = db.Column('is_updated', db.Boolean, nullable=True)
+    is_deleted = db.Column('is_deleted', db.Boolean, nullable=True)
+    updated_on = db.Column('updated_on', db.DateTime)
+    deleted_on = db.Column('deleted_on', db.DateTime)
     status = db.Column(
-        'Status',
-        db.Enum('notstarted','inprogress','completed', name='info_status_enum'),
+        'status',
+        db.Enum('notstarted', 'inprogress', 'completed', name='info_status_enum'),
         nullable=True
     )
     threats = db.relationship("Threat", back_populates="info")
     threat_diagrams = db.relationship("ThreatDiagram", back_populates="info", foreign_keys="[ThreatDiagram.info_id]")
     info_actors = db.relationship("InfoActor", back_populates="info")
+
     def to_dict(self):
         return {
-            "ID": self.id,
-            "Name": self.name,
-            "RepoName": self.repo_name,
-            "ScanDate": self.scan_date.isoformat() if self.scan_date else None,
-            "IsUpdated": self.is_updated,
-            "IsDeleted": self.is_deleted,
-            "UpdatedOn": self.updated_on.isoformat() if self.updated_on else None,
-            "DeletedOn": self.deleted_on.isoformat() if self.deleted_on else None,
-            "Status": self.status
+            "id": self.id,
+            "name": self.name,
+            "repo_name": self.repo_name,
+            "scan_date": self.scan_date.isoformat() if self.scan_date else None,
+            "is_updated": self.is_updated,
+            "is_deleted": self.is_deleted,
+            "updated_on": self.updated_on.isoformat() if self.updated_on else None,
+            "deleted_on": self.deleted_on.isoformat() if self.deleted_on else None,
+            "status": self.status
         }
 
 class ThreatDiagram(db.Model):
-    __tablename__ = "THREATDIAGRAM"
-    id = db.Column('ID', db.String(36), primary_key=True)
-    info_id = db.Column('InfoID', db.String(36), db.ForeignKey("INFO.ID"), nullable=False)
-    sequence_diagram = db.Column('SequenceDiagram', db.Text)
-    flow_diagram = db.Column('FlowDiagram', db.Text)
+    __tablename__ = "threat_diagram"
+    id = db.Column('id', db.String(36), primary_key=True)
+    info_id = db.Column('info_id', db.String(36), db.ForeignKey("info.id"), nullable=False)
+    sequence_diagram = db.Column('sequence_diagram', db.LargeBinary)
+    flow_diagram = db.Column('flow_diagram', db.LargeBinary)
     info = db.relationship("Info", back_populates="threat_diagrams", foreign_keys=[info_id])
 
     def to_dict(self):
         return {
-            "ID": self.id,
-            "InfoID": self.info_id,
-            "SequenceDiagram": self.sequence_diagram,
-            "FlowDiagram": self.flow_diagram
+            "id": self.id,
+            "info_id": self.info_id,
+            "sequence_diagram": self.sequence_diagram,
+            "flow_diagram": self.flow_diagram
         }
 
 class Actor(db.Model):
-    __tablename__ = "ACTOR"
-    id = db.Column('ID', db.String(36), primary_key=True)
-    name = db.Column('Name', db.String(200), nullable=False)
-    email = db.Column('Email', db.String(200), nullable=False)
-    added_on = db.Column('AddedOn', db.DateTime)
-    updated_on = db.Column('UpdatedOn', db.DateTime)
+    __tablename__ = "actor"
+    id = db.Column('id', db.String(36), primary_key=True)
+    name = db.Column('name', db.String(200), nullable=False)
+    email = db.Column('email', db.String(200), nullable=False)
+    added_on = db.Column('added_on', db.DateTime)
+    updated_on = db.Column('updated_on', db.DateTime)
     status = db.Column(
-        'Status',
+        'status',
         db.Enum('enable', 'disable', name='actor_status_enum'),
         nullable=True
     )
     type = db.Column(
-        'Type',
+        'type',
         db.Enum('systemuser', 'individual', name='actor_type_enum'),
         nullable=True
     )
-    description = db.Column('Description', db.String(200))
+    description = db.Column('description', db.String(200))
     info_actors = db.relationship("InfoActor", back_populates="actor")
 
-
 class Threat(db.Model):
-    __tablename__ = "THREAT"
-    id = db.Column('ID', db.String(36), primary_key=True)
-    info_id = db.Column('InfoID', db.String(36), db.ForeignKey("INFO.ID"), nullable=False)
-    name = db.Column('Name', db.String(100), nullable=False)
-    scan_date = db.Column('ScanDate', db.DateTime)
-    scan_id = db.Column('ScanID', db.String(36))
-    threat_title = db.Column('ThreatTitle', db.Text)
-    threat_description = db.Column('ThreatDescription', db.Text)
-    categories = db.Column('Categories', db.Text)
-    remediation = db.Column('Remediation', db.Text)
-    threat_date = db.Column('ThreatDate', db.DateTime)
-    justification = db.Column('Justification', db.Text)
+    __tablename__ = "threat"
+    id = db.Column('id', db.String(36), primary_key=True)
+    info_id = db.Column('info_id', db.String(36), db.ForeignKey("info.id"), nullable=False)
+    name = db.Column('name', db.String(100), nullable=False)
+    scan_date = db.Column('scan_date', db.DateTime)
+    scan_id = db.Column('scan_id', db.String(36))
+    threat_title = db.Column('threat_title', db.Text)
+    threat_description = db.Column('threat_description', db.Text)
+    categories = db.Column('categories', db.Text)
+    remediation = db.Column('remediation', db.Text)
+    threat_date = db.Column('threat_date', db.DateTime)
+    justification = db.Column('justification', db.Text)
     risk = db.Column(
-        'Risk',
+        'risk',
         db.Enum('high', 'medium', 'low', name='threat_risk_enum'),
         nullable=True
     )
-    is_updated = db.Column('IsUpdated', db.Boolean, nullable=True)
-    is_deleted = db.Column('IsDeleted', db.Boolean, nullable=True)
-    updated_on = db.Column('UpdatedOn', db.DateTime)
-    deleted_on = db.Column('DeletedOn', db.DateTime)
+    is_updated = db.Column('is_updated', db.Boolean, nullable=True)
+    is_deleted = db.Column('is_deleted', db.Boolean, nullable=True)
+    updated_on = db.Column('updated_on', db.DateTime)
+    deleted_on = db.Column('deleted_on', db.DateTime)
     status = db.Column(
-        'Status',
+        'status',
         db.Enum('notstarted', 'needinvestigation', 'notapplicable', 'mitigated', name='threat_status_enum'),
         nullable=True
     )
     info = db.relationship("Info", back_populates="threats")
 
-
     def to_dict(self):
         return {
-            "ID": self.id,
-            "InfoID": self.info_id,
-            "Name": self.name,
-            "ScanDate": self.scan_date.isoformat() if self.scan_date else None,
-            "ScanID": self.scan_id,
-            "ThreatTitle": self.threat_title,
-            "ThreatDescription": self.threat_description,
-            "Categories": self.categories,
-            "Remediation": self.remediation,
-            "ThreatDate": self.threat_date.isoformat() if self.threat_date else None,
-            "Justification": self.justification,
-            "Risk": self.risk,
-            "IsUpdated": self.is_updated,
-            "IsDeleted": self.is_deleted,
-            "UpdatedOn": self.updated_on.isoformat() if self.updated_on else None,
-            "DeletedOn": self.deleted_on.isoformat() if self.deleted_on else None,
-            "Status": self.status
+            "id": self.id,
+            "info_id": self.info_id,
+            "name": self.name,
+            "scan_date": self.scan_date.isoformat() if self.scan_date else None,
+            "scan_id": self.scan_id,
+            "threat_title": self.threat_title,
+            "threat_description": self.threat_description,
+            "categories": self.categories,
+            "remediation": self.remediation,
+            "threat_date": self.threat_date.isoformat() if self.threat_date else None,
+            "justification": self.justification,
+            "risk": self.risk,
+            "is_updated": self.is_updated,
+            "is_deleted": self.is_deleted,
+            "updated_on": self.updated_on.isoformat() if self.updated_on else None,
+            "deleted_on": self.deleted_on.isoformat() if self.deleted_on else None,
+            "status": self.status
         }
 
 class InfoActor(db.Model):
-    __tablename__ = "INFO_ACTOR"
-    id = db.Column('ID', db.String(36), primary_key=True)
-    info_id = db.Column('InfoID', db.String(36), db.ForeignKey("INFO.ID"), nullable=False)
-    actor_id = db.Column('ActorID', db.String(36), db.ForeignKey("ACTOR.ID"), nullable=False)
-    is_updated = db.Column('IsUpdated', db.Boolean, nullable=True)
-    updated_on = db.Column('UpdatedOn', db.DateTime)
-    comment = db.Column('Comment', db.Text)
+    __tablename__ = "info_actor"
+    id = db.Column('id', db.String(36), primary_key=True)
+    info_id = db.Column('info_id', db.String(36), db.ForeignKey("info.id"), nullable=False)
+    actor_id = db.Column('actor_id', db.String(36), db.ForeignKey("actor.id"), nullable=False)
+    is_updated = db.Column('is_updated', db.Boolean, nullable=True)
+    updated_on = db.Column('updated_on', db.DateTime)
+    comment = db.Column('comment', db.Text)
     info = db.relationship("Info", back_populates="info_actors")
     actor = db.relationship("Actor", back_populates="info_actors")
 
-
-    
-
 class InfoSummaryDto:
     def __init__(self, info):
-        self.ID = info.id
-        self.Name = info.name
-        self.RepoName = info.repo_name
-        self.ScanDate = info.scan_date.isoformat() if info.scan_date else None
-        self.IsUpdated = info.is_updated
-        self.IsDeleted = info.is_deleted
-        self.UpdatedOn = info.updated_on.isoformat() if info.updated_on else None
-        self.DeletedOn = info.deleted_on.isoformat() if info.deleted_on else None
-        self.Status = info.status
-
-
+        self.id = info.id
+        self.name = info.name
+        self.repo_name = info.repo_name
+        self.scan_date = info.scan_date.isoformat() if info.scan_date else None
+        self.is_updated = info.is_updated
+        self.is_deleted = info.is_deleted
+        self.updated_on = info.updated_on.isoformat() if info.updated_on else None
+        self.deleted_on = info.deleted_on.isoformat() if info.deleted_on else None
+        self.status = info.status
 
     def to_dict(self):
         return {
-            "ID": self.ID,
-            "Name": self.Name,
-            "RepoName": self.RepoName,
-            "ScanDate": self.ScanDate,
-            "IsUpdated": self.IsUpdated,
-            "IsDeleted": self.IsDeleted,
-            "UpdatedOn": self.UpdatedOn,
-            "DeletedOn": self.DeletedOn,
-            "Status": self.Status
+            "id": self.id,
+            "name": self.name,
+            "repo_name": self.repo_name,
+            "scan_date": self.scan_date,
+            "is_updated": self.is_updated,
+            "is_deleted": self.is_deleted,
+            "updated_on": self.updated_on,
+            "deleted_on": self.deleted_on,
+            "status": self.status
         }

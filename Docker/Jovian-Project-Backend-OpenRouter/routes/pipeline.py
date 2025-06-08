@@ -12,10 +12,11 @@ pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
 def run_pipeline_api():
     data = request.json
     repo_URL = data.get('repo_URL')
-    if not repo_URL:
-        return jsonify({"error": "Missing repo_URL"}), 400
+    actor_id = data.get('actor_id')
+    if not repo_URL and not actor_id:
+        return jsonify({"error": "Missing repo_URL or actor_id"}), 400
     try:
-        result = download_github_repo(repo_URL)
+        result = download_github_repo(repo_URL, actor_id=actor_id)
         return jsonify({"message": "Pipeline executed", "result": result}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -30,9 +31,10 @@ def analyze_repo_by_zip():
         # Get the uploaded ZIP file
         zip_file = request.files['repoZip']
         zip_file_content = zip_file.read()
+        actor_id = request.form.get('actor_id')
 
         # Save and extract the ZIP file
-        extracted_folder = save_zip(zip_file_content)
+        extracted_folder = save_zip(zip_file_content,actor_id=actor_id)
 
         return jsonify({"message": "Pipeline executed successfully", "extracted_folder": extracted_folder}), 200
     except Exception as e:

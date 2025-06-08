@@ -26,20 +26,20 @@ skinparam database {
 skinparam ArrowColor red
 skinparam LifeLineBorderColor red
 
-actor "Viewer" as Viewer
-actor "Content Admin" as Admin
-entity "Web Client" as WebClient
-entity "Streaming Server" as StreamingServer
-database "Content Database" as ContentDB
-entity "Content Delivery Network" as CDN
-entity "Metrics Service" as Metrics
-Viewer -> WebClient: HTTPS
-WebClient -> StreamingServer: HTTPS
-StreamingServer -> ContentDB: TCP
-ContentDB -> StreamingServer: TCP
-StreamingServer -> CDN: HTTPS
-CDN -> WebClient: HTTPS
-WebClient -> Viewer: HTTPS
-Admin -> StreamingServer: HTTPS
-StreamingServer -> Metrics: HTTPS
+actor "Patient" as Patient
+actor "Doctor" as Doctor
+entity "React Frontend" as WebFrontend
+entity "Express API Server" as APIServer
+database "MongoDB Database" as MongoDB
+entity "Cloudinary Image Service" as Cloudinary
+entity "Flask Prediction Service" as FlaskServer
+database "Local Browser Database" as IndexedDB
+WebFrontend -> APIServer: HTTP
+APIServer -> MongoDB: TCP
+APIServer -> Cloudinary: HTTPS
+APIServer -> FlaskServer: HTTP
+WebFrontend -> IndexedDB: Local
+APIServer -> WebFrontend: HTTP
+Patient -> WebFrontend: HTTPS
+Doctor -> WebFrontend: HTTPS
 @enduml

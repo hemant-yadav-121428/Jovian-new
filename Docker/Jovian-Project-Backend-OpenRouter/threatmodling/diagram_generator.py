@@ -81,7 +81,7 @@ def generate_plantuml_code(data, threat_data, include_threats=False):
  
         Config.logger.debug(f"DataFlow contents: {data['DataFlow']}")
  
-        lines = []
+        lines = [] 
         data_flow = data.get('DataFlow', [])
         title = data.get('Description', {}).get('Name', 'Untitled_Diagram')
         lines.append(f"@startuml")

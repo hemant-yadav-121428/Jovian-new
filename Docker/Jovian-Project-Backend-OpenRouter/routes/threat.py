@@ -25,13 +25,14 @@ def update_threat_by_id(threat_id):
         return jsonify({"message": "Threat not found"}), 404
 
     data = request.json
-    if 'Status' in data:
-        threat.status = data['Status']
-    if 'Justification' in data:
-        threat.justification = data['Justification']
+    if 'status' in data:
+        threat.status = data['status']
+    if 'justification' in data:
+        threat.justification = data['justification']
     db.session.commit()
     logger.info("Threat updated: %s", threat_id)
     return jsonify(threat.to_dict()), 200
+
 
 @threat_bp.route('/Threat-diagram/<info_id>', methods=['GET'])
 @jwt_required
@@ -45,25 +46,18 @@ def get_threat_diagram_by_info_id(info_id):
         sequence_diagram_b64 = None
         flow_diagram_b64 = None
 
+        # Encode raw binary data directly to base64
         if diagram.sequence_diagram:
-            sequence_hex = diagram.sequence_diagram
-            if isinstance(sequence_hex, bytes):
-                sequence_hex = sequence_hex.decode('utf-8')
-            sequence_bytes = bytes.fromhex(sequence_hex)
-            sequence_diagram_b64 = base64.b64encode(sequence_bytes).decode('utf-8')
+            sequence_diagram_b64 = base64.b64encode(diagram.sequence_diagram).decode('utf-8')
 
         if diagram.flow_diagram:
-            flow_hex = diagram.flow_diagram
-            if isinstance(flow_hex, bytes):
-                flow_hex = flow_hex.decode('utf-8')
-            flow_bytes = bytes.fromhex(flow_hex)
-            flow_diagram_b64 = base64.b64encode(flow_bytes).decode('utf-8')
+            flow_diagram_b64 = base64.b64encode(diagram.flow_diagram).decode('utf-8')
 
         return jsonify({
-            "ID": str(diagram.id),
-            "InfoID": str(diagram.info_id),
-            "SequenceDiagram": sequence_diagram_b64,
-            "FlowDiagram": flow_diagram_b64
+            "id": str(diagram.id),
+            "info_id": str(diagram.info_id),
+            "sequence_diagram": sequence_diagram_b64,
+            "flow_diagram": flow_diagram_b64
         }), 200
 
     except Exception as e:

@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+from typing import Tuple, Union
 import requests
 import zipfile
 from pathlib import Path
@@ -11,9 +12,12 @@ from yamlgeneration.yaml_generator import generate_yaml
 from yamlgeneration.yaml_validator import validate_and_save_yaml
 from services import threat_modling
 from openai import OpenAI
-from models import db, Info  
+from models import InfoActor, db, Info  
 import uuid
 from datetime import datetime
+from config import Config
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError, OperationalError
+
 
 def setup_logging():
     """Set up logging to file and console."""
@@ -28,7 +32,7 @@ def setup_logging():
     )
 
 
-def download_github_repo(repo_URL):
+def download_github_repo(repo_URL, actor_id=None):
     """Download a GitHub repo as zip and save it, then extract."""
     zip_url = repo_URL.rstrip('/') + '/archive/refs/heads/main.zip'
     response = requests.get(zip_url)
@@ -37,19 +41,19 @@ def download_github_repo(repo_URL):
         with open(zip_path, "wb") as f:
             f.write(response.content)
         logging.info(f"Downloaded repo zip to {zip_path}")
-        extract_zip(zip_path)
+        extract_zip(zip_path, actor_id)
     else:
         logging.error(f"Failed to download repo: {response.status_code}")
 
-def save_zip(zip_file_content):
+def save_zip(zip_file_content, actor_id=None):
     """Save zip content to file, then extract."""
     zip_path = Path("uploaded_repo.zip")
     with open(zip_path, "wb") as f:
         f.write(zip_file_content)
     logging.info(f"Saved uploaded zip to {zip_path}")
-    extract_zip(zip_path)
+    extract_zip(zip_path, actor_id)
 
-def extract_zip(zip_path):
+def extract_zip(zip_path, actor_id=None):
     """Extract zip and run main pipeline on extracted folder, then delete the zip."""
     extract_dir = Path("extracted_repo")
     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
@@ -67,12 +71,84 @@ def extract_zip(zip_path):
         codebase_path = extracted_dirs[0]
     else:
         codebase_path = extract_dir
-    main(codebase_path)
+    main(codebase_path, actor_id=actor_id)
 
-def main(codebase_path):
+def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
+
+    """
+
+    Saves actor information to the database.
+ 
+    Args:
+
+        session (Session): The SQLAlchemy session.
+
+        info_id (UUID): The info ID.
+
+        actor_id (UUID): The actor ID.
+
+    """
+
+    try:
+
+        info_actor = InfoActor(
+
+            id=uuid.uuid4(),
+
+            info_id=info_id,
+
+            actor_id=actor_id,
+
+            is_updated=False,
+
+            updated_on=datetime.now(),
+
+            comment='Please provide comment'
+
+        )
+
+        Config.logger.info(f"Inserting new InfoActor: {info_actor}")
+
+        session.add(info_actor)
+
+    except IntegrityError as ie:
+
+        session.rollback()
+
+        Config.logger.error(f"IntegrityError to saving InfoActor: {str(ie)}")
+
+        return False, f"IntegrityError to saving InfoActor: {str(ie)}"
+
+    except OperationalError as oe:
+
+        session.rollback()
+
+        Config.logger.error(f"Operational Error to saving InfoActor: {str(oe)}")
+
+        return False, f"Operational Error to saving InfoActor: {str(oe)}"
+
+    except SQLAlchemyError as soe:
+
+        session.rollback()
+
+        Config.logger.error(f"SQLAlchemyError saving InfoActor: {str(soe)}")
+
+        return False, f"SQLAlchemyError saving InfoActor: {str(soe)}"
+
+    except Exception as e:
+
+        session.rollback()
+
+        Config.logger.error(f"Unexpected Error saving InfoActor: {str(e)}")
+
+        return False, f"Unexpected Error saving InfoActor: {str(soe)}"
+
+
+def main(codebase_path, actor_id=None):
     """Main function to run the YAML generator pipeline."""
     setup_logging()
     api_key = os.environ.get("OPENROUTER_API_KEY")
+    
     if not api_key:
         logging.error("OPENROUTER_API_KEY not set in environment variables")
         raise ValueError("OPENROUTER_API_KEY not set in environment variables")
@@ -99,9 +175,16 @@ def main(codebase_path):
         session.add(info)
         session.commit()
         logging.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
+
+        # Save actor info if actor_id is provided
+        if actor_id:
+            save_actorinfo(session, info_id, actor_id)
+            session.commit()
+            logging.info(f"Saved actor info for Info ID {info_id} and Actor ID {actor_id}")
+
     except Exception as e:
         session.rollback()
-        logging.error(f"Failed to create Info entry: {str(e)}")
+        logging.error(f"Failed to create Info entry or save actor info: {str(e)}")
         raise
     finally:
         session.close()
@@ -115,39 +198,42 @@ def main(codebase_path):
     logging.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
     try:
-        # Step 1: Generate file structure
-        logging.info("Generating file structure")
-        file_paths = generate_file_structure(codebase_path)
+        # # Step 1: Generate file structure
+        # logging.info("Generating file structure")
+        # file_paths = generate_file_structure(codebase_path)
 
-        # Step 2: Select relevant files
-        logging.info("Selecting relevant files")
-        selected_files = select_relevant_files(client, file_paths, codebase_path)
-        if not selected_files:
-            logging.warning("No relevant files selected")
-            return
+        # # Step 2: Select relevant files
+        # logging.info("Selecting relevant files")
+        # selected_files = select_relevant_files(client, file_paths, codebase_path)
+        # if not selected_files:
+        #     logging.warning("No relevant files selected")
+        #     return
 
-        # Step 3: Process file contents
-        logging.info("Processing file contents")
-        summaries = process_file_contents(client, selected_files, codebase_path)
-        if not summaries:
-            logging.warning("No summaries generated")
-            return
+        # # Step 3: Process file contents
+        # logging.info("Processing file contents")
+        # summaries = process_file_contents(client, selected_files, codebase_path)
+        # if not summaries:
+        #     logging.warning("No summaries generated")
+        #     return
 
-        # Step 4: Generate YAML
-        logging.info("Generating YAML")
-        yaml_content = generate_yaml(client, summaries)
+        # # Step 4: Generate YAML
+        # logging.info("Generating YAML")
+        # yaml_content = generate_yaml(client, summaries)
 
-        # Step 5: Validate and save YAML
-        logging.info("Validating and saving YAML")
-        validate_and_save_yaml(client, yaml_content)
+        # # Step 5: Validate and save YAML
+        # logging.info("Validating and saving YAML")
+        # validate_and_save_yaml(client, yaml_content)
 
-        base_dir = Path(os.path.abspath(__file__)).parent.parent
-        yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
+        # base_dir = Path(os.path.abspath(__file__)).parent.parent
+        # yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
 
-        print(base_dir)
 
         # Pass info_id to threat_modling.main if needed
-        threat_modling.main(yaml_content, info_id=info_id)
+        # threat_modling.main(yaml_content, info_id=info_id, actor_id=actor_id)
+        threat_modling.main("D:\\Coding\\company\\Jovian Project\\Docker\\Jovian-Project-Backend-OpenRouter\\output\\architecture.yaml", info_id=info_id, actor_id=actor_id)
+    except requests.RequestException as e:
+        logging.error(f"Request failed: {str(e)}")
+        raise
     except Exception as e:
         logging.error(f"Pipeline failed: {str(e)}")
         raise

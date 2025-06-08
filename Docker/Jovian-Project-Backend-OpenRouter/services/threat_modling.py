@@ -16,7 +16,7 @@ from typing import Tuple, Union, Any
 app = Flask(__name__)
 
 # Save the threats information to the database
-def save_threats_to_db(threat_analysis_json: str, project_name: str, service_name: str, scan_id: uuid.UUID, info_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
+def save_threats_to_db(threat_analysis_json: str, project_name: str, service_name: str, scan_id: uuid.UUID, info_id: uuid.UUID, actor_id_uuid: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
     """
     Saves threat information to the database.
  
@@ -29,18 +29,7 @@ def save_threats_to_db(threat_analysis_json: str, project_name: str, service_nam
     """
     session = db.session
     try:
-        # Save basic info
-        save_info(session, project_name, service_name, scan_id, info_id)
- 
-        # Fetch the default actor
-        default_actor = session.query(Actor).filter_by(name='AI-ThreatModeling').first()
-        if not default_actor:
-            Config.logger.error("Default actor 'AI-ThreatModeling' not found.")
-            return False, f"Default actor 'AI-ThreatModeling' not found"
- 
-        # Save actor info
-        save_actorinfo(session, info_id, default_actor.id)
- 
+
         # Save threats
         save_threats(session, threat_analysis_json, info_id, scan_id)
  
@@ -63,45 +52,7 @@ def save_threats_to_db(threat_analysis_json: str, project_name: str, service_nam
         return False, f"Unexpected Error saving threats to the database: {str(e)}"
     finally:
         session.close()
- 
-def save_info(session, project_name: str, service_name: str, scan_id: uuid.UUID, info_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
-    """
-    Saves basic information about the project and scan to the database.
- 
-    Args:
-        session (Session): The SQLAlchemy session.
-        project_name (str): The name of the project.
-        service_name (str): The name of the service.
-        scan_id (UUID): The scan ID.
-        info_id (UUID): The info ID.
-    """
-    try:
-        info = Info(
-            id=info_id,
-            name=project_name,
-            repo_name=service_name,
-            scan_date=datetime.now(),
-            is_updated=False,
-            is_deleted=False,
-            status='notstarted'
-        )
-        Config.logger.info(f"Inserting new Info: {info}")
-        session.add(info)
-    except IntegrityError as ie:
-        session.rollback()
-        Config.logger.error(f"IntegrityError to saving Info: {str(ie)}")
-        return False, f"IntegrityError to saving Info: {str(ie)}"
-    except OperationalError as oe:
-        session.rollback()
-        Config.logger.error(f"Operational Error to saving Info: {str(oe)}")
-        return False, f"Operational Error to saving Info: {str(oe)}"
-    except SQLAlchemyError as soe:
-        session.rollback()
-        Config.logger.error(f"SQLAlchemyError saving Info: {str(soe)}")
-        return False, f"SQLAlchemyError saving Info: {str(soe)}"
-    except Exception as e:
-        Config.logger.error(f"Unexpected Error saving Info: {str(e)}")
-        return False, f"Unexpected Error saving Info: {str(e)}"
+
  
 def save_diagram(info_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
     """
@@ -140,7 +91,7 @@ def save_diagram(info_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
 
             Config.logger.info(f"Data Flow Diagram Bytes: {data_flow_diagram[:100]}...")  # Print first 100 bytes
 
-            hex_flow_diagram = data_flow_diagram.hex()
+            hex_flow_diagram = data_flow_diagram
 
             threat_diagram.flow_diagram = hex_flow_diagram
 
@@ -162,7 +113,7 @@ def save_diagram(info_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
 
             Config.logger.info(f"Sequence Diagram Bytes: {sequence_diagram[:100]}...")  # Print first 100 bytes
 
-            hex_sequence_diagram = sequence_diagram.hex()
+            hex_sequence_diagram = sequence_diagram
 
             threat_diagram.sequence_diagram = hex_sequence_diagram
 
@@ -314,77 +265,6 @@ def save_threats(session, threat_analysis_json: str, info_id: uuid.UUID, scan_id
 
         return False, f"Error saving Threat: {str(e)}"
 
-def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
-
-    """
-
-    Saves actor information to the database.
- 
-    Args:
-
-        session (Session): The SQLAlchemy session.
-
-        info_id (UUID): The info ID.
-
-        actor_id (UUID): The actor ID.
-
-    """
-
-    try:
-
-        info_actor = InfoActor(
-
-            id=uuid.uuid4(),
-
-            info_id=info_id,
-
-            actor_id=actor_id,
-
-            is_updated=False,
-
-            updated_on=datetime.now(),
-
-            comment='Please provide comment'
-
-        )
-
-        Config.logger.info(f"Inserting new InfoActor: {info_actor}")
-
-        session.add(info_actor)
-
-    except IntegrityError as ie:
-
-        session.rollback()
-
-        Config.logger.error(f"IntegrityError to saving InfoActor: {str(ie)}")
-
-        return False, f"IntegrityError to saving InfoActor: {str(ie)}"
-
-    except OperationalError as oe:
-
-        session.rollback()
-
-        Config.logger.error(f"Operational Error to saving InfoActor: {str(oe)}")
-
-        return False, f"Operational Error to saving InfoActor: {str(oe)}"
-
-    except SQLAlchemyError as soe:
-
-        session.rollback()
-
-        Config.logger.error(f"SQLAlchemyError saving InfoActor: {str(soe)}")
-
-        return False, f"SQLAlchemyError saving InfoActor: {str(soe)}"
-
-    except Exception as e:
-
-        session.rollback()
-
-        Config.logger.error(f"Unexpected Error saving InfoActor: {str(e)}")
-
-        return False, f"Unexpected Error saving InfoActor: {str(soe)}"
- 
-
 def log(message: str) -> None:
 
     """
@@ -401,7 +281,7 @@ def log(message: str) -> None:
 
         print(f"[DEBUG] {message}")
  
-def main(yaml_file: str, info_id: str = None, debug: bool = False) -> dict:
+def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = False) -> dict:
     """
     Main function to generate a threat modeling report from a YAML file.
 
@@ -462,8 +342,10 @@ def main(yaml_file: str, info_id: str = None, debug: bool = False) -> dict:
         except json.JSONDecodeError as e:
             return {"success": False, "message": f"Error parsing threat analysis JSON: {str(e)}"}
 
+        actor_id_uuid = uuid.UUID(str(actor_id))
 
-        save_threats_to_db(threat_analysis_json, service_name, service_name, scan_id, info_id)
+        save_threats_to_db(threat_analysis_json, service_name, service_name, scan_id, info_id, actor_id_uuid)
+        Config.logger.info(f"Threats saved to database for Info ID: {info_id}")
 
         success, data = read_yaml(yaml_file)
         if not success:

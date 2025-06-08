@@ -1,36 +1,36 @@
 @startuml
-!include ../../uml_files/C4_Container.puml
-!include ../../uml_files/stride.puml
+!include ..\..\uml_files\C4_Container.puml
+!include ..\..\uml_files\stride.puml
 
-!include ../../uml_files/icons/devicons/webplatform.puml
-!include ../../uml_files/icons/font-awesome-5/database.puml
-!include ../../uml_files/icons/font-awesome-5/server.puml
+!include ..\..\uml_files\icons\devicons2\mongodb.puml
+!include ..\..\uml_files\icons\font-awesome-5\flask.puml
+!include ..\..\uml_files\icons\font-awesome-5\react.puml
 
 System_Boundary(PublicNetwork, "PublicNetwork") {
-    Person(Viewer, "Viewer", "")
-    Container(WebClient, "Web Client", "Application", $sprite=webplatform)
+    Person(Patient, "Patient", "")
+    Person(Doctor, "Doctor", "")
+    Container(WebFrontend, "React Frontend", "WebClient", $sprite=react)
 }
 System_Boundary(InternalNetwork, "InternalNetwork") {
-    Container(StreamingServer, "Streaming Server", "Server", $sprite=server)
-    ContainerDb(ContentDB, "Content Database", "", $sprite=database)
-    Container(Metrics, "Metrics Service", "Monitoring")
-}
-System_Boundary(AdminNetwork, "AdminNetwork") {
-    Person(Admin, "Content Admin", "")
+    Container(APIServer, "Express API Server", "Server")
+    ContainerDb(MongoDB, "MongoDB Database", "", $sprite=mongodb)
+    Container(FlaskServer, "Flask Prediction Service", "Server", $sprite=flask)
 }
 System_Boundary(ExternalServices, "ExternalServices") {
-    Container(CDN, "Content Delivery Network", "ExternalService")
+    Container(Cloudinary, "Cloudinary Image Service", "ExternalService")
+}
+System_Boundary(ClientStorage, "ClientStorage") {
+    ContainerDb(IndexedDB, "Local Browser Database", "")
 }
 
 SHOW_LEGEND()
-Rel(Viewer, WebClient, "HTTPS")
-Rel(WebClient, StreamingServer, "HTTPS")
-Rel(StreamingServer, ContentDB, "TCP")
-Rel(ContentDB, StreamingServer, "TCP")
-Rel(StreamingServer, CDN, "HTTPS")
-Rel(CDN, WebClient, "HTTPS")
-Rel(WebClient, Viewer, "HTTPS")
-Rel(Admin, StreamingServer, "HTTPS")
-Rel(StreamingServer, Metrics, "HTTPS")
+Rel(WebFrontend, APIServer, "HTTP")
+Rel(APIServer, MongoDB, "TCP")
+Rel(APIServer, Cloudinary, "HTTPS")
+Rel(APIServer, FlaskServer, "HTTP")
+Rel(WebFrontend, IndexedDB, "Local")
+Rel(APIServer, WebFrontend, "HTTP")
+Rel(Patient, WebFrontend, "HTTPS")
+Rel(Doctor, WebFrontend, "HTTPS")
 
 @enduml

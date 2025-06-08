@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify, current_app
-from models import db, User
+from models import db, User, Actor  # Add Actor import
 from marshmallow import Schema, fields, ValidationError
 import bcrypt
 import uuid
@@ -15,7 +15,6 @@ logger = logging.getLogger("jovian_backend")
 class RegisterSchema(Schema):
     email = fields.Email(required=True)
     password = fields.Str(required=True, validate=lambda p: len(p) >= 8)
-    actorId = fields.Str(required=True)
 
 class LoginSchema(Schema):
     email = fields.Email(required=True)
@@ -61,10 +60,25 @@ def register():
 
     email = data['email']
     password = data['password']
-    actor_id = data['actorId']
     if User.query.filter_by(email=email).first():
         logger.info("Registration failed: Email already exists (%s)", email)
         return jsonify({"message": "Email already exists"}), 400
+
+    actor_id = str(uuid.uuid4())
+    now = datetime.datetime.utcnow()
+    # Create Actor entry
+    actor = Actor(
+        id=actor_id,
+        name=email.split('@')[0],  # Use part before @ as name, or customize as needed
+        email=email,
+        added_on=now,
+        updated_on=now,
+        status='enable',
+        type='individual',
+        description='Auto-created on registration'
+    )
+    db.session.add(actor)
+
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     user = User(id=str(uuid.uuid4()), email=email, password=hashed, actor_id=actor_id)
     db.session.add(user)
