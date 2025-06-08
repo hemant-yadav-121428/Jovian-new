@@ -39,7 +39,7 @@ def login():
             'actorId': user.actor_id,
             'iss': current_app.config['JWT_ISSUER'],
             'aud': current_app.config['JWT_AUDIENCE'],
-            'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=1)
+            'exp': datetime.datetime() + datetime.timedelta(hours=1)
         }
         token = jwt.encode(payload, current_app.config['JWT_SECRET'], algorithm='HS256')
         logger.info("User logged in: %s", user.email)

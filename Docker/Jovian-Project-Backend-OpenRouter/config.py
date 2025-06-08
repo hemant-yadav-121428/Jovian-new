@@ -3,8 +3,20 @@ from datetime import date
 from dotenv import load_dotenv
 import logging
 from typing import Optional
+from datetime import datetime, timedelta, timezone
 
 load_dotenv()
+
+class ISTFormatter(logging.Formatter):
+    def formatTime(self, record, datefmt=None):
+        # Convert UTC time to IST (UTC+5:30)
+        ist = timezone(timedelta(hours=5, minutes=30))
+        ct = datetime.fromtimestamp(record.created, tz=ist)
+        if datefmt:
+            s = ct.strftime(datefmt)
+        else:
+            s = ct.strftime("%Y-%m-%d %H:%M:%S %Z")
+        return s
 
 class Config:
     """
@@ -23,7 +35,7 @@ class Config:
     # File handler
     file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8", mode="a")
     file_handler.setLevel(logging.DEBUG)
-    formatter = logging.Formatter("{asctime} - {levelname} - {message}", style="{")
+    formatter = ISTFormatter("{asctime} - {levelname} - {message}", style="{")
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
     # Console handler

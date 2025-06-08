@@ -14,8 +14,10 @@ from services import threat_modling
 from openai import OpenAI
 from models import InfoActor, db, Info  
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from config import Config
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 
@@ -153,7 +155,7 @@ def main(codebase_path, actor_id=None):
             id=str(info_id),
             name=project_name,
             repo_name=project_name,
-            scan_date=datetime.now(),
+            scan_date=datetime.now(IST),
             is_updated=False,
             is_deleted=False,
             status='notstarted'

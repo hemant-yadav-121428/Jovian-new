@@ -38,7 +38,7 @@ def login():
             'actorId': user.actor_id,
             'iss': current_app.config['JWT_ISSUER'],
             'aud': current_app.config['JWT_AUDIENCE'],
-            'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=1)
+            'exp': datetime.datetime.now() + datetime.timedelta(hours=1)
         }
         token = jwt.encode(payload, current_app.config['JWT_SECRET'], algorithm='HS256')
         logger.info("User logged in: %s", user.email)
@@ -65,7 +65,7 @@ def register():
         return jsonify({"message": "Email already exists"}), 400
 
     actor_id = str(uuid.uuid4())
-    now = datetime.datetime.utcnow()
+    now = datetime.datetime.now()
     # Create Actor entry
     actor = Actor(
         id=actor_id,

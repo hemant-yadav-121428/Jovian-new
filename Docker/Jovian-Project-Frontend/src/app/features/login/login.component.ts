@@ -30,7 +30,7 @@ export class LoginComponent {
           localStorage.setItem('token', res.token);
           this.router.navigate(['/home']);
         },
-        
+
         error: (err) => {
           // Display different messages based on status code
           if (err.status === 401) {
@@ -43,13 +43,16 @@ export class LoginComponent {
             this.errorMessage = 'Service is temporarily unavailable. Please try again later.';
           } else if (err.status === 0) {
             this.errorMessage = 'Unable to connect to the server. Please check your network.';
-          } else 
-          {
+          } else {
             this.errorMessage = 'An unexpected error occurred. Please try again.';
           }
         }
       });
     }
+  }
+
+  goToRegister() {
+    this.router.navigate(['/register']);
   }
 }
 
