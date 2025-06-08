@@ -12,3 +12,5 @@ extracted_repo
 services/__pycache__
 
 logs
+
+reports
