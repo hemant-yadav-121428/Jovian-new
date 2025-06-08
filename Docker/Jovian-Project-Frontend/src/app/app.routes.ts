@@ -10,10 +10,12 @@ import { DASTComponent } from './features/dast/dast.component';
 import { SCAComponent } from './features/sca/sca.component';
 import { ThreatModlingComponent } from './features/threat-modling/threat-modling.component';
 import { SASTComponent } from './features/sast/sast.component';
+import { RegistrationComponent } from './features/register/register.component';
 
 export const routes: Routes = [
     { path: '', component: WelcomeComponent },
     { path: 'login', component: LoginComponent },
+    { path: 'register', component: RegistrationComponent },
     {
         path: '',
         component: ShellComponent,

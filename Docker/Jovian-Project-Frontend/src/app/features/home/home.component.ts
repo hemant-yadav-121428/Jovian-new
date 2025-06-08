@@ -4,6 +4,7 @@ import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { SidebarHomeComponent } from '../../layout/sidebar-home/sidebar-home.component';
 import { InfoService } from '../../core/info.service';
 import { ToastComponent } from '../../shared/toast/toast.component';
+import { RefreshService } from '../../shared/service/refresh.service';
 
 @Component({
   selector: 'app-home',
@@ -22,7 +23,11 @@ export class HomeComponent implements OnInit {
   errorMessage: string | null = null; // For toast message
   errorType: string | null = null;
 
-  constructor(private infoService: InfoService) { }
+  constructor(private infoService: InfoService, private refreshService: RefreshService) {
+    this.refreshService.refreshNeeded.subscribe(() => {
+      this.loadData(); // Replace with your actual data loading method
+    });
+  }
 
   ngOnInit() {
     const actorId = localStorage.getItem('actorId');
@@ -31,15 +36,49 @@ export class HomeComponent implements OnInit {
         next: (data) => {
           this.infoList = data.data.map((info: any) => ({
             ...info,
-            scanDate: new Date(info.ScanDate),
-            name: info.Name,
-            repoName: info.RepoName,
-            status: info.Status,
-            id: info.ID
+            scanDate: new Date(info.scan_date),
+            name: info.name,
+            repoName: info.repo_name,
+            status: info.status,
+            id: info.id
           }));
           this.completedScans = this.infoList.filter(i => i.status?.toLowerCase() === 'completed');
           this.ongoingScans = this.infoList.filter(i => i.status?.toLowerCase() !== 'completed');
-        
+
+        }
+        ,
+        error: (err) => {
+          if (err.status === 401) {
+            this.errorMessage = 'Session expired. Please log in again.';
+            this.errorType = "error"
+            setTimeout(() => {
+              this.errorMessage = null; // Clear the toast after 3 seconds
+              this.errorType = null;
+            }, 3000);
+          } else {
+            console.error('Error fetching data:', err);
+          }
+        }
+      });
+    }
+  }
+
+  loadData() {
+    const actorId = localStorage.getItem('actorId');
+    if (actorId) {
+      this.infoService.getInfoByActor(actorId).subscribe({
+        next: (data) => {
+          this.infoList = data.data.map((info: any) => ({
+            ...info,
+            scanDate: new Date(info.scan_date),
+            name: info.name,
+            repoName: info.repo_name,
+            status: info.status,
+            id: info.id
+          }));
+          this.completedScans = this.infoList.filter(i => i.status?.toLowerCase() === 'completed');
+          this.ongoingScans = this.infoList.filter(i => i.status?.toLowerCase() !== 'completed');
+
         }
         ,
         error: (err) => {
@@ -99,11 +138,11 @@ export class HomeComponent implements OnInit {
         next: (data) => {
           this.infoList = data.data.map((info: any) => ({
             ...info,
-            scanDate: new Date(info.ScanDate),
-            name: info.Name,
-            repoName: info.RepoName,
-            status: info.Status,
-            id: info.ID,
+            scanDate: new Date(info.scan_date),
+            name: info.name,
+            repoName: info.repo_name,
+            status: info.status,
+            id: info.id,
           }));
 
           this.completedScans = this.infoList.filter(

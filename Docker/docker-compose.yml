@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   backend:
@@ -10,6 +10,8 @@ services:
       - FLASK_ENV=production
     volumes:
       - ./Jovian-Project-Backend-OpenRouter/logs:/app/logs
+    depends_on:
+      - db
     networks:
       - jovian-network
 
@@ -17,10 +19,26 @@ services:
     build:
       context: ./Jovian-Project-Frontend
     ports:
-      - "8080:80"
+      - "8081:80" # Changed from 8080:80 to 8081:80
+    networks:
+      - jovian-network
+
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: temp
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
     networks:
       - jovian-network
 
 networks:
   jovian-network:
     driver: bridge
+
+volumes:
+  db_data:

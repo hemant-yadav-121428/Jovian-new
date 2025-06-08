@@ -58,7 +58,7 @@ export class HeaderComponent {
     } else {
       this.searchResults = this.allRepos.filter((info: any) =>
         (info.name && info.name.toLowerCase().includes(this.searchTerm.toLowerCase())) ||
-        (info.repoName && info.repoName.toLowerCase().includes(this.searchTerm.toLowerCase()))
+        (info.repo_name && info.repo_name.toLowerCase().includes(this.searchTerm.toLowerCase()))
       );
     }
   }
@@ -76,10 +76,10 @@ export class HeaderComponent {
   }
 
   goToReport(info: any) {
-    localStorage.setItem('currentProjectId', info.ID);
+    localStorage.setItem('currentProjectId', info.id);
     this.searchResults = [];
     this.searchTerm = '';
     this.dropdownOpen = false;
-    this.router.navigate(['/', info.ID, 'report']);
+    this.router.navigate(['/', info.id, 'report']);
   }
 }

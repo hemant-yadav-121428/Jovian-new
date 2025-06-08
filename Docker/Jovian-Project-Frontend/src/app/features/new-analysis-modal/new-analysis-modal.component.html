@@ -1,31 +1,42 @@
-
-<div class="fixed inset-0 backdrop-blur-sm bg-black/75 flex items-center justify-center z-80">
+<div
+  class="fixed inset-0 backdrop-blur-sm bg-black/75 flex items-center justify-center z-80"
+>
   <div class="bg-white rounded-xl w-full max-w-md">
-    <app-toast [message]="message" [type]="type" ></app-toast>
+    <app-toast [message]="message" [type]="type"></app-toast>
     <div class="flex justify-between items-center px-6 py-4">
       <h2 class="text-xl font-medium">Start New Analysis</h2>
-      <button (click)="modalClosed.emit()" aria-label="Close" class="text-red-500 text-2xl hover:text-red-700">
+      <button
+        (click)="close.emit()"
+        aria-label="Close"
+        class="text-red-500 text-2xl hover:text-red-700"
+      >
         <i class="fas fa-times"></i>
       </button>
     </div>
     <div class="flex">
       <button
         class="flex-1 py-2"
-        [ngClass]="{'border-b-2 border-blue-600 text-blue-700': tab==='url', 'text-gray-700': tab!=='url'}"
-        (click)="tab='url'"
+        [ngClass]="{
+          'border-b-2 border-blue-600 text-blue-700': tab === 'url',
+          'text-gray-700': tab !== 'url'
+        }"
+        (click)="tab = 'url'"
       >
         By Repository URL
       </button>
       <button
         class="flex-1 py-2"
-        [ngClass]="{'border-b-2 border-blue-600 text-blue-700': tab==='local', 'text-gray-700': tab!=='local'}"
-        (click)="tab='local'"
+        [ngClass]="{
+          'border-b-2 border-blue-600 text-blue-700': tab === 'local',
+          'text-gray-700': tab !== 'local'
+        }"
+        (click)="tab = 'local'"
       >
         By ZIP File
       </button>
     </div>
-    <form class="p-6 space-y-4" >
-      <div *ngIf="tab==='url'">
+    <form class="p-6 space-y-4">
+      <div *ngIf="tab === 'url'">
         <label class="block mb-1" for="repoUrlInput">Repository URL:</label>
         <input
           id="repoUrlInput"
@@ -37,8 +48,10 @@
           required
         />
       </div>
-      <div *ngIf="tab==='local'">
-        <label class="block font-medium mb-1" for="fileInput">Upload ZIP File:</label>
+      <div *ngIf="tab === 'local'">
+        <label class="block font-medium mb-1" for="fileInput"
+          >Upload ZIP File:</label
+        >
         <input
           id="fileInput"
           type="file"
@@ -55,9 +68,14 @@
         (click)="startAnalysis()"
       >
         <span *ngIf="!isLoading">START ANALYSIS</span>
-        <span *ngIf="isLoading"><i class="fas fa-spinner fa-spin"></i> Started Analysis Please Wait...</span>
+        <span *ngIf="isLoading"
+          ><i class="fas fa-spinner fa-spin"></i> Started Analysis Please
+          Wait...</span
+        >
       </button>
-      <p *ngIf="isLoading" class="center text-gray-400 italic">You can close this window, it will update automatically.</p>
+      <p *ngIf="isLoading" class="center text-gray-400 italic">
+        You can close this window, it will update automatically.
+      </p>
     </form>
   </div>
 </div>

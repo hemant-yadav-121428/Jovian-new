@@ -18,7 +18,7 @@ RUN npm run build -- --configuration production
 FROM nginx:alpine
 
 # Copy the built files from the previous stage
-COPY --from=build /app/dist/jovian-project-frontend /usr/share/nginx/html
+COPY --from=build /app/dist/jovian-project-frontend/browser /usr/share/nginx/html
 
 # Copy custom Nginx configuration (optional)
 # Uncomment the following line if you have a custom nginx.conf file

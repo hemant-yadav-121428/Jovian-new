@@ -46,9 +46,9 @@
              (click)="goToReport(info)"
              (keyup.enter)="goToReport(info)"
              tabindex="0"
-             [attr.aria-label]="'Open report for ' + (info.Name | titlecase)">
-          <span class="font-medium text-blue-900">{{ info.Name | titlecase }}</span>
-          <span class="text-xs text-gray-500">{{ info.RepoName | titlecase }}</span>
+             [attr.aria-label]="'Open report for ' + (info.name | titlecase)">
+          <span class="font-medium text-blue-900">{{ info.name | titlecase }}</span>
+          <span class="text-xs text-gray-500">{{ info.repo_name | titlecase }}</span>
         </div>
         <div *ngIf="!searching && searchResults.length === 0" class="px-4 py-3 text-gray-500">No results found.</div>
       </div>

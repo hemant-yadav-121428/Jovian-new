@@ -66,10 +66,10 @@ export class ThreatModlingComponent implements OnInit {
         this.totalThreats = threats.length;
         this.reviewedThreats = threats.filter(
           (t: any) =>
-            t.Status &&
-            t.Status !== 'notstarted' &&
-            t.Justification &&
-            t.Justification.trim().length > 0
+            t.status &&
+            t.status !== 'notstarted' &&
+            t.justification &&
+            t.justification.trim().length > 0
         ).length;
 
         this.loading = false;
@@ -81,12 +81,12 @@ export class ThreatModlingComponent implements OnInit {
     });
   }
 
-  fetchThreatDiagrams(infoId: string) {
-    this.threatService.getThreatDiagramsByInfoId(infoId).subscribe({
+  fetchThreatDiagrams(info_id: string) {
+    this.threatService.getThreatDiagramsByInfoId(info_id).subscribe({
       next: (data) => {
         this.threatDiagrams = data
-        this.flowDiagram = data.FlowDiagram;
-        this.sequenceDiagram = data.SequenceDiagram;
+        this.flowDiagram = data.flow_diagram;
+        this.sequenceDiagram = data.sequence_diagram;
       },
       error: () => {
         this.threatDiagrams = {};
@@ -106,7 +106,7 @@ export class ThreatModlingComponent implements OnInit {
       this.threatDetails.threats.sort((a: any, b: any) => {
         let valA = a[column] ? a[column].toString().toLowerCase() : '';
         let valB = b[column] ? b[column].toString().toLowerCase() : '';
-        
+
 
         if (column === 'Risk') {
           const riskOrder = { 'low': 1, 'medium': 2, 'high': 3 };
@@ -132,35 +132,44 @@ export class ThreatModlingComponent implements OnInit {
   }
 
   updateThreatStatusAndComment(threat: any) {
-    this.threatService.getThreatById(threat.ID).subscribe((fullThreat) => {
-
+    this.threatService.getThreatById(threat.id).subscribe((fullThreat) => {
       const updatedThreat = {
-        ID: fullThreat.ID,
-        InfoID: fullThreat.InfoID,
-        Name: fullThreat.Name,
-        ScanDate: fullThreat.ScanDate,
-        ScanID: fullThreat.ScanID,
-        ThreatTitle: fullThreat.ThreatTitle,
-        ThreatDescription: fullThreat.ThreatDescription,
-        Categories: fullThreat.Categories,
-        Remediation: fullThreat.Remediation,
-        ThreatDate: fullThreat.ThreatDate,
-        Justification: threat.Justification ?? fullThreat.Justification,
-        Risk: fullThreat.Risk,
-        IsUpdated: true,
-        IsDeleted: fullThreat.IsDeleted,
-        UpdatedOn: new Date().toISOString(),
-        DeletedOn: fullThreat.DeletedOn,
-        Status: threat.Status ?? fullThreat.Status
+        id: fullThreat.id,
+        info_id: fullThreat.info_id,
+        name: fullThreat.name,
+        scan_date: fullThreat.scan_date,
+        scan_id: fullThreat.scan_id,
+        threat_title: fullThreat.threat_title,
+        threat_description: fullThreat.threat_description,
+        categories: fullThreat.categories,
+        remediation: fullThreat.remediation,
+        threat_date: fullThreat.threat_date,
+        justification: threat.justification ?? fullThreat.justification,
+        risk: fullThreat.risk,
+        is_updated: true,
+        is_deleted: fullThreat.is_deleted,
+        updated_on: new Date().toISOString(),
+        deleted_on: fullThreat.deleted_on,
+        status: threat.status ?? fullThreat.status
       };
 
-      this.threatService.updateThreat(threat.ID, updatedThreat).subscribe({
+      this.threatService.updateThreat(threat.id, updatedThreat).subscribe({
         next: () => {
           this.successMessage = 'Review updated';
           this.successType = "success"
+          // Recalculate reviewedThreats count
+          if (this.threatDetails?.threats) {
+            this.reviewedThreats = this.threatDetails.threats.filter(
+              (t: any) =>
+                t.status &&
+                t.status !== 'notstarted' &&
+                t.justification &&
+                t.justification.trim().length > 0
+            ).length;
+          }
           setTimeout(() => {
             this.successMessage = null;
-            this.successMessage = null;
+            this.successType = null;
           }, 3000);
         },
         error: (err) => {

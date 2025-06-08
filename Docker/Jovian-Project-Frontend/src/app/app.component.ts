@@ -14,6 +14,6 @@ export class AppComponent {
   constructor(private router: Router) { }
   
   needsPadding(): boolean {
-    return !['/login', '/'].includes(this.router.url);
+    return !['/login', '/register', '/'].includes(this.router.url);
   }
 }

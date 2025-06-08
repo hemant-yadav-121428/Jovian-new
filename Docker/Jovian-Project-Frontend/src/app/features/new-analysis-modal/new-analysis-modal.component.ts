@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { NewAnalysisService } from '../../core/new-analysis.service';
 import { ToastComponent } from '../../shared/toast/toast.component';
 import { Router } from '@angular/router'; // Import Router
+import { RefreshService } from '../../shared/service/refresh.service';
 
 @Component({
   selector: 'app-new-analysis-modal',
@@ -14,18 +15,22 @@ import { Router } from '@angular/router'; // Import Router
   providers: [NewAnalysisService]
 })
 export class NewAnalysisModalComponent {
-  @Output() modalClosed = new EventEmitter<void>();
+  @Output() close = new EventEmitter<void>();
 
-  tab: 'url' | 'local' = 'url'; // Toggle between URL and ZIP file upload
+  tab: 'url' | 'local' = 'url';
   repoUrl = '';
-  selectedFile: File | null = null; // Holds the uploaded ZIP file
+  selectedFile: File | null = null;
   isLoading = false;
   error: string | null = null;
   message: string | null = null;
   type: string | null = null;
+  actorId = localStorage.getItem('actorId') || '';
 
-
-  constructor(private analysisService: NewAnalysisService, private router: Router) {} // Inject Router
+  constructor(
+    private analysisService: NewAnalysisService,
+    private router: Router,
+    private refreshService: RefreshService
+  ) { }
 
   startAnalysis() {
     if (this.isLoading) {
@@ -38,7 +43,7 @@ export class NewAnalysisModalComponent {
 
     if (this.tab === 'url') {
       // Analyze by repository URL
-      const payload = { repo_URL: this.repoUrl };
+      const payload = { repo_URL: this.repoUrl, actor_id: this.actorId };
       this.analysisService.analyzeByRepoURL(payload).subscribe({
         next: () => {
           this.message = 'Analysis Completed.';
@@ -46,11 +51,12 @@ export class NewAnalysisModalComponent {
           setTimeout(() => {
             this.message = null; // Clear the toast after 3 seconds
             this.type = null;
-            this.modalClosed.emit(); // Automatically close the modal after 4 seconds
-            this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-              this.router.navigate([this.router.url]); // Refresh the current route
-            });
+            this.close.emit(); // Automatically close the modal after 4 seconds
           }, 3000);
+          this.router.navigateByUrl('/home', { skipLocationChange: true }).then(() => {
+            this.refreshService.triggerRefresh();
+            this.close.emit();
+          });
           this.isLoading = false;
         },
         error: (err) => {
@@ -66,7 +72,8 @@ export class NewAnalysisModalComponent {
       });
     } else if (this.tab === 'local' && this.selectedFile) {
       // Analyze by uploaded ZIP file
-      this.analysisService.analyzeByRepoZip(this.selectedFile).subscribe({
+      const payload = { file: this.selectedFile, actor_id: this.actorId };
+      this.analysisService.analyzeByRepoZip(payload).subscribe({
         next: () => {
           this.message = 'Analysis Completed.';
           this.type = 'success'
@@ -74,11 +81,12 @@ export class NewAnalysisModalComponent {
           setTimeout(() => {
             this.message = null; // Clear the toast after 3 seconds
             this.type = null;
-            this.modalClosed.emit(); // Automatically close the modal after 4 seconds
-            this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-              this.router.navigate([this.router.url]); // Refresh the current route
-            });
+            this.close.emit(); // Automatically close the modal after 4 seconds
           }, 3000);
+          this.router.navigateByUrl('/home', { skipLocationChange: true }).then(() => {
+            this.refreshService.triggerRefresh();
+            this.close.emit();
+          });
         },
         error: (err) => {
           this.message = 'Analysis Failed.';
