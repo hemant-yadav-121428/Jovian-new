@@ -1,4 +1,4 @@
-import logging
+from config import Config
 import os
 from typing import List, Set
 from pathlib import Path
@@ -20,7 +20,7 @@ def load_prompt(template_path: str) -> str:
         with open(template_path, 'r') as file:
             return file.read()
     except FileNotFoundError:
-        logging.error(f"Prompt file {template_path} not found")
+        Config.logger.error(f"Prompt file {template_path} not found")
         raise
 
 def select_relevant_files(client, file_paths: List[str], codebase_path: Path) -> Set[str]:
@@ -48,15 +48,15 @@ def select_relevant_files(client, file_paths: List[str], codebase_path: Path) ->
     try:
         prompt = prompt_template.format(file_list=file_list)
     except KeyError as e:
-        logging.error(f"Prompt formatting failed: missing placeholder {e}")
+        Config.logger.error(f"Prompt formatting failed: missing placeholder {e}")
         raise ValueError(f"Prompt formatting failed: missing placeholder {e}")
 
     # Log client configuration for debugging
-    logging.info("Using OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
+    Config.logger.info("Using OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
     # Send to model for file selection using conversational task
     try:
-        logging.info("Selecting relevant files with model")
+        Config.logger.info("Selecting relevant files with model")
         response = client.chat.completions.create(
             model="deepseek/deepseek-chat-v3-0324:free",
             messages=[{"role": "user", "content": prompt}],
@@ -68,17 +68,17 @@ def select_relevant_files(client, file_paths: List[str], codebase_path: Path) ->
         )
         response_text = response.choices[0].message.content
         if not response_text.strip():
-            logging.error("Model returned empty response for file selection")
+            Config.logger.error("Model returned empty response for file selection")
             raise ValueError("Model returned empty response for file selection")
 
         # Parse response (expecting newline-separated file paths)
         selected_files = {line.strip() for line in response_text.splitlines() if line.strip() in file_paths}
         if not selected_files:
-            logging.warning("No valid files selected by model")
+            Config.logger.warning("No valid files selected by model")
         else:
-            logging.info(f"Selected {len(selected_files)} files: {selected_files}")
+            Config.logger.info(f"Selected {len(selected_files)} files: {selected_files}")
         return selected_files
 
     except Exception as e:
-        logging.error(f"Model inference failed for file selection: {str(e)}")
+        Config.logger.error(f"Model inference failed for file selection: {str(e)}")
         raise ValueError(f"Model inference failed for file selection: {str(e)}")

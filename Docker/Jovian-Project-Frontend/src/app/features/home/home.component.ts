@@ -17,7 +17,8 @@ export class HomeComponent implements OnInit {
   infoList: any[] = [];
   completedScans: any[] = [];
   ongoingScans: any[] = [];
-  activeSection: 'completed' | 'inprogress' = 'completed';
+  failedScans: any[] = [];
+  activeSection: 'completed' | 'inprogress' | 'failed' = 'completed';
   sortColumn = '';
   sortDirection: 'asc' | 'desc' = 'asc';
   errorMessage: string | null = null; // For toast message
@@ -30,37 +31,7 @@ export class HomeComponent implements OnInit {
   }
 
   ngOnInit() {
-    const actorId = localStorage.getItem('actorId');
-    if (actorId) {
-      this.infoService.getInfoByActor(actorId).subscribe({
-        next: (data) => {
-          this.infoList = data.data.map((info: any) => ({
-            ...info,
-            scanDate: new Date(info.scan_date),
-            name: info.name,
-            repoName: info.repo_name,
-            status: info.status,
-            id: info.id
-          }));
-          this.completedScans = this.infoList.filter(i => i.status?.toLowerCase() === 'completed');
-          this.ongoingScans = this.infoList.filter(i => i.status?.toLowerCase() !== 'completed');
-
-        }
-        ,
-        error: (err) => {
-          if (err.status === 401) {
-            this.errorMessage = 'Session expired. Please log in again.';
-            this.errorType = "error"
-            setTimeout(() => {
-              this.errorMessage = null; // Clear the toast after 3 seconds
-              this.errorType = null;
-            }, 3000);
-          } else {
-            console.error('Error fetching data:', err);
-          }
-        }
-      });
-    }
+    this.loadData();
   }
 
   loadData() {
@@ -76,17 +47,14 @@ export class HomeComponent implements OnInit {
             status: info.status,
             id: info.id
           }));
-          this.completedScans = this.infoList.filter(i => i.status?.toLowerCase() === 'completed');
-          this.ongoingScans = this.infoList.filter(i => i.status?.toLowerCase() !== 'completed');
-
-        }
-        ,
+          this.filterAndSortScans();
+        },
         error: (err) => {
           if (err.status === 401) {
             this.errorMessage = 'Session expired. Please log in again.';
             this.errorType = "error"
             setTimeout(() => {
-              this.errorMessage = null; // Clear the toast after 3 seconds
+              this.errorMessage = null;
               this.errorType = null;
             }, 3000);
           } else {
@@ -95,6 +63,18 @@ export class HomeComponent implements OnInit {
         }
       });
     }
+  }
+
+  filterAndSortScans() {
+    this.completedScans = this.infoList
+      .filter(i => i.status?.toLowerCase() === 'completed')
+      .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+    this.ongoingScans = this.infoList
+      .filter(i => i.status?.toLowerCase() !== 'completed' && i.status?.toLowerCase() !== 'failed')
+      .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+    this.failedScans = this.infoList
+      .filter(i => i.status?.toLowerCase() === 'failed')
+      .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
   }
 
   setCurrentProjectId(id: string) {
@@ -129,42 +109,15 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  setActiveSection(section: 'completed' | 'inprogress') {
+  setActiveSection(section: 'completed' | 'inprogress' | 'failed') {
     this.activeSection = section;
-
-    const actorId = localStorage.getItem('actorId');
-    if (actorId) {
-      this.infoService.getInfoByActor(actorId).subscribe({
-        next: (data) => {
-          this.infoList = data.data.map((info: any) => ({
-            ...info,
-            scanDate: new Date(info.scan_date),
-            name: info.name,
-            repoName: info.repo_name,
-            status: info.status,
-            id: info.id,
-          }));
-
-          this.completedScans = this.infoList.filter(
-            (i) => i.status?.toLowerCase() === 'completed'
-          );
-          this.ongoingScans = this.infoList.filter(
-            (i) => i.status?.toLowerCase() !== 'completed'
-          );
-        },
-        error: (err) => {
-          if (err.status === 401) {
-            this.errorMessage = 'Session expired. Please log in again.';
-            this.errorType = "error"
-            setTimeout(() => {
-              this.errorMessage = null; // Clear the toast after 3 seconds
-              this.errorType = null
-            }, 3000);
-          } else {
-            console.error('Error fetching data:', err);
-          }
-        },
-      });
+    // Always sort by scanDate (latest first) when toggling sections
+    if (section === 'completed') {
+      this.completedScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+    } else if (section === 'inprogress') {
+      this.ongoingScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+    } else if (section === 'failed') {
+      this.failedScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
     }
   }
 

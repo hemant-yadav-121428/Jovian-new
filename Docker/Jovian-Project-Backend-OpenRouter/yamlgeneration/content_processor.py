@@ -1,7 +1,4 @@
-
-
-
-import logging
+from config import Config
 import os
 from typing import Dict, Set
 from pathlib import Path
@@ -23,7 +20,7 @@ def load_prompt(template_path: str) -> str:
         with open(template_path, 'r') as file:
             return file.read()
     except FileNotFoundError:
-        logging.error(f"Prompt file {template_path} not found")
+        Config.logger.error(f"Prompt file {template_path} not found")
         raise
 
 def process_file_contents(client, file_paths: Set[str], codebase_path: Path) -> Dict[str, str]:
@@ -44,7 +41,7 @@ def process_file_contents(client, file_paths: Set[str], codebase_path: Path) -> 
     prompt_path = os.path.join(base_dir, "config", "content_summary_prompt.txt")
     prompt_template = load_prompt(prompt_path)
 
-    logging.info("Using OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
+    Config.logger.info("Using OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
     for file_path in file_paths:
         try:
@@ -53,7 +50,7 @@ def process_file_contents(client, file_paths: Set[str], codebase_path: Path) -> 
             with open(full_path, 'r', encoding='utf-8') as file:
                 content = file.read()
             prompt = prompt_template.format(file_content=content, file_path=file_path)
-            logging.info(f"Processing file: {file_path}")
+            Config.logger.info(f"Processing file: {file_path}")
             response = client.chat.completions.create(
                 model="deepseek/deepseek-chat-v3-0324:free",
                 messages=[{"role": "user", "content": prompt}],
@@ -65,11 +62,11 @@ def process_file_contents(client, file_paths: Set[str], codebase_path: Path) -> 
             )
             summary = response.choices[0].message.content
             if not summary.strip():
-                logging.warning(f"No summary generated for {file_path}")
+                Config.logger.warning(f"No summary generated for {file_path}")
                 continue
             summaries[file_path] = summary
         except Exception as e:
-            logging.error(f"Failed to process {file_path}: {str(e)}")
+            Config.logger.error(f"Failed to process {file_path}: {str(e)}")
             continue
 
     return summaries

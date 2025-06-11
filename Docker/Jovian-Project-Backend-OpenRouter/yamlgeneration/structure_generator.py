@@ -1,5 +1,5 @@
 import os
-import logging
+from config import Config
 from pathlib import Path
 
 def generate_file_structure(codebase_path):
@@ -17,10 +17,10 @@ def generate_file_structure(codebase_path):
     """
     # Validate codebase path
     if not os.path.exists(codebase_path):
-        logging.error(f"Codebase path {codebase_path} does not exist")
+        Config.logger.error(f"Codebase path {codebase_path} does not exist")
         raise ValueError(f"Codebase path {codebase_path} does not exist")
     if not os.path.isdir(codebase_path):
-        logging.error(f"Codebase path {codebase_path} is not a directory")
+        Config.logger.error(f"Codebase path {codebase_path} is not a directory")
         raise ValueError(f"Codebase path {codebase_path} is not a directory")
 
     # Convert to Path object for consistent handling
@@ -36,5 +36,5 @@ def generate_file_structure(codebase_path):
             file_paths.append(relative_path)
 
     # Log the number of files found
-    logging.info(f"Generated file structure with {len(file_paths)} files")
+    Config.logger.info(f"Generated file structure with {len(file_paths)} files")
     return file_paths
