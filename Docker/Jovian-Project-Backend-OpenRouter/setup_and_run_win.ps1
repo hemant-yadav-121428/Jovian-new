@@ -2,7 +2,7 @@
 # Check if 'venv' folder exists
 if (!(Test-Path -Path "./venv")) {
     # Create a virtual environment named 'venv'
-    python -m venv venv
+    python -m venv .venv
 }
 
 # Activate the virtual environment

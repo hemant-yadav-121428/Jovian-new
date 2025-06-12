@@ -27,7 +27,8 @@ export class HeaderComponent {
       this.infoService.getInfoByActor(actorId)
         .subscribe({
           next: (data) => {
-            this.allRepos = data.data || [];
+            // Only keep repos with status 'completed'
+            this.allRepos = (data.data || []).filter((info: any) => info.status?.toLowerCase() == 'completed');
             this.searchResults = this.allRepos;
             this.searching = false;
             this.dropdownOpen = true;

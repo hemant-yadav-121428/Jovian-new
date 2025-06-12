@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify
 import json
 import uuid
-import re
 import os
 from datetime import datetime
 from config import Config
@@ -11,9 +10,20 @@ from threatmodling.threat_modeling import ThreatModeling
 from threatmodling.print_manager import PrintManager
 from threatmodling.diagram_generator import read_yaml, generate_diagrams
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError, OperationalError
-from typing import Tuple, Union, Any
+from typing import Tuple, Union
+from PIL import Image
+import io
 
 app = Flask(__name__)
+
+
+def compress_png_lossless(input_path: str) -> bytes:
+    """Compress PNG image losslessly using Pillow."""
+    img = Image.open(input_path)
+    buffer = io.BytesIO()
+    img.save(buffer, format='PNG', optimize=True)
+    return buffer.getvalue()
+
 
 # Save the threats information to the database
 def save_threats_to_db(threat_analysis_json: str, project_name: str, service_name: str, scan_id: uuid.UUID, info_id: uuid.UUID, actor_id_uuid: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
@@ -82,49 +92,25 @@ def save_diagram(info_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
         )
  
         if os.path.exists(data_flow_diagram_path):
-
-            with open(data_flow_diagram_path, 'rb') as file:
-
-                data_flow_diagram = file.read()
-
-            # Debug: Check file reading
-
-            Config.logger.info(f"Data Flow Diagram Bytes: {data_flow_diagram[:100]}...")  # Print first 100 bytes
-
-            hex_flow_diagram = data_flow_diagram
-
-            threat_diagram.flow_diagram = hex_flow_diagram
+            data_flow_diagram = compress_png_lossless(data_flow_diagram_path)
+            Config.logger.info(f"Compressed Data Flow Diagram Bytes: {len(data_flow_diagram)} bytes")
+            threat_diagram.flow_diagram = data_flow_diagram
 
             Config.logger.info(f"Adding FlowDiagram to ThreatDiagram: {threat_diagram.flow_diagram[:100]}...")  # Print first 100 chars
-
         else:
-
             Config.logger.warning(f"Data Flow Diagram file does not exist at path: {data_flow_diagram_path}")
-
             return False, f"Data Flow Diagram file does not exist at path: {data_flow_diagram_path}"
- 
+
+
         if os.path.exists(sequence_diagram_path):
-
-            with open(sequence_diagram_path, 'rb') as file:
-
-                sequence_diagram = file.read()
-
-            # Debug: Check file reading
-
-            Config.logger.info(f"Sequence Diagram Bytes: {sequence_diagram[:100]}...")  # Print first 100 bytes
-
-            hex_sequence_diagram = sequence_diagram
-
-            threat_diagram.sequence_diagram = hex_sequence_diagram
-
-            Config.logger.info(f"Adding SequenceDiagram to ThreatDiagram: {threat_diagram.sequence_diagram[:100]}...")  # Print first 100 chars
-
+            sequence_diagram = compress_png_lossless(sequence_diagram_path)
+            Config.logger.info(f"Compressed Sequence Diagram Bytes: {len(sequence_diagram)} bytes")
+            threat_diagram.sequence_diagram = sequence_diagram
         else:
-
             Config.logger.warning(f"Sequence Diagram file does not exist at path: {sequence_diagram_path}")
-
             return False, f"Sequence Diagram file does not exist at path: {sequence_diagram_path}"
- 
+
+
         # Debug: Check ThreatDiagram object before adding to session
 
         Config.logger.info(f"ThreatDiagram Object: {threat_diagram}")
@@ -311,20 +297,6 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
     try:
         Config.DEBUG = debug
 
-        # --- Update Info status to 'inprogress' ---
-        if info_id:
-            session = db.session
-            try:
-                info = session.query(Info).filter_by(id=str(info_id)).first()
-                if info:
-                    info.status = 'inprogress'
-                    session.commit()
-                    Config.logger.info(f"Updated Info {info_id} status to 'inprogress'")
-            except Exception as e:
-                session.rollback()
-                Config.logger.error(f"Failed to update Info status to inprogress: {str(e)}")
-            finally:
-                session.close()
         # ------------------------------------------
 
         valid, service_info, message = YAMLDataHandler.load_and_validate_yaml_file(yaml_file)
@@ -335,6 +307,22 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
 
         service_name = service_info.get('Description', {}).get('Name', 'Report')
         Config.set_output_file(service_name)
+        # --- Update Info status to 'inprogress' ---
+        if info_id:
+            session = db.session
+            try:
+                info = session.query(Info).filter_by(id=str(info_id)).first()
+                if info:
+                    print(f"service_name: {service_name}")
+                    info.name = service_name
+                    info.status = 'inprogress'
+                    session.commit()
+                    Config.logger.info(f"Updated Info {info_id} status to 'inprogress'")
+            except Exception as e:
+                session.rollback()
+                Config.logger.error(f"Failed to update Info status to inprogress: {str(e)}")
+            finally:
+                session.close()
 
         scan_id = uuid.uuid4()
         # Use provided info_id or generate a new one if not provided

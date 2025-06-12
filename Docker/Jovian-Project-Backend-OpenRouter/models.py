@@ -1,4 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.dialects.mysql import MEDIUMBLOB  # 👈 import this
 
 db = SQLAlchemy()
 
@@ -50,8 +51,10 @@ class ThreatDiagram(db.Model):
     __tablename__ = "threat_diagram"
     id = db.Column('id', db.String(36), primary_key=True)
     info_id = db.Column('info_id', db.String(36), db.ForeignKey("info.id"), nullable=False)
-    sequence_diagram = db.Column('sequence_diagram', db.LargeBinary)
-    flow_diagram = db.Column('flow_diagram', db.LargeBinary)
+
+    sequence_diagram = db.Column('sequence_diagram', MEDIUMBLOB)
+    flow_diagram = db.Column('flow_diagram', MEDIUMBLOB)
+
     info = db.relationship("Info", back_populates="threat_diagrams", foreign_keys=[info_id])
 
     def to_dict(self):

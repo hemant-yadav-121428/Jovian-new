@@ -16,23 +16,27 @@ from models import InfoActor, db, Info
 import uuid
 from datetime import datetime, timedelta, timezone
 from config import Config
+from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
 
 def download_github_repo(repo_URL, actor_id=None):
-    """Download a GitHub repo as zip and save it, then extract."""
-    zip_url = repo_URL.rstrip('/') + '/archive/refs/heads/main.zip'
-    response = requests.get(zip_url)
-    if response.status_code == 200:
-        zip_path = Path("downloaded_repo.zip")
-        with open(zip_path, "wb") as f:
-            f.write(response.content)
-        Config.logger.info(f"Downloaded repo zip to {zip_path}")
-        extract_zip(zip_path, actor_id)
-    else:
-        Config.logger.error(f"Failed to download repo: {response.status_code}")
+    """Download a GitHub repo as zip and save it, then extract. Tries 'main' first, then 'master'."""
+    for branch in ["main", "master"]:
+        zip_url = repo_URL.rstrip('/') + f'/archive/refs/heads/{branch}.zip'
+        response = requests.get(zip_url)
+        if response.status_code == 200:
+            zip_path = Path("downloaded_repo.zip")
+            with open(zip_path, "wb") as f:
+                f.write(response.content)
+            Config.logger.info(f"Downloaded repo zip to {zip_path} (branch: {branch})")
+            extract_zip(zip_path, actor_id)
+            return
+        else:
+            Config.logger.warning(f"Failed to download repo from branch '{branch}': {response.status_code}")
+    Config.logger.error(f"Failed to download repo from both 'main' and 'master' branches.")
 
 def save_zip(zip_file_content, actor_id=None):
     """Save zip content to file, then extract."""

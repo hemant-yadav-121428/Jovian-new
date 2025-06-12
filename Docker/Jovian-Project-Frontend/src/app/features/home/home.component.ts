@@ -69,6 +69,9 @@ export class HomeComponent implements OnInit {
     this.completedScans = this.infoList
       .filter(i => i.status?.toLowerCase() === 'completed')
       .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+
+
+      
     this.ongoingScans = this.infoList
       .filter(i => i.status?.toLowerCase() !== 'completed' && i.status?.toLowerCase() !== 'failed')
       .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
@@ -111,6 +114,7 @@ export class HomeComponent implements OnInit {
 
   setActiveSection(section: 'completed' | 'inprogress' | 'failed') {
     this.activeSection = section;
+    this.loadData();
     // Always sort by scanDate (latest first) when toggling sections
     if (section === 'completed') {
       this.completedScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
