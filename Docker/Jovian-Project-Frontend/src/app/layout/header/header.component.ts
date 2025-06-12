@@ -81,6 +81,8 @@ export class HeaderComponent {
     this.searchResults = [];
     this.searchTerm = '';
     this.dropdownOpen = false;
-    this.router.navigate(['/', info.id, 'report']);
+    this.router.navigate(['/', info.id, 'report']).then(() => {
+      window.location.reload();
+    });
   }
 }

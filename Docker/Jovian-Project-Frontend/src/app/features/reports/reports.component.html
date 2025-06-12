@@ -1,7 +1,52 @@
-<div class="flex items-center ">
+<div class="flex min-h-screen bg-gray-50">
   <app-sidebar-project></app-sidebar-project>
-  <div class="w-screen flex justify-center">
-
-      <app-page-under-construction></app-page-under-construction>
+  <div class="flex-1 flex flex-col items-center py-10 px-6">
+    <div *ngIf="loading" class="w-full text-center py-10 text-xl text-gray-600">
+      Loading...
     </div>
+    <div *ngIf="error" class="w-full text-center py-10 text-red-600 text-xl font-medium">
+      {{ error }}
+    </div>
+    <div *ngIf="threatDetails" class="w-full max-w-4xl bg-white rounded-2xl shadow-xl p-8 mb-8">
+      <div class="mb-8 border-b pb-6">
+        <div class="mb-6 flex md:flex-row md:items-center md:justify-between gap-4">
+          <h2 class="text-4xl font-extrabold text-violet-800 mb-4 md:mb-0">
+            {{ threatDetails.info.name }}
+          </h2>
+        </div>
+        <div class="flex flex-col md:flex-row md:items-center md:gap-8 gap-2 mb-2">
+          <div>
+            <span class="font-semibold text-xl">Repository:</span>
+            <span class="text-xl">{{ threatDetails.info.repo_name }}</span>
+          </div>
+          <div>
+            <span class="font-semibold text-xl">Scan Date:</span>
+            <span class="text-xl">
+              {{ threatDetails.info.scan_date | date : 'mediumDate' }} |
+              {{ threatDetails.info.scan_date | date : 'shortTime' }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-10 mt-8 justify-center w-full">
+        <ng-container *ngFor="let tab of analysisTabs">
+          <button
+            (click)="selectTab(tab.key)"
+            [ngClass]="{
+              'bg-blue-700 text-white shadow-lg scale-110 ring-4 ring-blue-200': selectedTab === tab.key,
+              'bg-gray-100 text-blue-900 hover:bg-blue-100': selectedTab !== tab.key
+            }"
+            class="flex flex-col items-center px-8 py-6 rounded-2xl font-semibold transition-all duration-200 border border-blue-700 focus:outline-none text-2xl"
+            style="min-width:120px; min-height:140px;"
+          >
+            <i *ngIf="tab.key === 'sast'" class="fas fa-shield-alt mb-3" style="font-size:3.5rem;"></i>
+            <i *ngIf="tab.key === 'dast'" class="fas fa-bug mb-3" style="font-size:3.5rem;"></i>
+            <i *ngIf="tab.key === 'threat-modling'" class="fas fa-project-diagram mb-3" style="font-size:3.5rem;"></i>
+            <i *ngIf="tab.key === 'sca'" class="fas fa-code-branch mb-3" style="font-size:3.5rem;"></i>
+            <span class="text-lg tracking-wide mt-1">{{ tab.label }}</span>
+          </button>
+        </ng-container>
+      </div>
+    </div>
+  </div>
 </div>
