@@ -38,6 +38,20 @@
     <!-- SAST -->
     <a
       mat-list-item
+      [routerLink]="['/', projectId, 'report']"
+      routerLinkActive="bg-gray-300 text-black font-bold shadow"
+      [ngClass]="{
+        'justify-center': collapsed,
+        'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
+      }"
+    >
+      <i class="fas fa-home-alt mr-2 text-white" *ngIf="!collapsed"></i>
+      <span *ngIf="!collapsed">Report Homepage</span>
+      <i class="fas fa-home-alt text-white" *ngIf="collapsed"></i>
+    </a>
+    <!-- SAST -->
+    <a
+      mat-list-item
       [routerLink]="['/', projectId, 'SAST']"
       routerLinkActive="bg-gray-300 text-black font-bold shadow"
       [ngClass]="{

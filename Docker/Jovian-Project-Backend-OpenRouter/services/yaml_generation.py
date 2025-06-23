@@ -17,6 +17,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from config import Config
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
+from datetime import datetime, timezone
+
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -155,11 +157,14 @@ def main(codebase_path, actor_id=None):
     info_id = uuid.uuid4()
     project_name = codebase_path.name
     try:
+        # Use UTC time and convert to IST correctly
+        now_utc = datetime.now(timezone.utc)
+        now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
         info = Info(
             id=str(info_id),
             name=project_name,
             repo_name=project_name,
-            scan_date=datetime.now(IST),
+            scan_date=now_ist,
             is_updated=False,
             is_deleted=False,
             status='notstarted'

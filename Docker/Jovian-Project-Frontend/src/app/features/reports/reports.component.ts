@@ -13,7 +13,7 @@ export class ReportsComponent implements OnInit {
   threatDetails: any = null;
   loading = false;
   error: string | null = null;
-  selectedTab: string = '';
+  selectedTab = '';
   analysisTabs = [
     { key: 'sast', label: 'SAST' },
     { key: 'dast', label: 'DAST' },
@@ -32,7 +32,7 @@ export class ReportsComponent implements OnInit {
           this.threatDetails = data;
           this.loading = false;
         },
-        error: (err) => {
+        error: () => {
           this.error = 'Failed to load project details';
           this.loading = false;
         }

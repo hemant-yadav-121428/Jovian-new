@@ -5,6 +5,7 @@ import { SidebarHomeComponent } from '../../layout/sidebar-home/sidebar-home.com
 import { InfoService } from '../../core/info.service';
 import { ToastComponent } from '../../shared/toast/toast.component';
 import { RefreshService } from '../../shared/service/refresh.service';
+import { ScanInfo, ScanInfoRaw } from '../../shared/interfaces/scan-info.model';
 
 @Component({
   selector: 'app-home',
@@ -14,10 +15,10 @@ import { RefreshService } from '../../shared/service/refresh.service';
   styleUrls: ['./home.component.css']
 })
 export class HomeComponent implements OnInit {
-  infoList: any[] = [];
-  completedScans: any[] = [];
-  ongoingScans: any[] = [];
-  failedScans: any[] = [];
+  infoList: ScanInfo[] = [];
+  completedScans: ScanInfo[] = [];
+  ongoingScans: ScanInfo[] = [];
+  failedScans: ScanInfo[] = [];
   activeSection: 'completed' | 'inprogress' | 'failed' = 'completed';
   sortColumn = '';
   sortDirection: 'asc' | 'desc' = 'asc';
@@ -39,7 +40,7 @@ export class HomeComponent implements OnInit {
     if (actorId) {
       this.infoService.getInfoByActor(actorId).subscribe({
         next: (data) => {
-          this.infoList = data.data.map((info: any) => ({
+          this.infoList = data.data.map((info: ScanInfoRaw) => ({
             ...info,
             scanDate: new Date(info.scan_date),
             name: info.name,
@@ -96,19 +97,22 @@ export class HomeComponent implements OnInit {
     const arrayToSort = this.activeSection === 'completed' ? this.completedScans : this.ongoingScans;
 
     arrayToSort.sort((a, b) => {
-      let valA = a[column];
-      let valB = b[column];
+      const valA = a[column as keyof ScanInfo];
+      const valB = b[column as keyof ScanInfo];
       // Special handling for scanDate (Date object)
       if (column === 'scanDate') {
-        valA = a[column] instanceof Date ? a[column].getTime() : new Date(a[column]).getTime();
-        valB = b[column] instanceof Date ? b[column].getTime() : new Date(b[column]).getTime();
+        const timeA = valA instanceof Date ? valA.getTime() : new Date(valA as string).getTime();
+        const timeB = valB instanceof Date ? valB.getTime() : new Date(valB as string).getTime();
+        if (timeA < timeB) return this.sortDirection === 'asc' ? -1 : 1;
+        if (timeA > timeB) return this.sortDirection === 'asc' ? 1 : -1;
+        return 0;
       } else {
-        valA = valA ? valA.toString().toLowerCase() : '';
-        valB = valB ? valB.toString().toLowerCase() : '';
+        const strA = valA ? valA.toString().toLowerCase() : '';
+        const strB = valB ? valB.toString().toLowerCase() : '';
+        if (strA < strB) return this.sortDirection === 'asc' ? -1 : 1;
+        if (strA > strB) return this.sortDirection === 'asc' ? 1 : -1;
+        return 0;
       }
-      if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
-      if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
-      return 0;
     });
   }
 
