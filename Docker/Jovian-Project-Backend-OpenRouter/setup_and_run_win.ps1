@@ -6,7 +6,7 @@ if (!(Test-Path -Path "./venv")) {
 }
 
 # Activate the virtual environment
-& ./venv/Scripts/Activate.ps1
+& ./venv/Scripts/activate
 
 # Install packages from 'requirements.txt'
 pip install -r requirements.txt

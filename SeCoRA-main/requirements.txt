@@ -1,0 +1,14 @@
+huggingface-hub
+python-dotenv
+fastapi
+uvicorn
+pydantic
+gitpython
+typing-extensions
+python-multipart
+flask
+waitress
+aiofiles
+setuptools
+python-dotenv
+openai

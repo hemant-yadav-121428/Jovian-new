@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeCoRA - SAST Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto p-4">
+        <h1 class="text-3xl font-bold text-center mb-6">SeCoRA - AI-Powered SAST</h1>
+        
+        <!-- Tabs for File and Repository Analysis -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <div class="flex border-b mb-4">
+                <button id="fileTab" class="px-4 py-2 font-semibold text-blue-500 border-b-2 border-blue-500">File Analysis</button>
+                <button id="repoTab" class="px-4 py-2 font-semibold text-gray-500">Repository Analysis</button>
+            </div>
+
+            <!-- File Upload Form -->
+            <div id="fileFormContainer">
+                <h2 class="text-xl font-semibold mb-4">Upload File for Analysis</h2>
+                <form id="fileUploadForm" enctype="multipart/form-data">
+                    <input type="file" id="fileInput" name="file" accept=".py,.js,.java,.php" class="mb-4 p-2 border rounded">
+                    <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Analyze File</button>
+                </form>
+            </div>
+
+            <!-- Repository Analysis Form -->
+            <div id="repoFormContainer" class="hidden">
+                <h2 class="text-xl font-semibold mb-4">Analyze Repository</h2>
+                <form id="repoAnalysisForm">
+                    <div class="mb-4">
+                        <label for="repoUrl" class="block text-sm font-medium text-gray-700">Repository URL</label>
+                        <input type="url" id="repoUrl" name="repository_url" placeholder="https://github.com/user/repo" required class="w-full p-2 border rounded">
+                    </div>
+                    <div class="mb-4">
+                        <label for="branch" class="block text-sm font-medium text-gray-700">Branch (optional)</label>
+                        <input type="text" id="branch" name="branch" value="main" class="w-full p-2 border rounded">
+                    </div>
+                    <div class="mb-4">
+                        <label for="scanDepth" class="block text-sm font-medium text-gray-700">Scan Depth (optional)</label>
+                        <input type="number" id="scanDepth" name="scan_depth" value="3" min="1" class="w-full p-2 border rounded">
+                    </div>
+                    <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Analyze Repository</button>
+                </form>
+            </div>
+            <p id="uploadStatus" class="mt-2 text-gray-600"></p>
+        </div>
+        
+        <!-- Report Display -->
+        <div id="reportContainer" class="hidden bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4">SAST Report</h2>
+            <div id="reportSummary" class="mb-4"></div>
+            <div id="vulnerabilities" class="space-y-4"></div>
+            <button id="downloadJson" class="mt-4 bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Download JSON Report</button>
+        </div>
+    </div>
+
+    <script>
+        const fileTab = document.getElementById('fileTab');
+        const repoTab = document.getElementById('repoTab');
+        const fileFormContainer = document.getElementById('fileFormContainer');
+        const repoFormContainer = document.getElementById('repoFormContainer');
+        const fileUploadForm = document.getElementById('fileUploadForm');
+        const repoAnalysisForm = document.getElementById('repoAnalysisForm');
+        const fileInput = document.getElementById('fileInput');
+        const repoUrl = document.getElementById('repoUrl');
+        const branch = document.getElementById('branch');
+        const scanDepth = document.getElementById('scanDepth');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const reportContainer = document.getElementById('reportContainer');
+        const reportSummary = document.getElementById('reportSummary');
+        const vulnerabilitiesDiv = document.getElementById('vulnerabilities');
+        const downloadJson = document.getElementById('downloadJson');
+
+        // Tab switching
+        fileTab.addEventListener('click', () => {
+            fileTab.classList.add('text-blue-500', 'border-blue-500');
+            fileTab.classList.remove('text-gray-500');
+            repoTab.classList.add('text-gray-500');
+            repoTab.classList.remove('text-blue-500', 'border-blue-500');
+            fileFormContainer.classList.remove('hidden');
+            repoFormContainer.classList.add('hidden');
+        });
+
+        repoTab.addEventListener('click', () => {
+            repoTab.classList.add('text-blue-500', 'border-blue-500');
+            repoTab.classList.remove('text-gray-500');
+            fileTab.classList.add('text-gray-500');
+            fileTab.classList.remove('text-blue-500', 'border-blue-500');
+            repoFormContainer.classList.remove('hidden');
+            fileFormContainer.classList.add('hidden');
+        });
+
+        // File upload handler
+        fileUploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!fileInput.files[0]) {
+                uploadStatus.textContent = 'Please select a file.';
+                uploadStatus.classList.add('text-red-500');
+                return;
+            }
+
+            uploadStatus.textContent = 'Uploading and analyzing file...';
+            uploadStatus.classList.remove('text-red-500');
+            uploadStatus.classList.add('text-blue-500');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/analyze/file', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+
+                const report = await response.json();
+                console.log('Raw report:', report);
+                displayReport(report);
+                uploadStatus.textContent = 'File analysis complete!';
+                uploadStatus.classList.add('text-green-500');
+            } catch (error) {
+                console.error('Error:', error);
+                uploadStatus.textContent = `Error: ${error.message}`;
+                uploadStatus.classList.add('text-red-500');
+            }
+        });
+
+        // Repository analysis handler
+        repoAnalysisForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!repoUrl.value) {
+                uploadStatus.textContent = 'Please provide a repository URL.';
+                uploadStatus.classList.add('text-red-500');
+                return;
+            }
+
+            uploadStatus.textContent = 'Analyzing repository...';
+            uploadStatus.classList.remove('text-red-500');
+            uploadStatus.classList.add('text-blue-500');
+
+            const requestData = {
+                repository_url: repoUrl.value,
+                branch: branch.value || 'main',
+                scan_depth: parseInt(scanDepth.value) || 3
+            };
+
+            try {
+                const response = await fetch('/analyze/repository', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+
+                const report = await response.json();
+                console.log('Raw report:', report);
+                displayReport(report);
+                uploadStatus.textContent = 'Repository analysis complete!';
+                uploadStatus.classList.add('text-green-500');
+            } catch (error) {
+                console.error('Error:', error);
+                uploadStatus.textContent = `Error: ${error.message}`;
+                uploadStatus.classList.add('text-red-500');
+            }
+        });
+
+        function displayReport(report) {
+            reportContainer.classList.remove('hidden');
+
+            // Display summary
+            reportSummary.innerHTML = `
+                ${report.file_name ? `<p><strong>File:</strong> ${report.file_name}</p>` : ''}
+                ${report.repository_url ? `<p><strong>Repository:</strong> ${report.repository_url}</p>` : ''}
+                ${report.branch ? `<p><strong>Branch:</strong> ${report.branch}</p>` : ''}
+                <p><strong>Timestamp:</strong> ${report.timestamp || 'Unknown'}</p>
+                <p><strong>Risk Score:</strong> ${report.risk_score || 'N/A'}</p>
+                <p><strong>Total Vulnerabilities:</strong> ${report.vulnerabilities?.length || 0}</p>
+                ${report.summary ? `
+                    <p><strong>Summary:</strong></p>
+                    <ul>
+                        ${['critical', 'high', 'medium', 'low', 'info'].map(severity => `
+                            <li>${severity.toUpperCase()}: ${report.summary[severity] || 0}</li>
+                        `).join('')}
+                    </ul>
+                ` : '<p>No severity summary available.</p>'}
+            `;
+
+            // Display vulnerabilities
+            vulnerabilitiesDiv.innerHTML = report.vulnerabilities?.length
+                ? report.vulnerabilities.map((vuln, index) => `
+                    <div class="border p-4 rounded ${getSeverityColor(vuln.severity)}">
+                        <h3 class="text-lg font-semibold">Vulnerability ${index + 1}: ${vuln.type || 'Unknown'}</h3>
+                        <p><strong>Severity:</strong> ${vuln.severity || 'Unknown'}</p>
+                        <p><strong>Location:</strong> ${vuln.location?.file_path || 'Unknown'}:${vuln.location?.start_line || 'Unknown'}</p>
+                        <p><strong>Context:</strong> <code class="bg-gray-200 p-1 rounded">${vuln.location?.context || 'N/A'}</code></p>
+                        <p><strong>Description:</strong> ${vuln.description || 'N/A'}</p>
+                        <p><strong>Impact:</strong> ${vuln.impact || 'N/A'}</p>
+                        <p><strong>Remediation:</strong> ${vuln.remediation || 'N/A'}</p>
+                        <p><strong>CWE ID:</strong> ${vuln.cwe_id || 'N/A'}</p>
+                        <p><strong>OWASP Category:</strong> ${vuln.owasp_category || 'N/A'}</p>
+                        <p><strong>CVSS Score:</strong> ${vuln.cvss_score || 'N/A'}</p>
+                        <p><strong>References:</strong> ${vuln.references?.length ? vuln.references.join(', ') : 'None'}</p>
+                        <p><strong>Secure Code Example:</strong> <pre class="bg-gray-200 p-2 rounded">${vuln.secure_code_example || 'N/A'}</pre></p>
+                    </div>
+                `).join('')
+                : '<p>No vulnerabilities detected.</p>';
+
+            // Enable JSON download
+            downloadJson.onclick = () => {
+                const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${report.repository_url ? 'repo' : report.file_name || 'report'}_sast_report.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+        }
+
+        function getSeverityColor(severity) {
+            const colors = {
+                'CRITICAL': 'border-red-500 bg-red-100',
+                'HIGH': 'border-orange-500 bg-orange-100',
+                'MEDIUM': 'border-yellow-500 bg-yellow-100',
+                'LOW': 'border-green-500 bg-green-100',
+                'INFO': 'border-blue-500 bg-blue-100'
+            };
+            return colors[severity] || 'border-gray-500 bg-gray-100';
+        }
+    </script>
+</body>
+</html>
