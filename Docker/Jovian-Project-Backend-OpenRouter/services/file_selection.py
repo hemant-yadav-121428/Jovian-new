@@ -48,7 +48,7 @@ def save_zip(zip_file_content, actor_id=None):
     with open(zip_path, "wb") as f:
         f.write(zip_file_content)
     Config.logger.info(f"Saved uploaded zip to {zip_path}")
-    extract_zip(zip_path, actor_id)
+    return extract_zip(zip_path, actor_id)
 
 def extract_zip(zip_path, actor_id=None):
     """Extract zip and run main pipeline on extracted folder, then delete the zip."""
