@@ -36,8 +36,8 @@ def download_github_repo(repo_URL, actor_id=None):
             with open(zip_path, "wb") as f:
                 f.write(response.content)
             Config.logger.info(f"Downloaded repo zip to {zip_path} (branch: {branch})")
-            extract_zip(zip_path, actor_id)
-            return
+            
+            return extract_zip(zip_path, actor_id)
         else:
             Config.logger.warning(f"Failed to download repo from branch '{branch}': {response.status_code}")
     Config.logger.error(f"Failed to download repo from both 'main' and 'master' branches.")

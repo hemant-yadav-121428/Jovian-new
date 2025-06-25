@@ -159,7 +159,11 @@ def yaml_main(codebase_path, actor_id=None):
     try:
         # Use UTC time and convert to IST correctly
         now_utc = datetime.now(timezone.utc)
-        now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
+        # Add 20 minutes only if running inside Docker (detected by /.dockerenv)
+        if os.path.exists("/.dockerenv"):
+            now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
+        else:
+            now_ist = now_utc.astimezone(IST)
         info = Info(
             id=str(info_id),
             name=project_name,

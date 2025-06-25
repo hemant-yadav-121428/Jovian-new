@@ -18,8 +18,9 @@ def analyze_repo_by_url_threat():
         return jsonify({"error": "Missing repo_URL or actor_id"}), 400
     try:
         data = download_github_repo(repo_URL, actor_id=actor_id)
-        
+        print("data returned : ",data)
         result= yaml_main(data['codebase_path'], actor_id=actor_id)
+
         
         return jsonify({"message": "Pipeline executed", "result": result}), 200
     except Exception as e:
