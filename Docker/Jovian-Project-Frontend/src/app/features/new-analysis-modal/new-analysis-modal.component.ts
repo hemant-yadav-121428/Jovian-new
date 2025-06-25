@@ -44,7 +44,7 @@ export class NewAnalysisModalComponent {
     if (this.tab === 'url') {
       // Analyze by repository URL
       const payload = { repo_URL: this.repoUrl, actor_id: this.actorId };
-      this.analysisService.analyzeByRepoURL(payload).subscribe({
+      this.analysisService.analyzeThreatmodlingByRepoURL(payload).subscribe({
         next: () => {
           this.message = 'Analysis Completed.';
           this.type = 'success'
@@ -73,7 +73,7 @@ export class NewAnalysisModalComponent {
     } else if (this.tab === 'local' && this.selectedFile) {
       // Analyze by uploaded ZIP file
       const payload = { file: this.selectedFile, actor_id: this.actorId };
-      this.analysisService.analyzeByRepoZip(payload).subscribe({
+      this.analysisService.analyzeThreatmodlingByRepoZip(payload).subscribe({
         next: () => {
           this.message = 'Analysis Completed.';
           this.type = 'success'

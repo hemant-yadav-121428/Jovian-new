@@ -24,49 +24,49 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 
 
-def download_github_repo(repo_URL, actor_id=None):
-    """Download a GitHub repo as zip and save it, then extract. Tries 'main' first, then 'master'."""
-    for branch in ["main", "master"]:
-        zip_url = repo_URL.rstrip('/') + f'/archive/refs/heads/{branch}.zip'
-        response = requests.get(zip_url)
-        if response.status_code == 200:
-            zip_path = Path("downloaded_repo.zip")
-            with open(zip_path, "wb") as f:
-                f.write(response.content)
-            Config.logger.info(f"Downloaded repo zip to {zip_path} (branch: {branch})")
-            extract_zip(zip_path, actor_id)
-            return
-        else:
-            Config.logger.warning(f"Failed to download repo from branch '{branch}': {response.status_code}")
-    Config.logger.error(f"Failed to download repo from both 'main' and 'master' branches.")
+# def download_github_repo(repo_URL, actor_id=None):
+#     """Download a GitHub repo as zip and save it, then extract. Tries 'main' first, then 'master'."""
+#     for branch in ["main", "master"]:
+#         zip_url = repo_URL.rstrip('/') + f'/archive/refs/heads/{branch}.zip'
+#         response = requests.get(zip_url)
+#         if response.status_code == 200:
+#             zip_path = Path("downloaded_repo.zip")
+#             with open(zip_path, "wb") as f:
+#                 f.write(response.content)
+#             Config.logger.info(f"Downloaded repo zip to {zip_path} (branch: {branch})")
+#             extract_zip(zip_path, actor_id)
+#             return
+#         else:
+#             Config.logger.warning(f"Failed to download repo from branch '{branch}': {response.status_code}")
+#     Config.logger.error(f"Failed to download repo from both 'main' and 'master' branches.")
 
-def save_zip(zip_file_content, actor_id=None):
-    """Save zip content to file, then extract."""
-    zip_path = Path("uploaded_repo.zip")
-    with open(zip_path, "wb") as f:
-        f.write(zip_file_content)
-    Config.logger.info(f"Saved uploaded zip to {zip_path}")
-    extract_zip(zip_path, actor_id)
+# def save_zip(zip_file_content, actor_id=None):
+#     """Save zip content to file, then extract."""
+#     zip_path = Path("uploaded_repo.zip")
+#     with open(zip_path, "wb") as f:
+#         f.write(zip_file_content)
+#     Config.logger.info(f"Saved uploaded zip to {zip_path}")
+#     extract_zip(zip_path, actor_id)
 
-def extract_zip(zip_path, actor_id=None):
-    """Extract zip and run main pipeline on extracted folder, then delete the zip."""
-    extract_dir = Path("extracted_repo")
-    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-        zip_ref.extractall(extract_dir)
-    Config.logger.info(f"Extracted zip to {extract_dir}")
-    # Delete the zip file after extraction
-    try:
-        os.remove(zip_path)
-        Config.logger.info(f"Deleted zip file: {zip_path}")
-    except Exception as e:
-        Config.logger.error(f"Failed to delete zip file {zip_path}: {e}")
-    # Find the top-level directory in the zip
-    extracted_dirs = [d for d in extract_dir.iterdir() if d.is_dir()]
-    if extracted_dirs:
-        codebase_path = extracted_dirs[0]
-    else:
-        codebase_path = extract_dir
-    main(codebase_path, actor_id=actor_id)
+# def extract_zip(zip_path, actor_id=None):
+#     """Extract zip and run main pipeline on extracted folder, then delete the zip."""
+#     extract_dir = Path("extracted_repo")
+#     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+#         zip_ref.extractall(extract_dir)
+#     Config.logger.info(f"Extracted zip to {extract_dir}")
+#     # Delete the zip file after extraction
+#     try:
+#         os.remove(zip_path)
+#         Config.logger.info(f"Deleted zip file: {zip_path}")
+#     except Exception as e:
+#         Config.logger.error(f"Failed to delete zip file {zip_path}: {e}")
+#     # Find the top-level directory in the zip
+#     extracted_dirs = [d for d in extract_dir.iterdir() if d.is_dir()]
+#     if extracted_dirs:
+#         codebase_path = extracted_dirs[0]
+#     else:
+#         codebase_path = extract_dir
+#     main(codebase_path, actor_id=actor_id)
 
 def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
 
@@ -139,7 +139,7 @@ def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bo
         return False, f"Unexpected Error saving InfoActor: {str(soe)}"
 
 
-def main(codebase_path, actor_id=None):
+def yaml_main(codebase_path, actor_id=None):
     """Main function to run the YAML generator pipeline."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
     
