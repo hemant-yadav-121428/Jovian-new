@@ -3,7 +3,7 @@ import { InfoService } from '../../core/info.service';
 import { NgClass, NgFor, NgIf, TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ThreatService } from '../../core/threat.service';
-import { ToastComponent } from '../../shared/toast/toast.component';
+import { ToastComponent } from '../../shared/components/toast/toast.component';
 
 @Component({
   selector: 'app-threat-modling',

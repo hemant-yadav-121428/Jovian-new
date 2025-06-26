@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { InfoService } from '../../core/info.service';
-import { ToastComponent } from '../../shared/toast/toast.component';
+import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { RefreshService } from '../../shared/service/refresh.service';
 import { ScanInfo, ScanInfoRaw } from '../../shared/interfaces/scan-info.model';
 
@@ -29,6 +29,8 @@ export class HomeComponent implements OnInit {
       this.loadData();
     });
   }
+
+  
 
   ngOnInit() {
     this.loadData();

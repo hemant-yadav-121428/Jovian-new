@@ -2,7 +2,7 @@ import { Component, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { NewAnalysisService } from '../../core/new-analysis.service';
-import { ToastComponent } from '../../shared/toast/toast.component';
+import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { Router } from '@angular/router'; // Import Router
 import { RefreshService } from '../../shared/service/refresh.service';
 
