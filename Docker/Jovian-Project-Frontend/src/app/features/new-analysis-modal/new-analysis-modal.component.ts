@@ -49,9 +49,9 @@ export class NewAnalysisModalComponent {
           this.message = 'Analysis Completed.';
           this.type = 'success'
           setTimeout(() => {
-            this.message = null; // Clear the toast after 3 seconds
+            this.message = null;
             this.type = null;
-            this.close.emit(); // Automatically close the modal after 4 seconds
+            this.close.emit();
           }, 3000);
           this.router.navigateByUrl('/home', { skipLocationChange: true }).then(() => {
             this.refreshService.triggerRefresh();
@@ -65,7 +65,7 @@ export class NewAnalysisModalComponent {
           this.isLoading = false;
           this.error = `Failed to start analysis by URL: ${err.status} - ${err.statusText}`;
           setTimeout(() => {
-            this.message = null; // Clear the toast after 3 seconds
+            this.message = null;
             this.type = null;
           }, 3000);
         }
@@ -79,9 +79,9 @@ export class NewAnalysisModalComponent {
           this.type = 'success'
           this.isLoading = false;
           setTimeout(() => {
-            this.message = null; // Clear the toast after 3 seconds
+            this.message = null;
             this.type = null;
-            this.close.emit(); // Automatically close the modal after 4 seconds
+            this.close.emit();
           }, 3000);
           this.router.navigateByUrl('/home', { skipLocationChange: true }).then(() => {
             this.refreshService.triggerRefresh();
@@ -94,7 +94,7 @@ export class NewAnalysisModalComponent {
           this.isLoading = false;
           this.error = `Failed to start analysis by ZIP file: ${err.status} - ${err.statusText}`;
           setTimeout(() => {
-            this.message = null; // Clear the toast after 3 seconds
+            this.message = null;
             this.type = null;
           }, 3000);
         }

@@ -3,8 +3,7 @@
   [type]="errorType"
   class="bg-red-500 text-white"
 ></app-toast>
-<div class="flex">
-  <app-sidebar-home></app-sidebar-home>
+<div class="">
   <div class="container mx-auto p-8">
     <h1 class="text-4xl font-bold text-gray-800 mb-8">Project Dashboard</h1>
 
@@ -185,7 +184,7 @@
                   "
                 >
                   <a
-                    [routerLink]="['/', info.id, 'report']"
+                    [routerLink]="['/', 'report' ,info.id]"
                     (click)="setCurrentProjectId(info.id)"
                     class="text-blue-700 hover:underline font-medium"
                   >
@@ -352,7 +351,7 @@
                   "
                 >
                   <a
-                    [routerLink]="['/', info.id, 'report']"
+                    [routerLink]="['/', 'report', info.id]"
                     (click)="setCurrentProjectId(info.id)"
                     class="text-blue-700 hover:underline font-medium"
                   >

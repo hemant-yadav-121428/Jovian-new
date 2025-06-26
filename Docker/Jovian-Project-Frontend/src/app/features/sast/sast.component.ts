@@ -1,12 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { SidebarProjectComponent } from '../../layout/sidebar-project/sidebar-project.component';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-sast',
-  imports: [SidebarProjectComponent, TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, CommonModule],
+  imports: [ TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, CommonModule],
   templateUrl: './sast.component.html',
   styleUrl: './sast.component.css'
 })

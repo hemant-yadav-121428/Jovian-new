@@ -1,11 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { InfoService } from '../../core/info.service';
-import { SidebarProjectComponent } from '../../layout/sidebar-project/sidebar-project.component';
 import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-reports',
-  imports: [SidebarProjectComponent, NgIf, DatePipe, NgClass, NgFor],
+  imports: [ NgIf, DatePipe, NgClass, NgFor],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.css'
 })
@@ -17,7 +16,7 @@ export class ReportsComponent implements OnInit {
   analysisTabs = [
     { key: 'sast', label: 'SAST' },
     { key: 'dast', label: 'DAST' },
-    { key: 'threat-modling', label: 'Threat Modeling' },
+    { key: 'threat-modeling', label: 'Threat Modeling' },
     { key: 'sca', label: 'SCA' }
   ];
 
@@ -49,19 +48,19 @@ export class ReportsComponent implements OnInit {
     let route = '';
     switch (tab) {
       case 'sast':
-        route = `/${infoId}/SAST`;
+        route = `/SAST/${infoId}`;
         break;
       case 'dast':
-        route = `/${infoId}/DAST`;
+        route = `/DAST/${infoId}`;
         break;
-      case 'threat-modling':
-        route = `/${infoId}/threat-modling`;
+      case 'threat-modeling':
+        route = `/threat-modeling/${infoId}`;
         break;
       case 'sca':
-        route = `/${infoId}/SCA`;
+        route = `/SCA/${infoId}`;
         break;
       default:
-        route = `/${infoId}/report`;
+        route = `/report/${infoId}`;
     }
     window.location.href = route;
   }

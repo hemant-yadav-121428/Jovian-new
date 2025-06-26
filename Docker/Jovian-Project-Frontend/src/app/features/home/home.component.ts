@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
-import { SidebarHomeComponent } from '../../layout/sidebar-home/sidebar-home.component';
 import { InfoService } from '../../core/info.service';
 import { ToastComponent } from '../../shared/toast/toast.component';
 import { RefreshService } from '../../shared/service/refresh.service';
@@ -10,7 +9,7 @@ import { ScanInfo, ScanInfoRaw } from '../../shared/interfaces/scan-info.model';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [NgFor, RouterLink, NgClass, DatePipe, TitleCasePipe, SidebarHomeComponent, NgIf, ToastComponent],
+  imports: [NgFor, RouterLink, NgClass, DatePipe, TitleCasePipe, NgIf, ToastComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css']
 })
@@ -22,12 +21,12 @@ export class HomeComponent implements OnInit {
   activeSection: 'completed' | 'inprogress' | 'failed' = 'completed';
   sortColumn = '';
   sortDirection: 'asc' | 'desc' = 'asc';
-  errorMessage: string | null = null; // For toast message
+  errorMessage: string | null = null; 
   errorType: string | null = null;
 
   constructor(private infoService: InfoService, private refreshService: RefreshService) {
     this.refreshService.refreshNeeded.subscribe(() => {
-      this.loadData(); // Replace with your actual data loading method
+      this.loadData();
     });
   }
 

@@ -65,7 +65,6 @@ export class HeaderComponent {
   }
 
   onSearch() {
-    // Optional: You can keep this empty or use it for enter key
     return false;
   }
 
@@ -81,7 +80,7 @@ export class HeaderComponent {
     this.searchResults = [];
     this.searchTerm = '';
     this.dropdownOpen = false;
-    this.router.navigate(['/', info.id, 'report']).then(() => {
+    this.router.navigate(['/', 'report', info.id]).then(() => {
       window.location.reload();
     });
   }

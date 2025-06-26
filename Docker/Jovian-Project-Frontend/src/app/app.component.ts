@@ -11,9 +11,4 @@ import { Router } from '@angular/router';
 })
 export class AppComponent {
   title = 'Jovian-Project-Frontend';
-  constructor(private router: Router) { }
-  
-  needsPadding(): boolean {
-    return !['/login', '/register', '/'].includes(this.router.url);
-  }
 }

@@ -3,14 +3,13 @@ import { InfoService } from '../../core/info.service';
 import { NgClass, NgFor, NgIf, TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ThreatService } from '../../core/threat.service';
-import { SidebarProjectComponent } from '../../layout/sidebar-project/sidebar-project.component';
 import { ToastComponent } from '../../shared/toast/toast.component';
 
 @Component({
   selector: 'app-threat-modling',
   templateUrl: './threat-modling.component.html',
   styleUrls: ['./threat-modling.component.css'],
-  imports: [NgIf, NgFor, NgClass, TitleCasePipe, FormsModule, SidebarProjectComponent, DatePipe, ToastComponent],
+  imports: [NgIf, NgFor, NgClass, TitleCasePipe, FormsModule, DatePipe, ToastComponent],
   standalone: true
 })
 export class ThreatModlingComponent implements OnInit {

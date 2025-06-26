@@ -38,7 +38,7 @@
     <!-- SAST -->
     <a
       mat-list-item
-      [routerLink]="['/', projectId, 'report']"
+      [routerLink]="['/', 'report', projectId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow"
       [ngClass]="{
         'justify-center': collapsed,
@@ -52,7 +52,7 @@
     <!-- SAST -->
     <a
       mat-list-item
-      [routerLink]="['/', projectId, 'SAST']"
+      [routerLink]="['/', 'SAST', projectId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow"
       [ngClass]="{
         'justify-center': collapsed,
@@ -67,7 +67,7 @@
     <!-- DAST -->
     <a
       mat-list-item
-      [routerLink]="['/', projectId, 'DAST']"
+      [routerLink]="['/', 'DAST', projectId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow"
       [ngClass]="{
         'justify-center': collapsed,
@@ -82,7 +82,7 @@
     <!-- Threat Modeling -->
     <a
       mat-list-item
-      [routerLink]="['/', projectId, 'threat-modling']"
+      [routerLink]="['/', 'threat-modeling', projectId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow"
       [ngClass]="{
         'justify-center': collapsed,
@@ -97,7 +97,7 @@
     <!-- SCA -->
     <a
       mat-list-item
-      [routerLink]="['/', projectId, 'SCA']"
+      [routerLink]="['/', 'SCA', projectId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow"
       [ngClass]="{
         'justify-center': collapsed,

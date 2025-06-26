@@ -20,14 +20,15 @@ export const routes: Routes = [
         path: '',
         component: ShellComponent,
         children: [
-            { path: 'home', component: HomeComponent },
-            { path: 'settings', component: SettingsComponent },
-            { path: 'profile', component: ProfileComponent },
-            { path: ':id/report', component: ReportsComponent },
-            { path: ':id/DAST', component: DASTComponent },
-            { path: ':id/SAST', component: SASTComponent },
-            { path: ':id/threat-modling', component: ThreatModlingComponent },
-            { path: ':id/SCA', component: SCAComponent },
+            { path: 'home', component: HomeComponent, data: { sidebar: 'main' } },
+            { path: 'settings', component: SettingsComponent, data: { sidebar: 'main' } },
+            { path: 'profile', component: ProfileComponent, data: { sidebar: 'main' } },
+
+            { path: 'report/:id', component: ReportsComponent, data: { sidebar: 'detail' } },
+            { path: 'DAST/:id', component: DASTComponent, data: { sidebar: 'detail' } },
+            { path: 'SAST/:id', component: SASTComponent, data: { sidebar: 'detail' } },
+            { path: 'threat-modeling/:id', component: ThreatModlingComponent, data: { sidebar: 'detail' } },
+            { path: 'SCA/:id', component: SCAComponent, data: { sidebar: 'detail' } },
         ]
     }
 ];
