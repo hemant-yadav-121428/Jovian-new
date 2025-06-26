@@ -5,11 +5,12 @@ import { InfoService } from '../../core/info.service';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { RefreshService } from '../../shared/service/refresh.service';
 import { ScanInfo, ScanInfoRaw } from '../../shared/interfaces/scan-info.model';
+import { ScanTableComponent } from '../../shared/components/scan-table/scan-table.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [NgFor, RouterLink, NgClass, DatePipe, TitleCasePipe, NgIf, ToastComponent],
+  imports: [NgClass, NgIf, ToastComponent, ScanTableComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css']
 })
@@ -21,7 +22,7 @@ export class HomeComponent implements OnInit {
   activeSection: 'completed' | 'inprogress' | 'failed' = 'completed';
   sortColumn = '';
   sortDirection: 'asc' | 'desc' = 'asc';
-  errorMessage: string | null = null; 
+  errorMessage: string | null = null;
   errorType: string | null = null;
 
   constructor(private infoService: InfoService, private refreshService: RefreshService) {
@@ -29,8 +30,6 @@ export class HomeComponent implements OnInit {
       this.loadData();
     });
   }
-
-  
 
   ngOnInit() {
     this.loadData();
@@ -73,7 +72,7 @@ export class HomeComponent implements OnInit {
       .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
 
 
-      
+
     this.ongoingScans = this.infoList
       .filter(i => i.status?.toLowerCase() !== 'completed' && i.status?.toLowerCase() !== 'failed')
       .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
@@ -82,40 +81,7 @@ export class HomeComponent implements OnInit {
       .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
   }
 
-  setCurrentProjectId(id: string) {
-    localStorage.setItem('currentProjectId', id);
-  }
 
-  sortBy(column: string) {
-    if (this.sortColumn === column) {
-      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.sortColumn = column;
-      this.sortDirection = 'asc';
-    }
-
-    // Choose which array to sort based on the active section
-    const arrayToSort = this.activeSection === 'completed' ? this.completedScans : this.ongoingScans;
-
-    arrayToSort.sort((a, b) => {
-      const valA = a[column as keyof ScanInfo];
-      const valB = b[column as keyof ScanInfo];
-      // Special handling for scanDate (Date object)
-      if (column === 'scanDate') {
-        const timeA = valA instanceof Date ? valA.getTime() : new Date(valA as string).getTime();
-        const timeB = valB instanceof Date ? valB.getTime() : new Date(valB as string).getTime();
-        if (timeA < timeB) return this.sortDirection === 'asc' ? -1 : 1;
-        if (timeA > timeB) return this.sortDirection === 'asc' ? 1 : -1;
-        return 0;
-      } else {
-        const strA = valA ? valA.toString().toLowerCase() : '';
-        const strB = valB ? valB.toString().toLowerCase() : '';
-        if (strA < strB) return this.sortDirection === 'asc' ? -1 : 1;
-        if (strA > strB) return this.sortDirection === 'asc' ? 1 : -1;
-        return 0;
-      }
-    });
-  }
 
   setActiveSection(section: 'completed' | 'inprogress' | 'failed') {
     this.activeSection = section;
@@ -130,18 +96,4 @@ export class HomeComponent implements OnInit {
     }
   }
 
-  showReportAlert(status: string) {
-    if (!status) {
-      alert('Scan is under progress.');
-      return;
-    }
-    const lowerStatus = status.toLowerCase();
-    if (lowerStatus === 'inprogress' || lowerStatus === 'notstarted') {
-      alert('Scan is under progress.');
-    } else if (lowerStatus === 'failed') {
-      alert('Scan failed. Try again.');
-    } else {
-      alert('Report is not available.');
-    }
-  }
 }
