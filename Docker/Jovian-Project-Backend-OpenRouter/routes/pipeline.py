@@ -4,6 +4,7 @@ import sys
 sys.path.append('/home/devsecops/Website/tanjiro/isosuke')
 from services.file_selection import download_github_repo,save_zip
 from services.yaml_generation import yaml_main
+from services.sast import  analyze_files
 
 
 pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
@@ -63,6 +64,7 @@ def analyze_repo_by_url_sast():
         print("data returned : ",data)
         
         # call sast
+        analyze_files(data['selected_files'],data['codebase_path'],actor_id,data['info_id'])
         
         return jsonify({"message": "Pipeline executed", "result": result}), 200
     except Exception as e:
