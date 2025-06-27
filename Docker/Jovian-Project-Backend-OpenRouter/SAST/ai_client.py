@@ -1,14 +1,10 @@
 import os
 import json
-import logging
 from typing import Any, Dict, Optional
-
+from config import Config
 from openai import OpenAI  # Use OpenAI client for OpenRouter
 from dotenv import load_dotenv
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
 
 class AIClient:
     def __init__(self) -> None:
@@ -16,10 +12,10 @@ class AIClient:
         Initialize OpenRouter AI client with API key from environment variables
         """
         load_dotenv()  # Load environment variables from .env file
-        logger.info("Initializing OpenRouter AI client...")
+        Config.logger.info("Initializing OpenRouter AI client...")
         self.openrouter_api_key = os.getenv("OPENROUTER_API_KEY")
         if not self.openrouter_api_key:
-            logger.error("OPENROUTER_API_KEY not set in environment variables")
+            Config.logger.error("OPENROUTER_API_KEY not set in environment variables")
             raise ValueError("OPENROUTER_API_KEY not set in environment variables")
         self.client = OpenAI(
             base_url="https://openrouter.ai/api/v1",
@@ -44,11 +40,11 @@ class AIClient:
                 response = self._analyze_with_openrouter(prompt, model)
                 if self._validate_response(response):
                     return response
-                logger.warning(f"Attempt {attempt}/{max_retries} failed: Invalid response format")
+                Config.logger.warning(f"Attempt {attempt}/{max_retries} failed: Invalid response format")
             except Exception as e:
-                logger.warning(f"Attempt {attempt}/{max_retries} failed: {str(e)}")
+                Config.logger.warning(f"Attempt {attempt}/{max_retries} failed: {str(e)}")
                 if attempt == max_retries:
-                    logger.error(f"AI analysis failed after {max_retries} attempts: {str(e)}")
+                    Config.logger.error(f"AI analysis failed after {max_retries} attempts: {str(e)}")
                     return {"vulnerabilities": []}
         return {"vulnerabilities": []}
 
@@ -178,7 +174,7 @@ class AIClient:
         """
         try:
             content = response.choices[0].message.content
-            logger.debug(f"Raw OpenRouter response: {content}")
+            Config.logger.debug(f"Raw OpenRouter response: {content}")
             content = content.strip()
             # Remove markdown code fences if present
             if content.startswith("```json"):
@@ -188,5 +184,5 @@ class AIClient:
             parsed = json.loads(content)
             return parsed
         except Exception as e:
-            logger.error(f"Failed to parse OpenRouter response: {str(e)}")
+            Config.logger.error(f"Failed to parse OpenRouter response: {str(e)}")
             raise ValueError(f"Failed to parse OpenRouter response: {str(e)}")

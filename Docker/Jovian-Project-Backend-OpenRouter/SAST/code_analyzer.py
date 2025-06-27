@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Set
 
 import git
 
-from models.vulnerability import (
+from sast_models import (
     CodeLocation,
     Vulnerability,
     VulnerabilityChain,
@@ -16,8 +16,8 @@ from models.vulnerability import (
     VulnerabilitySeverity,
     VulnerabilityType
 )
-from utils.ai_client import AIClient
-from utils.code_parser import CodeParser
+from ai_client import AIClient
+from code_parser import CodeParser
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

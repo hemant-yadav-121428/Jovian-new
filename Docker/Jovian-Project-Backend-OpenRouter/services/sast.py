@@ -1,3 +1,10 @@
+from http.client import HTTPException
+import traceback
+from typing import List
+from SAST.code_analyzer import CodeAnalyzer
+from config import Config
+
+
 def analyze_files(file_paths: List[str]):
     """
     Analyze multiple files for security vulnerabilities.
@@ -23,7 +30,7 @@ def analyze_files(file_paths: List[str]):
                         "report": report.model_dump()
                     })
             except Exception as file_exc:
-                logger.error(f"Error reading or analyzing {file_path}: {str(file_exc)}")
+                Config.logger.error(f"Error reading or analyzing {file_path}: {str(file_exc)}")
                 combined_report["files"].append({
                     "filename": file_path,
                     "error": str(file_exc)
@@ -32,6 +39,6 @@ def analyze_files(file_paths: List[str]):
         return combined_report
 
     except Exception as e:
-        logger.error(f"Error in analyze_files: {str(e)}")
-        logger.error(f"Stack trace: {traceback.format_exc()}")
+        Config.logger.error(f"Error in analyze_files: {str(e)}")
+        Config.logger.error(f"Stack trace: {traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(e))
