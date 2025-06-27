@@ -25,9 +25,6 @@ export class ScanTableComponent {
             this.sortDirection = 'asc';
         }
 
-        // Choose which array to sort based on the active section
-        // const arrayToSort = this.activeSection === 'completed' ? this.completedScans : this.ongoingScans;
-
         this.scans.sort((a, b) => {
             const valA = a[column as keyof ScanInfo];
             const valB = b[column as keyof ScanInfo];

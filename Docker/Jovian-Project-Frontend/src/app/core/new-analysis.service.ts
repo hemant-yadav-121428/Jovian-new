@@ -33,6 +33,12 @@ export class NewAnalysisService {
     formData.append('actor_id', payload.actor_id);
     return this.http.post(url, formData);
   }
+
+  /**
+   * Start analysis by repository URL.
+   * @param payload - The payload containing the repository URL and actorId.
+   * @returns Observable with the API response.
+   */
   analyzeSASTByRepoURL(payload: { repo_URL: string, actor_id: string }): Observable<any> {
     console.log(`Starting analysis for URL: ${payload.repo_URL} with actor ID: ${payload.actor_id}`);
 
