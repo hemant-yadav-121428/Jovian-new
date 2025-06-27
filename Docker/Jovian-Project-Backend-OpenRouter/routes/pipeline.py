@@ -19,7 +19,11 @@ def analyze_repo_by_url_threat():
     try:
         data = download_github_repo(repo_URL, actor_id=actor_id)
         print("data returned : ",data)
-        result= yaml_main(data['codebase_path'], actor_id=actor_id)
+        # result= yaml_main(data['codebase_path'], actor_id=actor_id)
+
+
+        result= yaml_main(data['selected_files'],data['codebase_path'],actor_id,data['info_id'])
+
 
         
         return jsonify({"message": "Pipeline executed", "result": result}), 200
@@ -43,7 +47,7 @@ def analyze_repo_by_zip_threat():
 
         # Save and extract the ZIP file
         data = save_zip(zip_file_content,actor_id=actor_id)
-        extracted_folder= yaml_main(data['codebase_path'], actor_id=actor_id)
+        extracted_folder= yaml_main(data['selected_files'],data['codebase_path'],actor_id,data['info_id'])
 
         return jsonify({"message": "Pipeline executed successfully", "extracted_folder": extracted_folder}), 200
     except Exception as e:

@@ -12,7 +12,6 @@ import { ScanTableComponent } from '../../shared/components/scan-table/scan-tabl
   standalone: true,
   imports: [NgClass, NgIf, ToastComponent, ScanTableComponent],
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.css']
 })
 export class HomeComponent implements OnInit {
   infoList: ScanInfo[] = [];

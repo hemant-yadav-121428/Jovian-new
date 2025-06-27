@@ -5,7 +5,6 @@ import { PageUnderConstructionComponent } from '../../shared/components/page-und
   selector: 'app-profile',
   imports: [PageUnderConstructionComponent],
   templateUrl: './profile.component.html',
-  styleUrl: './profile.component.css'
 })
 export class ProfileComponent {
 

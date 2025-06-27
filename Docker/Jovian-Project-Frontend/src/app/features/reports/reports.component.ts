@@ -4,9 +4,8 @@ import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-reports',
-  imports: [ NgIf, DatePipe, NgClass, NgFor],
+  imports: [NgIf, DatePipe, NgClass, NgFor],
   templateUrl: './reports.component.html',
-  styleUrl: './reports.component.css'
 })
 export class ReportsComponent implements OnInit {
   threatDetails: any = null;
@@ -20,7 +19,7 @@ export class ReportsComponent implements OnInit {
     { key: 'sca', label: 'SCA' }
   ];
 
-  constructor(private infoService: InfoService) {}
+  constructor(private infoService: InfoService) { }
 
   ngOnInit() {
     const infoId = localStorage.getItem('currentProjectId');

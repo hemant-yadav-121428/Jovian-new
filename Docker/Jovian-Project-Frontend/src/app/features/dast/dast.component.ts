@@ -5,7 +5,6 @@ import { PageUnderConstructionComponent } from '../../shared/components/page-und
   selector: 'app-dast',
   imports: [PageUnderConstructionComponent],
   templateUrl: './dast.component.html',
-  styleUrl: './dast.component.css'
 })
 export class DASTComponent {
 

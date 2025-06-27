@@ -5,9 +5,8 @@ import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-sast',
-  imports: [ TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, CommonModule],
+  imports: [TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, CommonModule],
   templateUrl: './sast.component.html',
-  styleUrl: './sast.component.css'
 })
 export class SASTComponent implements OnInit {
   vulnReport: any;
@@ -18,7 +17,7 @@ export class SASTComponent implements OnInit {
   showModal = false;
   modalData: any = null;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   ngOnInit() {
     this.loading = true;

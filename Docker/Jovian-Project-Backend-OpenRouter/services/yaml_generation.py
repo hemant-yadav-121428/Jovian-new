@@ -68,78 +68,44 @@ IST = timezone(timedelta(hours=5, minutes=30))
 #         codebase_path = extract_dir
 #     main(codebase_path, actor_id=actor_id)
 
-def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
-
-    """
-
-    Saves actor information to the database.
- 
-    Args:
-
-        session (Session): The SQLAlchemy session.
-
-        info_id (UUID): The info ID.
-
-        actor_id (UUID): The actor ID.
-
-    """
-
-    try:
-
-        info_actor = InfoActor(
-
-            id=uuid.uuid4(),
-
-            info_id=info_id,
-
-            actor_id=actor_id,
-
-            is_updated=False,
-
-            updated_on=datetime.now(),
-
-            comment='Please provide comment'
-
-        )
-
-        Config.logger.info(f"Inserting new InfoActor: {info_actor}")
-
-        session.add(info_actor)
-
-    except IntegrityError as ie:
-
-        session.rollback()
-
-        Config.logger.error(f"IntegrityError to saving InfoActor: {str(ie)}")
-
-        return False, f"IntegrityError to saving InfoActor: {str(ie)}"
-
-    except OperationalError as oe:
-
-        session.rollback()
-
-        Config.logger.error(f"Operational Error to saving InfoActor: {str(oe)}")
-
-        return False, f"Operational Error to saving InfoActor: {str(oe)}"
-
-    except SQLAlchemyError as soe:
-
-        session.rollback()
-
-        Config.logger.error(f"SQLAlchemyError saving InfoActor: {str(soe)}")
-
-        return False, f"SQLAlchemyError saving InfoActor: {str(soe)}"
-
-    except Exception as e:
-
-        session.rollback()
-
-        Config.logger.error(f"Unexpected Error saving InfoActor: {str(e)}")
-
-        return False, f"Unexpected Error saving InfoActor: {str(soe)}"
+# def save_actorinfo(session, info_id: uuid.UUID, actor_id: uuid.UUID) -> Union[bool, Tuple[bool, str]]:
+#     """
+#     Saves actor information to the database.
+#     Args:
+#         session (Session): The SQLAlchemy session.
+#         info_id (UUID): The info ID.
+#         actor_id (UUID): The actor ID.
+#     """
+#     try:
+#         info_actor = InfoActor(
+#             id=uuid.uuid4(),
+#             info_id=info_id,
+#             actor_id=actor_id,
+#             is_updated=False,
+#             updated_on=datetime.now(),
+#             comment='Please provide comment'
+#         )
+#         Config.logger.info(f"Inserting new InfoActor: {info_actor}")
+#         session.add(info_actor)
+#     except IntegrityError as ie:
+#         session.rollback()
+#         Config.logger.error(f"IntegrityError to saving InfoActor: {str(ie)}")
+#         return False, f"IntegrityError to saving InfoActor: {str(ie)}"
+#     except OperationalError as oe:
+#         session.rollback()
+#         Config.logger.error(f"Operational Error to saving InfoActor: {str(oe)}")
+#         return False, f"Operational Error to saving InfoActor: {str(oe)}"
+#     except SQLAlchemyError as soe:
+#         session.rollback()
+#         Config.logger.error(f"SQLAlchemyError saving InfoActor: {str(soe)}")
+#         return False, f"SQLAlchemyError saving InfoActor: {str(soe)}"
+#     except Exception as e:
+#         session.rollback()
+#         Config.logger.error(f"Unexpected Error saving InfoActor: {str(e)}")
+#         return False, f"Unexpected Error saving InfoActor: {str(soe)}"
 
 
-def yaml_main(codebase_path, actor_id=None):
+def yaml_main(selected_files, codebase_path, actor_id=None, info_id=None):
     """Main function to run the YAML generator pipeline."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
     
@@ -153,42 +119,42 @@ def yaml_main(codebase_path, actor_id=None):
         raise ValueError(f"Invalid codebase path: {codebase_path}")
 
     # --- Create Info entry before file selection ---
-    session = db.session
-    info_id = uuid.uuid4()
-    project_name = codebase_path.name
-    try:
-        # Use UTC time and convert to IST correctly
-        now_utc = datetime.now(timezone.utc)
-        # Add 20 minutes only if running inside Docker (detected by /.dockerenv)
-        if os.path.exists("/.dockerenv"):
-            now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
-        else:
-            now_ist = now_utc.astimezone(IST)
-        info = Info(
-            id=str(info_id),
-            name=project_name,
-            repo_name=project_name,
-            scan_date=now_ist,
-            is_updated=False,
-            is_deleted=False,
-            status='notstarted'
-        )
-        session.add(info)
-        session.commit()
-        Config.logger.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
+    # session = db.session
+    # info_id = uuid.uuid4()
+    # project_name = codebase_path.name
+    # try:
+    #     # Use UTC time and convert to IST correctly
+    #     now_utc = datetime.now(timezone.utc)
+    #     # Add 20 minutes only if running inside Docker (detected by /.dockerenv)
+    #     if os.path.exists("/.dockerenv"):
+    #         now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
+    #     else:
+    #         now_ist = now_utc.astimezone(IST)
+    #     info = Info(
+    #         id=str(info_id),
+    #         name=project_name,
+    #         repo_name=project_name,
+    #         scan_date=now_ist,
+    #         is_updated=False,
+    #         is_deleted=False,
+    #         status='notstarted'
+    #     )
+    #     session.add(info)
+    #     session.commit()
+    #     Config.logger.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
 
-        # Save actor info if actor_id is provided
-        if actor_id:
-            save_actorinfo(session, info_id, actor_id)
-            session.commit()
-            Config.logger.info(f"Saved actor info for Info ID {info_id} and Actor ID {actor_id}")
+    #     # Save actor info if actor_id is provided
+    #     if actor_id:
+    #         save_actorinfo(session, info_id, actor_id)
+    #         session.commit()
+    #         Config.logger.info(f"Saved actor info for Info ID {info_id} and Actor ID {actor_id}")
 
-    except Exception as e:
-        session.rollback()
-        Config.logger.error(f"Failed to create Info entry or save actor info: {str(e)}")
-        raise
-    finally:
-        session.close()
+    # except Exception as e:
+    #     session.rollback()
+    #     Config.logger.error(f"Failed to create Info entry or save actor info: {str(e)}")
+    #     raise
+    # finally:
+    #     session.close()
     # ------------------------------------------------
 
     # Initialize OpenAI client with OpenRouter API
@@ -199,16 +165,16 @@ def yaml_main(codebase_path, actor_id=None):
     Config.logger.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
     try:
-        # Step 1: Generate file structure
-        Config.logger.info("Generating file structure")
-        file_paths = generate_file_structure(codebase_path)
+        # # Step 1: Generate file structure
+        # Config.logger.info("Generating file structure")
+        # file_paths = generate_file_structure(codebase_path)
 
-        # Step 2: Select relevant files
-        Config.logger.info("Selecting relevant files")
-        selected_files = select_relevant_files(client, file_paths, codebase_path)
-        if not selected_files:
-            Config.logger.warning("No relevant files selected")
-            return
+        # # Step 2: Select relevant files
+        # Config.logger.info("Selecting relevant files")
+        # selected_files = select_relevant_files(client, file_paths, codebase_path)
+        # if not selected_files:
+        #     Config.logger.warning("No relevant files selected")
+        #     return
 
         # Step 3: Process file contents
         Config.logger.info("Processing file contents")
@@ -228,7 +194,6 @@ def yaml_main(codebase_path, actor_id=None):
         base_dir = Path(os.path.abspath(__file__)).parent.parent
         yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
 
-        # Pass info_id to threat_modling.main if needed
         threat_modling.main(yaml_content, info_id=info_id, actor_id=actor_id)
     except requests.RequestException as e:
         Config.logger.error(f"Request failed: {str(e)}")
