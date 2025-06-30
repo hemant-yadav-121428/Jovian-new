@@ -3,9 +3,17 @@ import traceback
 from typing import List
 from SAST.code_analyzer import CodeAnalyzer
 from config import Config
+from SAST.sast_models import VulnerabilityReport2
 
 
-def analyze_files(file_paths: List[str]):
+# mongodb : 
+from pymongo import MongoClient
+import json
+
+
+
+    # analyze_files(data['selected_files'],data['codebase_path'],actor_id,data['info_id'])
+def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id: str, info_id: str) :
     """
     Analyze multiple files for security vulnerabilities.
 
@@ -15,13 +23,14 @@ def analyze_files(file_paths: List[str]):
     Returns:
         dict: The combined vulnerability report for all files.
     """
+   
+    combined_report = {"files": []}
     try:
         analyzer = CodeAnalyzer()
-        combined_report = {"files": []}
-
-        for file_path in file_paths:
+        for file_path in selected_files:
             try:
-                with open(file_path, "r", encoding="utf-8") as f:
+                full_path = codebase_path / file_path
+                with open(full_path, "r", encoding="utf-8") as f:
                     content = f.read()
                 report = analyzer.analyze_code(content, file_path)
                 if hasattr(report, "model_dump"):
@@ -29,16 +38,44 @@ def analyze_files(file_paths: List[str]):
                         "filename": file_path,
                         "report": report.model_dump()
                     })
+                    
+                
             except Exception as file_exc:
                 Config.logger.error(f"Error reading or analyzing {file_path}: {str(file_exc)}")
                 combined_report["files"].append({
                     "filename": file_path,
                     "error": str(file_exc)
                 })
-
-        return combined_report
-
+       
+        
     except Exception as e:
         Config.logger.error(f"Error in analyze_files: {str(e)}")
         Config.logger.error(f"Stack trace: {traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(e))
+    
+    
+     # Save the combined report to MongoDB
+    try: 
+        document : VulnerabilityReport2 = {
+            "infoId": str(info_id),
+            "actorId": str(actor_id),  # Replace with actual actor ID if available
+            "content": combined_report# Assuming you want to store the first file's report
+        }
+        # Insert into MongoDB
+        
+        # Connect to MongoDB (adjust URI as needed)
+        client = MongoClient("mongodb://localhost:27017/")
+        db = client["temp1"]
+        collection = db["vulnerability_reports"]
+        result = collection.insert_one(document)
+        print("Inserted document ID:", result.inserted_id)
+        
+    except Exception as e:
+        Config.logger.error(f"Error in storing the FIle in Mongo: {str(e)}")
+        Config.logger.error(f"Stack trace: {traceback.format_exc()}")
+        raise HTTPException(status_code=500, detail=str(e))
+    
+    
+    
+
+

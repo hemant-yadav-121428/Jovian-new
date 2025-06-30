@@ -6,9 +6,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Set
 
-import git
 
-from sast_models import (
+from SAST.sast_models import (
     CodeLocation,
     Vulnerability,
     VulnerabilityChain,
@@ -16,8 +15,8 @@ from sast_models import (
     VulnerabilitySeverity,
     VulnerabilityType
 )
-from ai_client import AIClient
-from code_parser import CodeParser
+from SAST.ai_client import AIClient
+from SAST.code_parser import CodeParser
 
 
 class CodeAnalyzer:
@@ -895,47 +894,7 @@ class CodeAnalyzer:
 
         return max(severity_to_value[vuln.severity] for vuln in chain)  # Assuming lower severity value means higher priority
 
-    def _fetch_repository(self, repo_url: str, branch: str) -> str:
-        """
-        Clone or fetch the repository from the given URL.
-
-        Args:
-            repo_url: The URL of the repository to clone or fetch
-            branch: The branch to check out
-
-        Returns:
-            str: The local path to the cloned or fetched repository
-        """
-        # Validate the repo_url format
-        if not re.match(r'^https?://', repo_url):
-            raise ValueError("Invalid repository URL")
-
-        repo_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', repo_url.split('/')[-1].replace('.git', ''))
-
-        # Get system-appropriate temporary directory
-        if os.name == 'nt':  # Windows
-            temp_dir = os.path.join(os.environ.get('TEMP') or os.environ.get('TMP') or 'C:\\Windows\\Temp')
-        else:  # Unix-like systems
-            temp_dir = '/tmp'
-
-        repo_path = os.path.normpath(os.path.join(temp_dir, repo_name))
-
-        # Ensure the repo_path is within the temp directory
-        if not repo_path.startswith(os.path.normpath(temp_dir)):
-            raise ValueError("Invalid repository path")
-
-        if os.path.exists(repo_path):
-            # If the repository already exists, fetch the latest changes
-            repo = git.Repo(repo_path)
-            origin = repo.remotes.origin
-            origin.fetch()
-            repo.git.checkout(branch)
-        else:
-            # Clone the repository if it doesn't exist
-            repo = git.Repo.clone_from(repo_url, repo_path, branch=branch)
-
-        return repo_path
-
+  
     def _get_repository_files(self, repo_path: str, scan_depth: int) -> List[str]:
         """
         Get all relevant files from the repository up to a specified scan depth.

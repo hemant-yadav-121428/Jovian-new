@@ -178,3 +178,13 @@ class VulnerabilityReport(BaseModel):
         base_score = sum(severity_weights[v.severity] for v in self.vulnerabilities)
         chain_multiplier = 1 + (len(self.chained_vulnerabilities) * 0.1)
         self.risk_score = round(base_score * chain_multiplier, 2)
+        
+        
+        
+        
+from mongoengine import Document, StringField, DictField
+
+class VulnerabilityReport2(Document):
+    infoId = StringField(required=True, primary_key=True) 
+    actorId = StringField(required=True) 
+    content = DictField(required=True)  # Stores the entire JSON report as a dictionary

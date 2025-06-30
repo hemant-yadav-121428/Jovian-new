@@ -235,6 +235,7 @@ def main(codebase_path, actor_id=None):
             # Save analysis_result as JSON in root directory
             root_dir = Path(os.path.abspath(__file__)).parent.parent
             output_path = root_dir / "final_result.json"
+            
             with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(analysis_result, f, ensure_ascii=False, indent=2)
             Config.logger.info(f"Saved analysis result to {output_path}")

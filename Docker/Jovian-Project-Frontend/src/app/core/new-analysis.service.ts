@@ -14,10 +14,17 @@ export class NewAnalysisService {
    * @param payload - The payload containing the repository URL and actorId.
    * @returns Observable with the API response.
    */
+  // analyzeThreatmodlingByRepoURL(payload: { repo_URL: string, actor_id: string }): Observable<any> {
+  //   console.log(`Starting analysis for URL: ${payload.repo_URL} with actor ID: ${payload.actor_id}`);
+
+  //   const url = `${this.apiBaseUrl}/threat-modling/by-repoURL`;
+  //   return this.http.post(url, payload);
+  // }
+
   analyzeThreatmodlingByRepoURL(payload: { repo_URL: string, actor_id: string }): Observable<any> {
     console.log(`Starting analysis for URL: ${payload.repo_URL} with actor ID: ${payload.actor_id}`);
 
-    const url = `${this.apiBaseUrl}/threat-modling/by-repoURL`;
+    const url = `${this.apiBaseUrl}/sast/by-repoURL`;
     return this.http.post(url, payload);
   }
 
