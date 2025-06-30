@@ -1,9 +1,5 @@
-import argparse
-import logging
 import os
-from typing import Tuple, Union
 import requests
-import zipfile
 from pathlib import Path
 from yamlgeneration.structure_generator import generate_file_structure
 from yamlgeneration.file_selector import select_relevant_files
@@ -12,9 +8,8 @@ from yamlgeneration.yaml_generator import generate_yaml
 from yamlgeneration.yaml_validator import validate_and_save_yaml
 from services import threat_modling
 from openai import OpenAI
-from models import InfoActor, db, Info  
-import uuid
-from datetime import datetime, timedelta, timezone
+from models import db, Info  
+from datetime import  timedelta, timezone
 from config import Config
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from datetime import datetime, timezone

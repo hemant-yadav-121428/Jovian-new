@@ -1,4 +1,4 @@
-import logging
+from config import Config
 import os
 import re
 from datetime import datetime
@@ -19,9 +19,6 @@ from sast_models import (
 from ai_client import AIClient
 from code_parser import CodeParser
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
 
 class CodeAnalyzer:
     """
@@ -79,7 +76,7 @@ class CodeAnalyzer:
         """
         # Check for empty file
         if not code_content or not isinstance(code_content, str) or code_content.isspace():
-            logging.info(f"Skipping empty file: {filename}")
+            Config.logging.info(f"Skipping empty file: {filename}")
             return VulnerabilityReport(
                 file_name=filename,
                 vulnerabilities=[],
@@ -95,7 +92,7 @@ class CodeAnalyzer:
         try:
             parsed_code = self.code_parser.parse(code_content, filename)
         except Exception as e:
-            logging.error(f"Failed to parse code: {str(e)}")
+            Config.logging.error(f"Failed to parse code: {str(e)}")
             raise ValueError(f"Invalid code content: {str(e)}")
 
         # Generate and validate the security analysis prompt
@@ -107,7 +104,7 @@ class CodeAnalyzer:
         try:
             analysis_result = self._get_analysis_with_retry(analysis_prompt)
         except Exception as e:
-            logging.error(f"AI analysis failed: {str(e)}")
+            Config.logging.error(f"AI analysis failed: {str(e)}")
             raise RuntimeError(f"Security analysis failed: {str(e)}")
 
         # Process and validate vulnerabilities
@@ -151,7 +148,7 @@ class CodeAnalyzer:
             except Exception as e:
                 if attempt == max_retries - 1:
                     raise RuntimeError(f"Failed to get AI analysis after {max_retries} attempts: {str(e)}")
-                logging.warning(f"Retry {attempt + 1}/{max_retries} failed: {str(e)}")
+                Config.logging.warning(f"Retry {attempt + 1}/{max_retries} failed: {str(e)}")
                 continue
 
     def _chain_vulnerabilities(self, vulnerabilities: List[Vulnerability]) -> List[VulnerabilityChain]:
@@ -398,12 +395,12 @@ class CodeAnalyzer:
                     mapped_type = type_mapping.get(original_type)
 
                     if mapped_type is None:
-                        logging.warning(f"Unknown vulnerability type encountered: {original_type}")
+                        Config.logging.warning(f"Unknown vulnerability type encountered: {original_type}")
                         unprocessed_types.add(original_type)
                         continue
 
                     vuln_type = mapped_type
-                    logging.info(f"Mapped vulnerability type '{original_type}' to '{vuln_type.value}'")
+                    Config.logging.info(f"Mapped vulnerability type '{original_type}' to '{vuln_type.value}'")
 
                 # Create CodeLocation object
                 location_data = vuln_data.get('location', {})
@@ -435,12 +432,12 @@ class CodeAnalyzer:
                 vulnerabilities.append(vulnerability)
 
             except Exception as e:
-                logging.error(f"Error processing vulnerability: {vuln_data}. Error: {str(e)}")
+                Config.logging.error(f"Error processing vulnerability: {vuln_data}. Error: {str(e)}")
                 continue
 
         # Log summary of unprocessed types at the end
         if unprocessed_types:
-            logging.warning(
+            Config.logging.warning(
                 "Summary of unprocessed vulnerability types:\n" +
                 "\n".join(f"- {t}" for t in sorted(unprocessed_types))
             )
