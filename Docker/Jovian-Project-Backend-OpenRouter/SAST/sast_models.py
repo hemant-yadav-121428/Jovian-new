@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -134,6 +134,9 @@ class VulnerabilityChain(BaseModel):
 class Summary(BaseModel):
     total_vulnerabilities: int
     severity_counts: Dict[str, int]
+    overall_risk: Optional[str] = None
+    most_critical_finding: Optional[str] = None
+    mitigation_priorities: Optional[List[str]] = None
 
 class VulnerabilityReport(BaseModel):
     timestamp: datetime
@@ -147,7 +150,8 @@ class VulnerabilityReport(BaseModel):
 
     def calculate_summary(self) -> None:
         """
-        Calculate summary statistics for the vulnerabilities
+        Only calculates and updates total_vulnerabilities and severity_counts.
+        Keeps existing AI-generated values for overall_risk, most_critical_finding, and mitigation_priorities.
         """
         severity_counts = {
             "CRITICAL": 0,
@@ -156,13 +160,27 @@ class VulnerabilityReport(BaseModel):
             "LOW": 0,
             "INFO": 0
         }
+
         for v in self.vulnerabilities:
-            severity = v.severity.value
-            severity_counts[severity] += 1
-        self.summary = Summary(
-            total_vulnerabilities=len(self.vulnerabilities),
-            severity_counts=severity_counts
-        )
+            severity_counts[v.severity.value] += 1
+
+        total = len(self.vulnerabilities)
+
+        if self.summary:
+            self.summary.total_vulnerabilities = total
+            self.summary.severity_counts = severity_counts
+            # Preserve existing values if present
+            # (do not overwrite overall_risk, most_critical_finding, mitigation_priorities)
+        else:
+            self.summary = Summary(
+                total_vulnerabilities=total,
+                severity_counts=severity_counts,
+                overall_risk=None,
+                most_critical_finding=None,
+                mitigation_priorities=None
+            )
+
+
 
     def calculate_risk_score(self) -> None:
         """

@@ -66,7 +66,7 @@ def analyze_repo_by_url_sast():
         # call sast
         analyze_files(data['selected_files'],data['codebase_path'],actor_id,data['info_id'])
         
-        return jsonify({"message": "Pipeline executed", "result": result}), 200
+        return jsonify({"message": "Pipeline executed"}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     

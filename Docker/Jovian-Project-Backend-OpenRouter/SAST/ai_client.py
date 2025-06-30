@@ -102,7 +102,7 @@ class AIClient:
                         {
                             "id": "unique_id",
                             "type": "VULNERABILITY_TYPE_NAME_WITH_UNDERSCORES",
-                            "severity": "SEVERITY_LEVEL",
+                            "severity": "SEVERITY_LEVEL(CRITICAL/HIGH/MEDIUM/LOW/INFO)",
                             "confidence": 0.0-1.0,
                             "location": {
                                 "file_path": "file name",
@@ -127,7 +127,7 @@ class AIClient:
                         }
                     ],
                     "summary": {
-                        "overall_risk": "Low/Medium/High/Critical",
+                        "overall_risk": "CRITICAL/HIGH/MEDIUM/LOW",
                         "most_critical_finding": "id or description",
                         "mitigation_priorities": ["id1", "id2", ...]
                     }

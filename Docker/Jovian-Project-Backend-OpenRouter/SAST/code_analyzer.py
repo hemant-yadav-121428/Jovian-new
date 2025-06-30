@@ -75,7 +75,7 @@ class CodeAnalyzer:
         """
         # Check for empty file
         if not code_content or not isinstance(code_content, str) or code_content.isspace():
-            Config.logging.info(f"Skipping empty file: {filename}")
+            Config.logger.info(f"Skipping empty file: {filename}")
             return VulnerabilityReport(
                 file_name=filename,
                 vulnerabilities=[],
@@ -91,7 +91,7 @@ class CodeAnalyzer:
         try:
             parsed_code = self.code_parser.parse(code_content, filename)
         except Exception as e:
-            Config.logging.error(f"Failed to parse code: {str(e)}")
+            Config.logger.error(f"Failed to parse code: {str(e)}")
             raise ValueError(f"Invalid code content: {str(e)}")
 
         # Generate and validate the security analysis prompt
@@ -103,7 +103,7 @@ class CodeAnalyzer:
         try:
             analysis_result = self._get_analysis_with_retry(analysis_prompt)
         except Exception as e:
-            Config.logging.error(f"AI analysis failed: {str(e)}")
+            Config.logger.error(f"AI analysis failed: {str(e)}")
             raise RuntimeError(f"Security analysis failed: {str(e)}")
 
         # Process and validate vulnerabilities
@@ -111,6 +111,7 @@ class CodeAnalyzer:
 
         # Chain vulnerabilities to find compound risks
         chained_vulnerabilities = self._chain_vulnerabilities(vulnerabilities)
+
 
         # Create and return the report
         report = VulnerabilityReport(
@@ -126,7 +127,6 @@ class CodeAnalyzer:
 
         return report
 
-    @lru_cache(maxsize=100)
     def _get_analysis_with_retry(self, prompt: str, max_retries: int = 3) -> Dict[str, Any]:
         """
         Get AI analysis with retry logic and caching
@@ -147,7 +147,7 @@ class CodeAnalyzer:
             except Exception as e:
                 if attempt == max_retries - 1:
                     raise RuntimeError(f"Failed to get AI analysis after {max_retries} attempts: {str(e)}")
-                Config.logging.warning(f"Retry {attempt + 1}/{max_retries} failed: {str(e)}")
+                Config.logger.warning(f"Retry {attempt + 1}/{max_retries} failed: {str(e)}")
                 continue
 
     def _chain_vulnerabilities(self, vulnerabilities: List[Vulnerability]) -> List[VulnerabilityChain]:
@@ -394,12 +394,12 @@ class CodeAnalyzer:
                     mapped_type = type_mapping.get(original_type)
 
                     if mapped_type is None:
-                        Config.logging.warning(f"Unknown vulnerability type encountered: {original_type}")
+                        Config.logger.warning(f"Unknown vulnerability type encountered: {original_type}")
                         unprocessed_types.add(original_type)
                         continue
 
                     vuln_type = mapped_type
-                    Config.logging.info(f"Mapped vulnerability type '{original_type}' to '{vuln_type.value}'")
+                    Config.logger.info(f"Mapped vulnerability type '{original_type}' to '{vuln_type.value}'")
 
                 # Create CodeLocation object
                 location_data = vuln_data.get('location', {})
@@ -431,12 +431,12 @@ class CodeAnalyzer:
                 vulnerabilities.append(vulnerability)
 
             except Exception as e:
-                Config.logging.error(f"Error processing vulnerability: {vuln_data}. Error: {str(e)}")
+                Config.logger.error(f"Error processing vulnerability: {vuln_data}. Error: {str(e)}")
                 continue
 
         # Log summary of unprocessed types at the end
         if unprocessed_types:
-            Config.logging.warning(
+            Config.logger.warning(
                 "Summary of unprocessed vulnerability types:\n" +
                 "\n".join(f"- {t}" for t in sorted(unprocessed_types))
             )
