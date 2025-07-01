@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from models import Threat, ThreatDiagram, db
-from auth_utils import jwt_required
+from utils.auth import jwt_required
 import logging
 import base64
 

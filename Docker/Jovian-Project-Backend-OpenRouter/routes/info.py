@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from models import Info, InfoActor, InfoSummaryDto, Threat, ThreatDiagram
-from auth_utils import jwt_required
+from utils.auth import jwt_required
 import logging
 
 info_bp = Blueprint('info', __name__, url_prefix='/api')

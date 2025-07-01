@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from auth_utils import jwt_required
+from utils.auth import jwt_required
 import sys
 sys.path.append('/home/devsecops/Website/tanjiro/isosuke')
 from services.file_selection import download_github_repo,save_zip
