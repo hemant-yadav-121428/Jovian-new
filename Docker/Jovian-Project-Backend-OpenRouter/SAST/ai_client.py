@@ -4,6 +4,7 @@ from typing import Any, Dict, Optional
 from config import Config
 from openai import OpenAI  # Use OpenAI client for OpenRouter
 from dotenv import load_dotenv
+import tiktoken
 
 
 class AIClient:
@@ -48,6 +49,7 @@ class AIClient:
                     return {"vulnerabilities": []}
         return {"vulnerabilities": []}
 
+
     def _analyze_with_openrouter(self, prompt: str, model: Optional[str] = None) -> Dict[str, Any]:
         """
         Analyze code using OpenRouter AI
@@ -59,11 +61,27 @@ class AIClient:
         Returns:
             Dict[str, Any]: The analysis result
         """
+        TOTAL_TOKEN_LIMIT = 131071 # For deepseek-chat-v3-0324
+
         system_prompt = self._get_system_prompt()
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt}
         ]
+
+        # Use GPT-4 tokenizer (DeepSeek is similar)
+        tokenizer = tiktoken.encoding_for_model("gpt-4")
+        input_token_count = sum(len(tokenizer.encode(msg["content"])) for msg in messages)
+
+        print(f"Input tokens: {input_token_count}")
+
+        # Calculate available tokens for output
+        available_output_tokens = max(0, TOTAL_TOKEN_LIMIT - input_token_count)
+
+        # Cap it if you want a maximum (optional)
+        output_token_cap = max(available_output_tokens, 4000)
+
+        print(f"Output tokens: {output_token_cap}")
 
         response = self.client.chat.completions.create(
             model=model or self.openrouter_default_model,
@@ -101,7 +119,7 @@ class AIClient:
                     "vulnerabilities": [
                         {
                             "id": "unique_id",
-                            "type": "VULNERABILITY_TYPE_NAME_WITH_UNDERSCORES",
+                            "type": "VULNERABILITY_TYPE_NAME_WITH_UNDERSCORES eg. FORMAT_STRING, INSECURE_DIRECT_OBJECT_REFERENCE",
                             "severity": "SEVERITY_LEVEL(CRITICAL/HIGH/MEDIUM/LOW/INFO)",
                             "confidence": 0.0-1.0,
                             "location": {
@@ -122,13 +140,13 @@ class AIClient:
                             "proof_of_concept": "POC_CODE",
                             "secure_code_example": "SECURE_CODE_EXAMPLE",
                             "prerequisites": ["List of prerequisites for exploitation"],
-                            "attacker_skill_level": "Low/Medium/High",
+                            "attacker_skill_level": "HIGH/MEDIUM/LOW",
                             "public_exploit": "URL or N/A"
                         }
                     ],
                     "summary": {
                         "overall_risk": "CRITICAL/HIGH/MEDIUM/LOW",
-                        "most_critical_finding": "id or description",
+                        "most_critical_finding": "id with description",
                         "mitigation_priorities": ["id1", "id2", ...]
                     }
                 }

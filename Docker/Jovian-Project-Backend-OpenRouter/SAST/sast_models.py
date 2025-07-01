@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -68,6 +68,8 @@ class VulnerabilityType(str, Enum):
     SECURE_COOKIE = "SECURE_COOKIE"
     INSECURE_CONFIGURATION_SETTING = "INSECURE_CONFIGURATION_SETTING"
     INFORMATION_EXPOSURE_THROUGH_ERROR_MESSAGES = "INFORMATION_EXPOSURE_THROUGH_ERROR_MESSAGES"
+    UNKNOWN = "UNKNOWN"
+
 
     def is_related_to(self, other: 'VulnerabilityType') -> bool:
         """
@@ -110,7 +112,7 @@ class CodeLocation(BaseModel):
 
 class Vulnerability(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    type: VulnerabilityType
+    type: Union[VulnerabilityType, str]
     severity: VulnerabilitySeverity
     location: CodeLocation
     description: str
@@ -134,6 +136,7 @@ class VulnerabilityChain(BaseModel):
 class Summary(BaseModel):
     total_vulnerabilities: int
     severity_counts: Dict[str, int]
+    risk_score: Optional[str] = None
     overall_risk: Optional[str] = None
     most_critical_finding: Optional[str] = None
     mitigation_priorities: Optional[List[str]] = None
@@ -146,7 +149,6 @@ class VulnerabilityReport(BaseModel):
     vulnerabilities: List[Vulnerability]
     chained_vulnerabilities: List[VulnerabilityChain]
     summary: Optional[Summary] = None
-    risk_score: Optional[float] = None
 
     def calculate_summary(self) -> None:
         """
@@ -169,12 +171,11 @@ class VulnerabilityReport(BaseModel):
         if self.summary:
             self.summary.total_vulnerabilities = total
             self.summary.severity_counts = severity_counts
-            # Preserve existing values if present
-            # (do not overwrite overall_risk, most_critical_finding, mitigation_priorities)
         else:
             self.summary = Summary(
                 total_vulnerabilities=total,
                 severity_counts=severity_counts,
+                risk_score=None,
                 overall_risk=None,
                 most_critical_finding=None,
                 mitigation_priorities=None
@@ -195,9 +196,16 @@ class VulnerabilityReport(BaseModel):
         }
         base_score = sum(severity_weights[v.severity] for v in self.vulnerabilities)
         chain_multiplier = 1 + (len(self.chained_vulnerabilities) * 0.1)
-        self.risk_score = round(base_score * chain_multiplier, 2)
-        
-        
+        self.summary.risk_score = round(base_score * chain_multiplier, 2)
+
+    def add_summary(self,analysis_result):
+        """
+        Add other summery details.
+        """
+        summarry = analysis_result.get('summary')
+        self.summary.overall_risk=summarry['overall_risk']
+        self.summary.most_critical_finding=summarry['most_critical_finding']
+        self.summary.mitigation_priorities=summarry['mitigation_priorities']
         
         
 from mongoengine import Document, StringField, DictField

@@ -124,6 +124,7 @@ class CodeAnalyzer:
         # Calculate summary statistics
         report.calculate_summary()
         report.calculate_risk_score()
+        report.add_summary(analysis_result)
 
         return report
 
@@ -272,19 +273,20 @@ class CodeAnalyzer:
         - Framework-specific misconfigurations
 
     2. For each finding, include (all fields required, use "N/A" if not applicable):
-        - Unique vulnerability ID
-        - Vulnerability type (use exact CWE/OWASP names)
+        - Unique vulnerability ID (eg. VULN_001,VULN_002,VULN_003)
+        - Vulnerability type (use exact CWE/OWASP names eg. FORMAT_STRING,INSECURE_DIRECT_OBJECT_REFERENCE)
         - CVSS 3.1 vector string and numeric score
         - Data flow analysis (step-by-step taint trace, with code line references)
         - Taint propagation path (explicit, with code snippets)
         - Secure alternative implementation
         - Severity level
-        - Location in code (file, start/end line, code snippet)
+        - Location in code (file name, start/end line, code snippet)
         - Description of the issue
         - Potential impact
         - Exploitability prerequisites and required attacker skill level
         - Confidence score (0-1)
         - Links to relevant CVEs or public exploits (if any)
+        - Proof of concept
         - Recommended fixes with secure code example
 
     3. Code Context:
@@ -395,11 +397,12 @@ class CodeAnalyzer:
 
                     if mapped_type is None:
                         Config.logger.warning(f"Unknown vulnerability type encountered: {original_type}")
+                        vuln_type = original_type  
                         unprocessed_types.add(original_type)
-                        continue
+                    else:
+                        vuln_type = mapped_type
+                        Config.logger.info(f"Mapped vulnerability type '{original_type}' to '{mapped_type.value}'")
 
-                    vuln_type = mapped_type
-                    Config.logger.info(f"Mapped vulnerability type '{original_type}' to '{vuln_type.value}'")
 
                 # Create CodeLocation object
                 location_data = vuln_data.get('location', {})
@@ -415,7 +418,7 @@ class CodeAnalyzer:
                 # Create Vulnerability object with validated data
                 vulnerability = Vulnerability(
                     type=vuln_type,
-                    severity=severity,  # Use mapped severity
+                    severity=severity, 
                     location=location,
                     description=vuln_data.get('description', ''),
                     impact=vuln_data.get('impact', ''),
@@ -680,7 +683,7 @@ class CodeAnalyzer:
 
             # Create a detailed step description
             step = (
-                f"Step {i}: {vuln.type.value} ({vuln.severity.value})\n"
+                f"Step {i}: {vuln.type.value if isinstance(vuln.type, VulnerabilityType) else vuln.type} ({vuln.severity.value})\n"
                 f"   Location: {location}\n"
                 f"   Attack Vector: {vuln.description.split('.')[0]}\n"
                 f"   Potential Impact: {vuln.impact.split('.')[0]}"
