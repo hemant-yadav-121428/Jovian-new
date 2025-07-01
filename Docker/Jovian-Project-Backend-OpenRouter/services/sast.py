@@ -4,13 +4,12 @@ from pathlib import Path
 import traceback
 from typing import List
 from SAST.code_analyzer import CodeAnalyzer
-from config import Config
+from utils.config import Config
 from SAST.sast_models import VulnerabilityReport2
+from utils.mongo import save_vulnerability_report
 
 
-# mongodb : 
 from pymongo import MongoClient
-import json
 
 
 
@@ -76,13 +75,7 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
             "actorId": str(actor_id),  
             "content": combined_report
         }
-        
-        # Connect to MongoDB (adjust URI as needed)
-        client = MongoClient("mongodb://localhost:27017/")
-        db = client["temp1"]
-        collection = db["vulnerability_reports2"]
-        result = collection.insert_one(document)
-        print("Inserted document ID:", result.inserted_id)
+        save_vulnerability_report(document)
         
     except Exception as e:
         Config.logger.error(f"Error in storing the FIle in Mongo: {str(e)}")

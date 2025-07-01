@@ -10,7 +10,7 @@ from services import threat_modling
 from openai import OpenAI
 from models import db, Info  
 from datetime import  timedelta, timezone
-from config import Config
+from utils.config import Config
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from datetime import datetime, timezone
 

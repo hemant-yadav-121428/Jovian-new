@@ -2,7 +2,7 @@ import json
 import re
 import os
 from datetime import datetime
-from config import Config
+from utils.config import Config
 from openai import OpenAI
 
 class ThreatModeling:

@@ -1,4 +1,4 @@
-from config import Config
+from utils.config import Config
 import os
 from typing import List, Set
 from pathlib import Path

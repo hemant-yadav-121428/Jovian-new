@@ -1,5 +1,5 @@
 import yaml
-from config import Config
+from utils.config import Config
 from datetime import datetime, date
 from typing import Any, Dict, Tuple, Union
  

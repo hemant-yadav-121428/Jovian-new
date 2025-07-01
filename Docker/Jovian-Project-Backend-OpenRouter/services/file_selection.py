@@ -9,7 +9,7 @@ from openai import OpenAI
 from models import InfoActor, db, Info  
 import uuid
 from datetime import datetime, timedelta, timezone
-from config import Config
+from utils.config import Config
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from datetime import datetime, timezone
 import json

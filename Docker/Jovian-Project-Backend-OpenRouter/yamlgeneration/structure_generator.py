@@ -1,5 +1,5 @@
 import os
-from config import Config
+from utils.config import Config
 from pathlib import Path
 
 def generate_file_structure(codebase_path):

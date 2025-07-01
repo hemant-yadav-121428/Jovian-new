@@ -1,7 +1,7 @@
 import os
 from flask import Flask
 from flask_cors import CORS
-from config import Config
+from utils.config import Config
 from models import db, init_app
 from routes import auth_bp, info_bp, threat_bp
 from routes.pipeline import pipeline_bp
@@ -9,7 +9,7 @@ from routes.pipeline import pipeline_bp
 os.makedirs("logs", exist_ok=True)
 
 # --- Logging Setup ---
-logger = Config.logger  # Use the logger from config.py
+logger = Config.logger  # Use the logger from utils.config.py
 
 # --- Flask App and Blueprints ---
 

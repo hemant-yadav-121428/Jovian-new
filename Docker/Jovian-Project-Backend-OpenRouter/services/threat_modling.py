@@ -3,7 +3,7 @@ import json
 import uuid
 import os
 from datetime import datetime
-from config import Config
+from utils.config import Config
 from models import db, Info, Threat, ThreatDiagram, Actor, InfoActor
 from threatmodling.yaml_handler import YAMLDataHandler
 from threatmodling.threat_modeling import ThreatModeling

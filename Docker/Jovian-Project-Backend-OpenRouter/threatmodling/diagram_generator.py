@@ -2,7 +2,7 @@ import yaml
 import json
 import subprocess
 import os
-from config import Config
+from utils.config import Config
  
 def scan_icons_directory(icon_dir):
     """

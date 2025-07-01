@@ -1,7 +1,7 @@
 import os
 import json
 from typing import Any, Dict, Optional
-from config import Config
+from utils.config import Config
 from openai import OpenAI  # Use OpenAI client for OpenRouter
 from dotenv import load_dotenv
 import tiktoken
