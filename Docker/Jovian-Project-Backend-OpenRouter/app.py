@@ -8,8 +8,6 @@ from routes.pipeline import pipeline_bp
 
 os.makedirs("logs", exist_ok=True)
 
-# --- Logging Setup ---
-logger = Config.logger  # Use the logger from utils.config.py
 
 # --- Flask App and Blueprints ---
 
@@ -27,12 +25,12 @@ app.register_blueprint(pipeline_bp)
 # Error Handlers
 @app.errorhandler(404)
 def not_found(e):
-    logger.warning("404 Not Found: %s", e)
+    Config.logger.warning("404 Not Found: %s", e)
     return {"error": "Not found"}, 404
 
 @app.errorhandler(500)
 def server_error(e):
-    logger.error("500 Internal Server Error: %s", e)
+    Config.logger.error("500 Internal Server Error: %s", e)
     return {"error": "Internal server error"}, 500
 
 if __name__ == '__main__':

@@ -72,7 +72,6 @@ class YAMLDataHandler:
                 return False, f"'{key}' should be of type {expected.__name__}."
             if key == 'Description' and 'Date' in data[key]:
                 date_value = data[key]['Date']
-                print(f"Debug: 'Date' value is {date_value} of type {type(date_value)}")  # Debug logging
                 if isinstance(date_value, (datetime, date)):
                     date_value = date_value.strftime('%Y-%m-%d')
                 elif not isinstance(date_value, str):

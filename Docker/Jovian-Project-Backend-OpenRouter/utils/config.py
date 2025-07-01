@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 import logging
 from typing import Optional
 from datetime import datetime, timedelta, timezone
+from logging.handlers import RotatingFileHandler
 
 load_dotenv()
 
@@ -29,18 +30,19 @@ class Config:
 
     logger: logging.Logger = logging.getLogger("jovian_backend")
     logger.setLevel(logging.DEBUG)
-    # Remove all handlers first to avoid duplicates
+    logger.propagate = False  # Prevent double logging
+
     if logger.hasHandlers():
         logger.handlers.clear()
-    # File handler
-    file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8", mode="a")
+
+    file_handler = RotatingFileHandler(LOG_FILE, maxBytes=5*1024*1024, backupCount=5, encoding="utf-8")
     file_handler.setLevel(logging.DEBUG)
     formatter = ISTFormatter("{asctime} - {levelname} - {message}", style="{")
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
-    # Console handler
+
     console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.DEBUG)
+    console_handler.setLevel(logging.INFO)  # Set to INFO for production
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 

@@ -1,18 +1,18 @@
 from flask import Blueprint, request, jsonify
 from models import Threat, ThreatDiagram, db
 from utils.auth import jwt_required
-import logging
+from utils.config import Config
 import base64
 
 threat_bp = Blueprint('threat', __name__, url_prefix='/api')
-logger = logging.getLogger("jovian_backend")
+
 
 @threat_bp.route('/Threats/<threat_id>', methods=['GET'])
 @jwt_required
 def get_threat_by_id(threat_id):
     threat = Threat.query.get(threat_id)
     if not threat:
-        logger.warning("Threat not found: %s", threat_id)
+        Config.Config.logger.warning("Threat not found: %s", threat_id)
         return jsonify({"message": "Threat not found"}), 404
     return jsonify(threat.to_dict()), 200
 
@@ -21,7 +21,7 @@ def get_threat_by_id(threat_id):
 def update_threat_by_id(threat_id):
     threat = Threat.query.get(threat_id)
     if not threat:
-        logger.warning("Threat not found for update: %s", threat_id)
+        Config.logger.warning("Threat not found for update: %s", threat_id)
         return jsonify({"message": "Threat not found"}), 404
 
     data = request.json
@@ -30,7 +30,7 @@ def update_threat_by_id(threat_id):
     if 'justification' in data:
         threat.justification = data['justification']
     db.session.commit()
-    logger.info("Threat updated: %s", threat_id)
+    Config.logger.info("Threat updated: %s", threat_id)
     return jsonify(threat.to_dict()), 200
 
 
@@ -39,7 +39,7 @@ def update_threat_by_id(threat_id):
 def get_threat_diagram_by_info_id(info_id):
     diagram = ThreatDiagram.query.filter_by(info_id=info_id).first()
     if not diagram:
-        logger.warning("Threat diagram not found for info_id: %s", info_id)
+        Config.logger.warning("Threat diagram not found for info_id: %s", info_id)
         return jsonify({"message": "Not found"}), 404
 
     try:
@@ -61,5 +61,5 @@ def get_threat_diagram_by_info_id(info_id):
         }), 200
 
     except Exception as e:
-        logger.error("Error processing diagram data: %s", str(e))
+        Config.logger.error("Error processing diagram data: %s", str(e))
         return jsonify({"error": "Failed to process diagram data"}), 500
