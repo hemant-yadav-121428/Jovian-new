@@ -1,3 +1,4 @@
+from pathlib import Path
 from flask import Flask, request, jsonify
 import json
 import uuid
@@ -391,3 +392,29 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
         if info_id:
             _set_info_status_failed(info_id)
         return {"success": False, "message": f"Unexpected error: {str(e)}"}
+    finally:
+        # Delete folder output
+        import shutil
+        base_dir = Path(os.path.abspath(__file__)).parent.parent
+       
+        output_dir = os.path.join(base_dir, "output")
+        try:
+            if os.path.exists(output_dir):
+                shutil.rmtree(output_dir)
+                Config.logger.info(f"Deleted directory: {output_dir}")
+            else:
+                Config.logger.info(f"Directory does not exist: {output_dir}")
+        except Exception as e:
+            Config.logger.error(f"Failed to delete directory {output_dir}: {e}")
+        reports_dir = os.path.join(base_dir, "reports")
+       
+        # Delete folder reports
+        try:
+            if os.path.exists(reports_dir):
+                shutil.rmtree(reports_dir)
+                Config.logger.info(f"Deleted directory: {reports_dir}")
+            else:
+                Config.logger.info(f"Directory does not exist: {reports_dir}")
+        except Exception as e:
+            Config.logger.error(f"Failed to delete directory {reports_dir}: {e}")
+    
