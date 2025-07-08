@@ -124,6 +124,11 @@ class Vulnerability(BaseModel):
     references: List[str]
     proof_of_concept: str
     secure_code_example: str
+    review_status: str = Field(
+        default="Not Started",
+        pattern="^(Not Started|Need Investigation|Not Applicable|Mitigated)$"
+    )
+    comment: str
 
 class VulnerabilityChain(BaseModel):
     vulnerabilities: List[Vulnerability]
