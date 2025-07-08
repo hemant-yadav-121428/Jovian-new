@@ -5,7 +5,7 @@ import uuid
 import os
 from datetime import datetime
 from utils.config import Config
-from models import db, Info, Threat, ThreatDiagram, Actor, InfoActor
+from models import db, Info, Threat, ThreatDiagram
 from threatmodling.yaml_handler import YAMLDataHandler
 from threatmodling.threat_modeling import ThreatModeling
 from threatmodling.print_manager import PrintManager

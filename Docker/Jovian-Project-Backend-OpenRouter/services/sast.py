@@ -6,14 +6,10 @@ from typing import List
 from SAST.code_analyzer import CodeAnalyzer
 from utils.config import Config
 from SAST.sast_models import VulnerabilityReport2
+from models import Info, db
 from utils.mongo import save_vulnerability_report
 
 
-from pymongo import MongoClient
-
-
-
-    # analyze_files(data['selected_files'],data['codebase_path'],actor_id,data['info_id'])
 def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id: str, info_id: str) :
     """
     Analyze multiple files for security vulnerabilities.
@@ -24,7 +20,23 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
     Returns:
         dict: The combined vulnerability report for all files.
     """
-   
+    if not info_id:
+        _set_info_status_failed(info_id)
+        return
+
+    session = db.session
+    try:
+        info = session.query(Info).filter_by(id=str(info_id)).first()
+        if info:
+            info.status = 'inprogress'
+            session.commit()
+            Config.logger.info(f"Updated Info {info_id} status to 'inprogress'")
+    except Exception as e:
+        session.rollback()
+        Config.logger.error(f"Failed to update Info status to inprogress: {str(e)}")
+    finally:
+        session.close()
+
     combined_report = {"files": []}
     try:
         analyzer = CodeAnalyzer()
@@ -47,8 +59,6 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
                     "filename": file_path,
                     "error": str(file_exc)
                 })
-       
-        
     except Exception as e:
         Config.logger.error(f"Error in analyze_files: {str(e)}")
         Config.logger.error(f"Stack trace: {traceback.format_exc()}")
@@ -76,13 +86,37 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
             "content": combined_report
         }
         save_vulnerability_report(document)
-        
     except Exception as e:
         Config.logger.error(f"Error in storing the FIle in Mongo: {str(e)}")
         Config.logger.error(f"Stack trace: {traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(e))
+    
+    session = db.session
+    try:
+        info = session.query(Info).filter_by(id=str(info_id)).first()
+        if info:
+            info.status = 'completed'
+            session.commit()
+            Config.logger.info(f"Updated Info {info_id} status to 'completed'")
+    except Exception as e:
+        session.rollback()
+        Config.logger.error(f"Failed to update Info status to completed: {str(e)}")
+    finally:
+        session.close()
 
-    
-    
+def _set_info_status_failed(info_id):
+    """Set Info.status to 'failed' in the database."""
+    session = db.session
+    try:
+        info = session.query(Info).filter_by(id=str(info_id)).first()
+        if info:
+            info.status = 'failed'
+            session.commit()
+            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+    except Exception as e:
+        session.rollback()
+        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+    finally:
+        session.close()
 
 

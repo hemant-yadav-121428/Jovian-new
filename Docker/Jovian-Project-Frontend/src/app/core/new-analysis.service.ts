@@ -46,23 +46,23 @@ export class NewAnalysisService {
   //  * @param payload - The payload containing the repository URL and actorId.
   //  * @returns Observable with the API response.
   //  */
-  // analyzeSASTByRepoURL(payload: { repo_URL: string, actor_id: string }): Observable<any> {
-  //   console.log(`Starting analysis for URL: ${payload.repo_URL} with actor ID: ${payload.actor_id}`);
+  analyzeSASTByRepoURL(payload: { repo_URL: string, actor_id: string }): Observable<any> {
+    console.log(`Starting analysis for URL: ${payload.repo_URL} with actor ID: ${payload.actor_id}`);
 
-  //   const url = `${this.apiBaseUrl}/sast/by-repoURL`;
-  //   return this.http.post(url, payload);
-  // }
+    const url = `${this.apiBaseUrl}/sast/by-repoURL`;
+    return this.http.post(url, payload);
+  }
 
   // /**
   //  * Start analysis by uploaded ZIP file.
   //  * @param payload - The payload containing the ZIP file and actorId.
   //  * @returns Observable with the API response.
   //  */
-  // analyzeSASTByRepoZip(payload: { file: File, actor_id: string }): Observable<any> {
-  //   const url = `${this.apiBaseUrl}/sast/by-repoZip`;
-  //   const formData = new FormData();
-  //   formData.append('repoZip', payload.file);
-  //   formData.append('actor_id', payload.actor_id);
-  //   return this.http.post(url, formData);
-  // }
+  analyzeSASTByRepoZip(payload: { file: File, actor_id: string }): Observable<any> {
+    const url = `${this.apiBaseUrl}/sast/by-repoZip`;
+    const formData = new FormData();
+    formData.append('repoZip', payload.file);
+    formData.append('actor_id', payload.actor_id);
+    return this.http.post(url, formData);
+  }
 }
