@@ -24,3 +24,14 @@ def save_vulnerability_report(document):
         Config.logger.error(f"Error storing the file in Mongo: {str(e)}")
         Config.logger.error(f"Stack trace: {traceback.format_exc()}")
         raise
+
+def get_sast_report_by_info_id(info_id):
+    try:
+        collection = get_mongo_collection()
+        data = collection.find_one({"infoId":info_id})
+        Config.logger.info(f"Data fetched successfyly")
+        return data
+    except Exception as e:
+        Config.logger.error(f"Error fetching the file in Mongo: {str(e)}")
+        Config.logger.error(f"Stack trace: {traceback.format_exc()}")
+        raise

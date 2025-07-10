@@ -2,6 +2,41 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { CommonModule } from '@angular/common';
+import { SASTService } from '../../core/sast.service';
+
+interface SASTSummary {
+  Scan_Time: string;
+  Risk_Score: number;
+  Total_Vulnerabilities: number;
+  Severity_Counts: {
+    [key: string]: number;
+    CRITICAL: number;
+    HIGH: number;
+    MEDIUM: number;
+    LOW: number;
+    INFO: number;
+  };
+  Most_Critical_Finding: string;
+  Overall_Risk: string;
+}
+
+interface SASRVulnerability {
+  ID: string;
+  Type: string;
+  CVSS_Score: number;
+  Severity: string;
+  Description: string;
+  Impact: string;
+  Remediation: string;
+  File_Path: string;
+  Start_Line: number;
+  End_Line: number;
+  OWASP_Category: string;
+  POC: string;
+  Original_Code: string;
+  Secure_Code: string;
+  References: string[];
+}
 
 @Component({
   selector: 'app-sast',
@@ -10,6 +45,22 @@ import { CommonModule } from '@angular/common';
   styleUrl: './sast.component.css',
 })
 export class SASTComponent implements OnInit {
+  vulnSummary: SASTSummary = {
+    Scan_Time: '',
+    Risk_Score: 0,
+    Total_Vulnerabilities: 0,
+    Severity_Counts: {
+      CRITICAL: 0,
+      HIGH: 0,
+      MEDIUM: 0,
+      LOW: 0,
+      INFO: 0
+    },
+    Most_Critical_Finding: '',
+    Overall_Risk: ''
+  };
+
+  sastReport: SASRVulnerability[] = [];
   vulnReport: any;
   loading = false;
   error: string | null = null;
@@ -20,19 +71,84 @@ export class SASTComponent implements OnInit {
   showModal = false;
   modalData: any = null;
 
-  constructor(private http: HttpClient) { }
+  totalvulnerability = 0;
+  reviewedvulnerability = 0;
+  successMessage: string | null = null;
+  successType: string | null = null;
+
+  constructor(private sastService: SASTService, private http: HttpClient) { }
 
   ngOnInit() {
     this.loading = true;
-    this.http.get('assets/vulnerability_report.json').subscribe({
+    const infoId = localStorage.getItem('currentProjectId');
+
+    if (infoId) {
+      this.fetchSastDetails(infoId);
+      this.loading = false;
+    } else {
+      this.error = 'No project selected.';
+    }
+  }
+  fetchSastDetails(infoId: string) {
+    this.loading = true;
+    this.sastService.getSastById(infoId).subscribe({
       next: (data) => {
-        this.vulnReport = data;
+        this.vulnReport = data.content.files;
+
         console.log('Vulnerability Report:', this.vulnReport);
+
+        for (const file of this.vulnReport) {
+          this.vulnSummary.Scan_Time = file.report?.timestamp?.$date || '';
+          this.vulnSummary.Risk_Score += file.report?.summary?.risk_score || 0;
+          this.vulnSummary.Total_Vulnerabilities += file.report?.summary?.total_vulnerabilities || 0;
+          this.vulnSummary.Severity_Counts.CRITICAL += file.report?.summary?.severity_counts?.CRITICAL || 0;
+          this.vulnSummary.Severity_Counts.HIGH += file.report?.summary?.severity_counts?.HIGH || 0;
+          this.vulnSummary.Severity_Counts.MEDIUM += file.report?.summary?.severity_counts?.MEDIUM || 0;
+          this.vulnSummary.Severity_Counts.LOW += file.report?.summary?.severity_counts?.LOW || 0;
+          this.vulnSummary.Severity_Counts.INFO += file.report?.summary?.severity_counts?.INFO || 0;
+          this.vulnSummary.Most_Critical_Finding = file.report?.summary?.most_critical_finding || '';
+          this.vulnSummary.Overall_Risk = file.report?.summary?.overall_risk || '';
+
+
+          this.totalvulnerability += file.report?.summary?.total_vulnerabilities || 0;
+          for (const vuln of file.report.vulnerabilities) {
+            // Ensure the vulnerability has a valid ID
+            if (vuln.id) {
+              vuln.ID = vuln.id;
+            } else {
+              vuln.ID = 'N/A'; // Default value if no ID is present
+            }
+
+            this.reviewedvulnerability += vuln.status && vuln.status !== "Not Started" && vuln.justification && vuln.justification.trim().length > 0 ? 1 : 0;
+
+            // Add the vulnerability to the sastReport array
+            this.sastReport.push({
+              ID: vuln.id,
+              Type: vuln.type ? vuln.type.replace(/_/g, ' ') : '',
+              CVSS_Score: vuln.cvss_score,
+              Severity: vuln.severity,
+              Description: vuln.description,
+              Impact: vuln.impact,
+              Remediation: vuln.remediation,
+              File_Path: file.filename,
+              Start_Line: vuln.location.start_line,
+              End_Line: vuln.location.end_line,
+              OWASP_Category: vuln.owasp_category,
+              POC: vuln.proof_of_concept,
+              Original_Code: vuln.location.context,
+              Secure_Code: vuln.secure_code_example,
+              References: vuln.references || []
+            });
+          }
+        }
+
+        console.log('Vulnerability Summary:', this.vulnSummary);
+
 
         this.loading = false;
       },
       error: () => {
-        this.error = 'Failed to load vulnerability report';
+        this.error = 'Failed to load threat details';
         this.loading = false;
       }
     });
@@ -57,8 +173,8 @@ export class SASTComponent implements OnInit {
       this.sortDirection = 'asc';
     }
 
-    if (this.vulnReport?.vulnerabilities) {
-      this.vulnReport.vulnerabilities.sort((a: any, b: any) => {
+    if (this.sastReport) {
+      this.sastReport.sort((a: any, b: any) => {
         let valA = a[column] ? a[column].toString().toLowerCase() : '';
         let valB = b[column] ? b[column].toString().toLowerCase() : '';
 

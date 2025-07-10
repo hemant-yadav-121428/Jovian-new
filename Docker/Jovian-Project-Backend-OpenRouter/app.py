@@ -3,7 +3,7 @@ from flask import Flask
 from flask_cors import CORS
 from utils.config import Config
 from models import db, init_app
-from routes import auth_bp, info_bp, threat_bp
+from routes import auth_bp, info_bp, threat_bp,sast_bp
 from routes.pipeline import pipeline_bp
 
 os.makedirs("logs", exist_ok=True)
@@ -21,6 +21,7 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(info_bp)
 app.register_blueprint(threat_bp)
 app.register_blueprint(pipeline_bp)
+app.register_blueprint(sast_bp)
 
 # Error Handlers
 @app.errorhandler(404)
