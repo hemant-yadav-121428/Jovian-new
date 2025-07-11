@@ -149,7 +149,7 @@
                     placeholder="Comment" [(ngModel)]="threat.justification" [value]="threat.justification"
                     (blur)="updateThreatStatusAndComment(threat)" rows="1" (input)="autoGrow($event)"></textarea>
                   <button class="ml-2 text-gray-500 hover:text-violet-600" title="Submit Comment"
-                    aria-label="Submit Comment">
+                    aria-label="Submit Comment" (click)="updateThreatStatusAndComment(threat)">
                     <i class="fas fa-arrow-right"></i>
                   </button>
                 </div>

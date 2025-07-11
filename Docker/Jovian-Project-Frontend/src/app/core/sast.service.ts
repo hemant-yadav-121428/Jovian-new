@@ -16,5 +16,8 @@ export class SASTService {
   // updateSast(info_id: string, sast: any): Observable<any> {
   //   return this.http.put(`${this.apiUrl}/${info_id}`, sast);
   // }
+  updateSastReport(info_id: string, sast: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/update/${info_id}`, sast);
+  }
 
 }

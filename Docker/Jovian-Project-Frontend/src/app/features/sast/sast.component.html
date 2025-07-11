@@ -19,6 +19,8 @@
     <div *ngIf="error" class="w-full text-center py-10 text-red-600 text-xl font-medium">
       {{ error }}
     </div>
+    <app-toast [message]="successMessage" [type]="successType"></app-toast>
+
     <div>
       <div *ngIf="vulnSummary">
         <!-- Summary and Risk Score -->
@@ -74,7 +76,7 @@
                 <th class="px-6  py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody> 
+            <tbody>
               <tr *ngFor="let vuln of sastReport" class="border-t border-blue-100 hover:bg-blue-50 transition">
                 <td class="px-3 py-4 align-top font-medium">{{ vuln.Type }}</td>
                 <td class="px-3 py-4 align-top">
@@ -93,21 +95,22 @@
                 <td class="px-3 py-4 align-top">
                   <select
                     class="block w-full px-2 py-1 border border-gray-300 rounded text-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-300 text-sm"
-                    aria-label="Vulnerability status">
+                    aria-label="Vulnerability status" (change)="onStatusChange(vuln, $event) "
+                    [(ngModel)]="vuln.Status">
                     <option value="" disabled selected>Options</option>
-                    <option value="notstarted">Not Started</option>
-                    <option value="needinvestigation">Need Investigation</option>
-                    <option value="notapplicable">Not Applicable</option>
-                    <option value="mitigated">Mitigated</option>
+                    <option value="Not Started">Not Started</option>
+                    <option value="Need Investigation">Need Investigation</option>
+                    <option value="Not Applicable">Not Applicable</option>
+                    <option value="Mitigated">Mitigated</option>
                   </select>
                 </td>
                 <td class="px-3 py-4 align-top">
                   <div class="flex items-center border rounded px-2 py-1">
                     <textarea
                       class="flex-1 bg-transparent outline-none text-sm resize-none overflow-y-auto textareaStyle"
-                      placeholder="Comment" rows="1"></textarea>
+                      placeholder="Comment" rows="1" [(ngModel)]="vuln.Comment"></textarea>
                     <button class="ml-2 text-gray-500 hover:text-violet-600" title="Submit Comment"
-                      aria-label="Submit Comment">
+                      aria-label="Submit Comment" (click)="submitComment(vuln) ">
                       <i class="fas fa-arrow-right"></i>
                     </button>
                   </div>
@@ -123,7 +126,7 @@
           </table>
         </div>
       </div>
-      <!-- Chained Vulnerabilities Table -->
+      <!-- Chained Vulnerabilities Table
       <div class="mb-12" *ngIf="vulnReport.chained_vulnerabilities && vulnReport.chained_vulnerabilities.length">
         <h3 class="text-2xl font-semibold text-violet-700 mb-6">Chained Vulnerabilities</h3>
         <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
@@ -159,7 +162,8 @@
                 <td class="px-6 py-4 align-top">
                   <select
                     class="block w-full px-2 py-1 border border-gray-300 rounded text-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-300 text-sm"
-                    aria-label="Chained vulnerability status">
+                    aria-label="Chained vulnerability status" (change)="onStatusChange(vuln, $event)"
+                    [(ngModel)]="vuln.status">
                     <option value="" disabled selected>Options</option>
                     <option value="notstarted">Not Started</option>
                     <option value="needinvestigation">Need Investigation</option>
@@ -173,7 +177,7 @@
                       class="flex-1 bg-transparent outline-none text-sm resize-none overflow-y-auto textareaStyle"
                       placeholder="Comment" rows="1"></textarea>
                     <button class="ml-2 text-gray-500 hover:text-violet-600" title="Submit Comment"
-                      aria-label="Submit Comment">
+                      aria-label="Submit Comment" (click)="submitComment(vuln)">
                       <i class="fas fa-arrow-right"></i>
                     </button>
                   </div>
@@ -188,7 +192,7 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </div> -->
     </div>
   </div>
 </div>

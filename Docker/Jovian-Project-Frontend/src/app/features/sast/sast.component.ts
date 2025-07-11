@@ -1,8 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgModule, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { SASTService } from '../../core/sast.service';
+import { FormsModule, NgModel } from '@angular/forms';
+import { ToastComponent } from '../../shared/components/toast/toast.component';
 
 interface SASTSummary {
   Scan_Time: string;
@@ -35,14 +37,16 @@ interface SASRVulnerability {
   POC: string;
   Original_Code: string;
   Secure_Code: string;
+  Status?: string;
+  Comment?: string;
   References: string[];
 }
 
 @Component({
   selector: 'app-sast',
-  imports: [TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, CommonModule],
+  imports: [TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, FormsModule, ToastComponent],
   templateUrl: './sast.component.html',
-  styleUrl: './sast.component.css',
+  styleUrls: ['./sast.component.css'],
 })
 export class SASTComponent implements OnInit {
   vulnSummary: SASTSummary = {
@@ -119,7 +123,7 @@ export class SASTComponent implements OnInit {
               vuln.ID = 'N/A'; // Default value if no ID is present
             }
 
-            this.reviewedvulnerability += vuln.status && vuln.status !== "Not Started" && vuln.justification && vuln.justification.trim().length > 0 ? 1 : 0;
+            this.reviewedvulnerability += vuln.review_status && vuln.review_status !== "Not Started" && vuln.comment && vuln.comment.trim().length > 0 ? 1 : 0;
 
             // Add the vulnerability to the sastReport array
             this.sastReport.push({
@@ -137,7 +141,9 @@ export class SASTComponent implements OnInit {
               POC: vuln.proof_of_concept,
               Original_Code: vuln.location.context,
               Secure_Code: vuln.secure_code_example,
-              References: vuln.references || []
+              References: vuln.references || [],
+              Status: vuln.review_status || 'Not Started',
+              Comment: vuln.comment || ''
             });
           }
         }
@@ -163,7 +169,68 @@ export class SASTComponent implements OnInit {
     this.showModal = false;
     this.modalData = null;
   }
+  onStatusChange(vuln: any, event: any) {
+    console.log(event);
+    const newStatus = event.target.value;
 
+    vuln.status = newStatus;
+    console.log(`Status changed to ${newStatus} for vulnerability ID: ${vuln.ID}`);
+
+    this.successMessage = `Status updated`;
+    this.successType = 'success';
+    setTimeout(() => {
+      this.successMessage = null;
+      this.successType = null;
+    }, 3000);
+  }
+  submitComment(vuln: any) {
+    if (vuln.Comment && vuln.Comment.trim().length > 0) {
+      this.successMessage = `Comment submitted`;
+      this.successType = 'success';
+
+      console.log(`Comment submitted for vulnerability ID: ${vuln.ID} with comment: ${vuln.Comment}`);
+
+      setTimeout(() => {
+        this.successMessage = null;
+        this.successType = null;
+      }, 3000);
+    }
+  }
+
+  updateDatabase(vuln_id: string) {
+    const infoId = localStorage.getItem('currentProjectId');
+    if (!infoId) {
+      this.error = 'No project selected.';
+      return;
+    }
+
+    const data = {
+      filename: this.modalData.File_Path,
+      vulnerability_id: vuln_id,
+      review_status: this.modalData.Status,
+      comment: this.modalData.Comment
+    };
+    console.log('Updating SAST report with data:', data);
+    if (!data.filename || !data.vulnerability_id) {
+      this.error = 'Failed to update SAST report.';
+      return;
+    }
+    this.loading = true;
+    this.sastService.updateSastReport(infoId, data).subscribe({
+      next: () => {
+        this.successMessage = 'SAST report updated successfully';
+        this.successType = 'success';
+        setTimeout(() => {
+          this.successMessage = null;
+          this.successType = null;
+        }, 3000);
+      },
+      error: () => {
+        this.error = 'Failed to update SAST report';
+        this.loading = false;
+      }
+    });
+  }
 
   sortBy(column: string) {
     if (this.sortColumn === column) {
