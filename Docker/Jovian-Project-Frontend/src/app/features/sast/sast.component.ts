@@ -1,7 +1,6 @@
 import { Component, NgModule, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
-import { CommonModule } from '@angular/common';
 import { SASTService } from '../../core/sast.service';
 import { FormsModule, NgModel } from '@angular/forms';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
@@ -170,11 +169,10 @@ export class SASTComponent implements OnInit {
     this.modalData = null;
   }
   onStatusChange(vuln: any, event: any) {
-    console.log(event);
     const newStatus = event.target.value;
-
     vuln.status = newStatus;
-    console.log(`Status changed to ${newStatus} for vulnerability ID: ${vuln.ID}`);
+    this.updateDatabase(vuln);
+
 
     this.successMessage = `Status updated`;
     this.successType = 'success';
@@ -185,10 +183,11 @@ export class SASTComponent implements OnInit {
   }
   submitComment(vuln: any) {
     if (vuln.Comment && vuln.Comment.trim().length > 0) {
+
+      this.updateDatabase(vuln);
+
       this.successMessage = `Comment submitted`;
       this.successType = 'success';
-
-      console.log(`Comment submitted for vulnerability ID: ${vuln.ID} with comment: ${vuln.Comment}`);
 
       setTimeout(() => {
         this.successMessage = null;
@@ -197,7 +196,7 @@ export class SASTComponent implements OnInit {
     }
   }
 
-  updateDatabase(vuln_id: string) {
+  updateDatabase(vuln: any) {
     const infoId = localStorage.getItem('currentProjectId');
     if (!infoId) {
       this.error = 'No project selected.';
@@ -205,17 +204,16 @@ export class SASTComponent implements OnInit {
     }
 
     const data = {
-      filename: this.modalData.File_Path,
-      vulnerability_id: vuln_id,
-      review_status: this.modalData.Status,
-      comment: this.modalData.Comment
+      filename: vuln.File_Path,
+      vulnerability_id: vuln.ID,
+      review_status: vuln.Status,
+      comment: vuln.Comment
     };
     console.log('Updating SAST report with data:', data);
     if (!data.filename || !data.vulnerability_id) {
       this.error = 'Failed to update SAST report.';
       return;
     }
-    this.loading = true;
     this.sastService.updateSastReport(infoId, data).subscribe({
       next: () => {
         this.successMessage = 'SAST report updated successfully';
@@ -224,12 +222,26 @@ export class SASTComponent implements OnInit {
           this.successMessage = null;
           this.successType = null;
         }, 3000);
+        // update reviewd vulnerabilities count
+        this.reviewedvulnerability = this.sastReport.filter(
+          (v: any) =>
+            v.Status &&
+            v.Status !== 'Not Started' &&
+            v.Comment &&
+            v.Comment.trim().length > 0
+        ).length;
       },
       error: () => {
         this.error = 'Failed to update SAST report';
-        this.loading = false;
+        this.successMessage = null;
       }
     });
+  }
+
+  autoGrow(event: Event) {
+    const textarea = event.target as HTMLTextAreaElement;
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
   }
 
   sortBy(column: string) {

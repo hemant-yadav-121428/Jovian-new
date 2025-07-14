@@ -28,9 +28,7 @@ def get_sast_by_info(info_id):
 def update_sast_vuln(info_id):
     try:
         data = request.json
-        update_sast_vulnerability(info_id,data)
-        
-        
+        return update_sast_vulnerability(info_id,data)
     except Exception as e:
         Config.logger.error("Error in update_sast_vuln: %s", str(e))
         return jsonify({"error": "Internal server error"}), 500
