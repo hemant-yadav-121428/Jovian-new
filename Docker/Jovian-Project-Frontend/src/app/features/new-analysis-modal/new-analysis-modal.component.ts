@@ -26,8 +26,10 @@ export class NewAnalysisModalComponent {
   message: string | null = null;
   type: string | null = null;
   actorId = localStorage.getItem('actorId') || '';
-  isThreatModling = false; // Consider renaming to isThreatModeling
+  isThreatModling = false; 
   isSAST = false;
+  isSCA = false;
+  scan_type: string[] = [];
 
   constructor(
     private analysisService: NewAnalysisService,
@@ -35,7 +37,15 @@ export class NewAnalysisModalComponent {
     private refreshService: RefreshService
   ) { }
 
+  updateScanType() {
+    this.scan_type = [];
+    if (this.isThreatModling) this.scan_type.push('threat_modeling');
+    if (this.isSAST) this.scan_type.push('sast');
+    // if (this.isSCA) this.scan_type.push('sca');
+  }
+
   async startAnalysis() {
+    this.updateScanType(); // Always update scan_type before starting
     if (this.isLoading) {
       this.showPopup('Analysis is already ongoing. Please wait.');
       return;
@@ -56,7 +66,7 @@ export class NewAnalysisModalComponent {
           return;
         }
 
-        const payload = { repo_URL: this.repoUrl, actor_id: this.actorId };
+        const payload = { repo_URL: this.repoUrl, actor_id: this.actorId, scan_type: this.scan_type };
         await this.handleAnalysis(payload, 'url');
 
       } else if (this.tab === 'local' && this.selectedFile) {
@@ -65,7 +75,7 @@ export class NewAnalysisModalComponent {
           return;
         }
 
-        const payload = { file: this.selectedFile, actor_id: this.actorId };
+        const payload = { file: this.selectedFile, actor_id: this.actorId, scan_type: this.scan_type };
         await this.handleAnalysis(payload, 'local');
 
       } else {

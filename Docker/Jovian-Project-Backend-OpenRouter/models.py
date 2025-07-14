@@ -14,6 +14,21 @@ class User(db.Model):
     email = db.Column('email', db.String(200), unique=True, nullable=False)
     password = db.Column('password', db.String(255), nullable=False)
     actor_id = db.Column('actor_id', db.String(36), nullable=True)
+    
+class Info_scan(db.Model):
+    __tablename__='infoscan'
+    id = db.Column('id', db.String(36), primary_key=True)
+    actor_id = db.Column('actor_id', db.String(36), db.ForeignKey('actor.id'), nullable=False)
+    sast_info_id = db.Column('sast_info_id', db.String(36), db.ForeignKey('info.id'), nullable=True)
+    tm_info_id = db.Column('tm_info_id', db.String(36), db.ForeignKey('info.id'), nullable=True)
+    dast_info_id = db.Column('dast_info_id', db.String(36), db.ForeignKey('info.id'), nullable=True)
+    sca_info_id = db.Column('sca_info_id', db.String(36), db.ForeignKey('info.id'), nullable=True)
+
+    actor = db.relationship('Actor')
+    sast_info = db.relationship('Info', foreign_keys=[sast_info_id])
+    tm_info = db.relationship('Info', foreign_keys=[tm_info_id])
+    dast_info = db.relationship('Info', foreign_keys=[dast_info_id])
+    sca_info = db.relationship('Info', foreign_keys=[sca_info_id])
 
 class Info(db.Model): 
     __tablename__ = "info"
@@ -51,9 +66,7 @@ class Info(db.Model):
             "deleted_on": self.deleted_on.isoformat() if self.deleted_on else None,
             "status": self.status,
             "sast_status": self.sast_status,
-            "dast_status": self.dast_status,
-            "threat_modeling_status": self.threat_modeling_status,
-            "sca_status": self.sca_status
+           
         }
 
 class ThreatDiagram(db.Model):

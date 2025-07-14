@@ -34,11 +34,13 @@
           title="Upload ZIP File" />
       </div>
       <div>
-        <input type="checkbox" name="threat-modling" id="threat-modling" [(ngModel)]="isThreatModling">
+        <input type="checkbox" name="threat-modling" id="threat-modling" [(ngModel)]="isThreatModling" (ngModelChange)="updateScanType()">
         <label for="threat-modling" class="ml-2">Threat Modling</label>
-        <input type="checkbox" name="sast" id="sast" class="ml-4" [(ngModel)]="isSAST">
+        <input type="checkbox" name="sast" id="sast" class="ml-4" [(ngModel)]="isSAST" (ngModelChange)="updateScanType()">
         <label for="sast" class="ml-2">SAST</label>
-
+        <!-- Uncomment below for SCA support in future -->
+        <!-- <input type="checkbox" name="sca" id="sca" class="ml-4" [(ngModel)]="isSCA" (ngModelChange)="updateScanType()">
+        <label for="sca" class="ml-2">SCA</label> -->
       </div>
       <div *ngIf="error" class="text-red-500 text-sm">{{ error }}</div>
       <button type="submit"
