@@ -1,7 +1,0 @@
-.env
-.venv
-.vscode
-__pycache__
-SeCoRA.egg-info
-extracted_repo
-venv

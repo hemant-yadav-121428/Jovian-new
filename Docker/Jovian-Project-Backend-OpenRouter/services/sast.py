@@ -28,12 +28,12 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
     try:
         info = session.query(Info).filter_by(id=str(info_id)).first()
         if info:
-            info.status = 'inprogress'
+            info.status = 'In_Progress'
             session.commit()
-            Config.logger.info(f"Updated Info {info_id} status to 'inprogress'")
+            Config.logger.info(f"Updated Info {info_id} status to 'In_Progress'")
     except Exception as e:
         session.rollback()
-        Config.logger.error(f"Failed to update Info status to inprogress: {str(e)}")
+        Config.logger.error(f"Failed to update Info status to In_Progress: {str(e)}")
     finally:
         session.close()
 
@@ -95,27 +95,27 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
     try:
         info = session.query(Info).filter_by(id=str(info_id)).first()
         if info:
-            info.status = 'completed'
+            info.status = 'Completed'
             session.commit()
-            Config.logger.info(f"Updated Info {info_id} status to 'completed'")
+            Config.logger.info(f"Updated Info {info_id} status to 'Completed'")
     except Exception as e:
         session.rollback()
-        Config.logger.error(f"Failed to update Info status to completed: {str(e)}")
+        Config.logger.error(f"Failed to update Info status to Completed: {str(e)}")
     finally:
         session.close()
 
 def _set_info_status_failed(info_id):
-    """Set Info.status to 'failed' in the database."""
+    """Set Info.status to 'Failed' in the database."""
     session = db.session
     try:
         info = session.query(Info).filter_by(id=str(info_id)).first()
         if info:
-            info.status = 'failed'
+            info.status = 'Failed'
             session.commit()
-            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+            Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:
         session.rollback()
-        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+        Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")
     finally:
         session.close()
 

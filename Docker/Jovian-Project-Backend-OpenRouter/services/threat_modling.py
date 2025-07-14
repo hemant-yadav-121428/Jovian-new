@@ -269,17 +269,17 @@ def log(message: str) -> None:
         print(f"[DEBUG] {message}")
  
 def _set_info_status_failed(info_id):
-    """Set Info.status to 'failed' in the database."""
+    """Set Info.status to 'Failed' in the database."""
     session = db.session
     try:
         info = session.query(Info).filter_by(id=str(info_id)).first()
         if info:
-            info.status = 'failed'
+            info.status = 'Failed'
             session.commit()
-            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+            Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:
         session.rollback()
-        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+        Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")
     finally:
         session.close()
 
@@ -308,7 +308,7 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
 
         service_name = service_info.get('Description', {}).get('Name', 'Report')
         Config.set_output_file(service_name)
-        # --- Update Info status to 'inprogress' ---
+        # --- Update Info status to 'In_Progress' ---
         if info_id:
             session = db.session
             try:
@@ -316,12 +316,12 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
                 if info:
                     print(f"service_name: {service_name}")
                     info.name = service_name
-                    info.status = 'inprogress'
+                    info.status = 'In_Progress'
                     session.commit()
-                    Config.logger.info(f"Updated Info {info_id} status to 'inprogress'")
+                    Config.logger.info(f"Updated Info {info_id} status to 'In_Progress'")
             except Exception as e:
                 session.rollback()
-                Config.logger.error(f"Failed to update Info status to inprogress: {str(e)}")
+                Config.logger.error(f"Failed to update Info status to In_Progress: {str(e)}")
             finally:
                 session.close()
 
@@ -370,17 +370,17 @@ def main(yaml_file: str, info_id: str = None, actor_id:str =None, debug: bool = 
         save_diagram(info_id)
         PrintManager.print_completion()
 
-        # --- Update Info status to 'completed' ---
+        # --- Update Info status to 'Completed' ---
         session = db.session
         try:
             info = session.query(Info).filter_by(id=str(info_id)).first()
             if info:
-                info.status = 'completed'
+                info.status = 'Completed'
                 session.commit()
-                Config.logger.info(f"Updated Info {info_id} status to 'completed'")
+                Config.logger.info(f"Updated Info {info_id} status to 'Completed'")
         except Exception as e:
             session.rollback()
-            Config.logger.error(f"Failed to update Info status to completed: {str(e)}")
+            Config.logger.error(f"Failed to update Info status to Completed: {str(e)}")
         finally:
             session.close()
         # -----------------------------------------

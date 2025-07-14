@@ -125,8 +125,8 @@ class Vulnerability(BaseModel):
     proof_of_concept: str
     secure_code_example: str
     review_status: str = Field(
-        default="Not Started",
-        pattern="^(Not Started|Need Investigation|Not Applicable|Mitigated)$"
+        default="Not_Started",
+        pattern="^(Not_Started|Need_Investigation|Not_Applicable|Mitigated)$"
     )
     comment: str
 

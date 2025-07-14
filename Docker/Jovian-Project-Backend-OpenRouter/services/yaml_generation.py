@@ -213,17 +213,17 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_id=None):
             Config.logger.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
 
 def _set_info_status_failed(info_id):
-    """Set Info.status to 'failed' in the database."""
+    """Set Info.status to 'Failed' in the database."""
     session = db.session
     try:
         info = session.query(Info).filter_by(id=str(info_id)).first()
         if info:
-            info.status = 'failed'
+            info.status = 'Failed'
             session.commit()
-            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+            Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:
         session.rollback()
-        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+        Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")
     finally:
         session.close()
 

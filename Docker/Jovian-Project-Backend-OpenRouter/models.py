@@ -27,8 +27,29 @@ class Info(db.Model):
     deleted_on = db.Column('deleted_on', db.DateTime)
     status = db.Column(
         'status',
-        db.Enum('notstarted', 'inprogress', 'completed', 'failed', name='info_status_enum'),
-        nullable=True
+        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
+        nullable=False,
+        default='Not_Applicable'
+    )
+    sast_status = db.Column(
+        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
+        nullable=False,
+        default='Not_Applicable'
+    )
+    dast_status = db.Column(
+        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
+        nullable=False,
+        default='Not_Applicable'
+    )
+    threat_modeling_status = db.Column(
+        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
+        nullable=False,
+        default='Not_Applicable'
+    )
+    sca_status = db.Column(
+        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
+        nullable=False,
+        default='Not_Applicable'
     )
     threats = db.relationship("Threat", back_populates="info")
     threat_diagrams = db.relationship("ThreatDiagram", back_populates="info", foreign_keys="[ThreatDiagram.info_id]")
@@ -44,7 +65,11 @@ class Info(db.Model):
             "is_deleted": self.is_deleted,
             "updated_on": self.updated_on.isoformat() if self.updated_on else None,
             "deleted_on": self.deleted_on.isoformat() if self.deleted_on else None,
-            "status": self.status
+            "status": self.status,
+            "sast_status": self.sast_status,
+            "dast_status": self.dast_status,
+            "threat_modeling_status": self.threat_modeling_status,
+            "sca_status": self.sca_status
         }
 
 class ThreatDiagram(db.Model):

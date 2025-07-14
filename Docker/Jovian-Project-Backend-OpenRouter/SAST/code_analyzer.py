@@ -429,7 +429,7 @@ class CodeAnalyzer:
                     references=vuln_data.get('references', []),
                     proof_of_concept=vuln_data.get('proof_of_concept', ''),
                     secure_code_example=vuln_data.get('secure_code_example', ''),
-                    review_status="Not Started",
+                    review_status="Not_Started",
                     comment=""
                 )
 

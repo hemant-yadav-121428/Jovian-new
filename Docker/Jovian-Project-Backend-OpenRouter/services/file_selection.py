@@ -96,11 +96,11 @@ def main(codebase_path, actor_id=None):
             scan_date=now_ist,
             is_updated=False,
             is_deleted=False,
-            status='notstarted'
+            status='Not_Started'
         )
         session.add(info)
         session.commit()
-        Config.logger.info(f"Created Info entry with status 'notstarted': {info.to_dict()}")
+        Config.logger.info(f"Created Info entry with status 'Not_Started': {info.to_dict()}")
 
         # Save actor info if actor_id is provided
         if actor_id:
@@ -158,12 +158,12 @@ def _set_info_status_failed(info_id):
     try:
         info = session.query(Info).filter_by(id=str(info_id)).first()
         if info:
-            info.status = 'failed'
+            info.status = 'Failed'
             session.commit()
-            Config.logger.info(f"Set Info {info_id} status to 'failed'")
+            Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:
         # session.rollback()
-        Config.logger.error(f"Failed to set Info status to 'failed': {str(e)}")
+        Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")
     finally:
         session.close()
 
