@@ -31,25 +31,9 @@ class Info(db.Model):
         nullable=False,
         default='Not_Applicable'
     )
-    sast_status = db.Column(
-        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
+    scan_category = db.Column(
+        db.Enum('SAST','Threat_Modling', 'DAST', 'SCA', name='scan_category_enum'),
         nullable=False,
-        default='Not_Applicable'
-    )
-    dast_status = db.Column(
-        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
-        nullable=False,
-        default='Not_Applicable'
-    )
-    threat_modeling_status = db.Column(
-        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
-        nullable=False,
-        default='Not_Applicable'
-    )
-    sca_status = db.Column(
-        db.Enum('Not_Applicable','Not_Started', 'In_Progress', 'Completed', 'Failed', name='info_status_enum'),
-        nullable=False,
-        default='Not_Applicable'
     )
     threats = db.relationship("Threat", back_populates="info")
     threat_diagrams = db.relationship("ThreatDiagram", back_populates="info", foreign_keys="[ThreatDiagram.info_id]")
