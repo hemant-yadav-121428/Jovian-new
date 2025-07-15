@@ -79,10 +79,10 @@
                 </td>
                 <td class="w-40 px-6 py-4 text-base">
                     <span class="px-4 py-1 rounded-full font-medium" [ngClass]="{
-                'bg-green-500 text-white': info.status === 'completed',
-                'bg-yellow-400 text-black': info.status === 'inprogress',
-                'bg-red-500 text-white': info.status === 'failed',
-                'bg-gray-500 text-white': info.status === 'notstarted'
+                'bg-green-500 text-white': info.status === 'Completed',
+                'bg-yellow-400 text-black': info.status === 'In_Progress',
+                'bg-red-500 text-white': info.status === 'Failed',
+                'bg-gray-500 text-white': info.status === 'Not_Started'
               }">
                         {{ info.status | titlecase }}
                     </span>

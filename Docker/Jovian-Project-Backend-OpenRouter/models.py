@@ -29,6 +29,16 @@ class Info_scan(db.Model):
     tm_info = db.relationship('Info', foreign_keys=[tm_info_id])
     dast_info = db.relationship('Info', foreign_keys=[dast_info_id])
     sca_info = db.relationship('Info', foreign_keys=[sca_info_id])
+    
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "actor_id": self.actor_id,
+            "sast_info_id": self.sast_info_id,
+            "tm_info_id": self.tm_info_id,
+            "dast_info_id": self.dast_info_id,
+            "sca_info_id": self.sca_info_id
+        }
 
 class Info(db.Model): 
     __tablename__ = "info"
@@ -46,10 +56,7 @@ class Info(db.Model):
         nullable=False,
         default='Not_Applicable'
     )
-    scan_category = db.Column(
-        db.Enum('SAST','Threat_Modling', 'DAST', 'SCA', name='scan_category_enum'),
-        nullable=False,
-    )
+  
     threats = db.relationship("Threat", back_populates="info")
     threat_diagrams = db.relationship("ThreatDiagram", back_populates="info", foreign_keys="[ThreatDiagram.info_id]")
     info_actors = db.relationship("InfoActor", back_populates="info")
@@ -65,7 +72,6 @@ class Info(db.Model):
             "updated_on": self.updated_on.isoformat() if self.updated_on else None,
             "deleted_on": self.deleted_on.isoformat() if self.deleted_on else None,
             "status": self.status,
-            "sast_status": self.sast_status,
            
         }
 

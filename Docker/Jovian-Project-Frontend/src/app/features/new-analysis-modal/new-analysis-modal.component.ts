@@ -91,37 +91,11 @@ export class NewAnalysisModalComponent {
   }
 
   private async handleAnalysis(payload: any, sourceType: 'url' | 'local') {
-    const tasks = [];
-
-    if (this.isThreatModling) {
-      const threatMethod = sourceType === 'url'
-        ? this.analysisService.analyzeThreatmodlingByRepoURL(payload)
-        : this.analysisService.analyzeThreatmodlingByRepoZip(payload);
-
-      tasks.push(firstValueFrom(threatMethod).then(() => {
-        this.message = 'Threat Modeling Analysis Completed.';
-      }).catch(err => {
-        throw new Error(`Threat Modeling Analysis Failed: ${err.status} - ${err.statusText}`);
-      }));
-    }
-
-    if (this.isSAST) {
-      const sastMethod = sourceType === 'url'
-        ? this.analysisService.analyzeSASTByRepoURL(payload)
-        : this.analysisService.analyzeSASTByRepoZip(payload);
-
-      tasks.push(firstValueFrom(sastMethod).then(() => {
-        this.message = 'SAST Analysis Completed.';
-      }).catch(err => {
-        throw new Error(`SAST Analysis Failed: ${err.status} - ${err.statusText}`);
-      }));
-    }
-
     try {
-      await Promise.all(tasks);
+      await firstValueFrom(this.analysisService.analyzeScan(payload));
       this.type = 'success';
+      this.message = 'Analysis Completed.';
       await this.handleSuccess();
-
     } catch (error: any) {
       this.message = 'Analysis Failed.';
       this.type = 'error';
