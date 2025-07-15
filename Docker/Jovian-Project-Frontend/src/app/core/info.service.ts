@@ -16,4 +16,8 @@ export class InfoService {
     getInfoByActor(actorId: string): Observable<any> {
         return this.http.get<any>(`${environment.apiUrl}/Infoes/by-actor/${actorId}`);
     }
+
+    getInfoScanByActor(actorId: string): Observable<any> {
+        return this.http.get<any>(`${environment.apiUrl}/InfoScan/by-actor/${actorId}`);
+    }
 }

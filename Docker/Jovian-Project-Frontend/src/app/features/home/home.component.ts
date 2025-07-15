@@ -34,20 +34,74 @@ export class HomeComponent implements OnInit {
     this.loadData();
   }
 
+  // loadData() {
+  //   const actorId = localStorage.getItem('actorId');
+  //   if (actorId) {
+  //     this.infoService.getInfoByActor(actorId).subscribe({
+  //       next: (data) => {
+  //         this.infoList = data.data.map((info: ScanInfoRaw) => ({
+  //           ...info,
+  //           scanDate: new Date(info.scan_date),
+  //           name: info.name,
+  //           repoName: info.repo_name,
+  //           status: info.status,
+  //           id: info.id
+  //         }));
+  //         this.filterAndSortScans();
+  //       },
+  //       error: (err) => {
+  //         if (err.status === 401) {
+  //           this.errorMessage = 'Session expired. Please log in again.';
+  //           this.errorType = "error"
+  //           setTimeout(() => {
+  //             this.errorMessage = null;
+  //             this.errorType = null;
+  //           }, 3000);
+  //         } else {
+  //           console.error('Error fetching data:', err);
+  //         }
+  //       }
+  //     });
+  //   }
+  // }
   loadData() {
     const actorId = localStorage.getItem('actorId');
     if (actorId) {
-      this.infoService.getInfoByActor(actorId).subscribe({
+      this.infoService.getInfoScanByActor(actorId).subscribe({
         next: (data) => {
-          this.infoList = data.data.map((info: ScanInfoRaw) => ({
-            ...info,
-            scanDate: new Date(info.scan_date),
-            name: info.name,
-            repoName: info.repo_name,
-            status: info.status,
-            id: info.id
-          }));
+          this.infoList = data.data.map((info: any) => {
+            // Pick name and repo_name in order of tm_info, sast_info, dast_info, sca_info
+            const name =
+              info.tm_info?.name ||
+              info.sast_info?.name ||
+              info.dast_info?.name ||
+              info.sca_info?.name ||
+              '';
+            const repoName =
+              info.tm_info?.repo_name ||
+              info.sast_info?.repo_name ||
+              info.dast_info?.repo_name ||
+              info.sca_info?.repo_name ||
+              '';
+            const status =
+              info.tm_info?.status ||
+              info.sast_info?.status ||
+              info.dast_info?.status ||
+              info.sca_info?.status ||
+              '';
+            const scanDate =info?.date;
+            
+            return {
+              ...info,
+              name,
+              repoName,
+              status,
+              scanDate: scanDate ? new Date(scanDate) : null,
+              id: info.id
+            };
+          });
           this.filterAndSortScans();
+          
         },
         error: (err) => {
           if (err.status === 401) {

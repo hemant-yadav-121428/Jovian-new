@@ -18,6 +18,7 @@ class User(db.Model):
 class Info_scan(db.Model):
     __tablename__='infoscan'
     id = db.Column('id', db.String(36), primary_key=True)
+    date = db.Column('date', db.DateTime, nullable=True)
     actor_id = db.Column('actor_id', db.String(36), db.ForeignKey('actor.id'), nullable=False)
     sast_info_id = db.Column('sast_info_id', db.String(36), db.ForeignKey('info.id'), nullable=True)
     tm_info_id = db.Column('tm_info_id', db.String(36), db.ForeignKey('info.id'), nullable=True)
@@ -33,6 +34,7 @@ class Info_scan(db.Model):
     def to_dict(self):
         return {
             "id": self.id,
+            "date": self.date.isoformat() if self.date else None,
             "actor_id": self.actor_id,
             "sast_info_id": self.sast_info_id,
             "tm_info_id": self.tm_info_id,
