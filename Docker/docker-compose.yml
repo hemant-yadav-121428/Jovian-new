@@ -4,24 +4,33 @@
 #   backend:
 #     build:
 #       context: ./Jovian-Project-Backend-OpenRouter
+#     volumes:
+#       - ./Jovian-Project-Backend-OpenRouter:/app
 #     ports:
 #       - "5166:5166"
 #     env_file:
 #       - .env
 #     environment:
-#       - FLASK_ENV=production
+#       - FLASK_ENV=development
+#       - FLASK_DEBUG=1
 #     depends_on:
 #       - db
 #     networks:
 #       - jovian-network
 
-#   # frontend:
-#   #   build:
-#   #     context: ./Jovian-Project-Frontend
-#   #   ports:
-#   #     - "4200:80"
-#   #   networks:
-#   #     - jovian-network
+#   frontend:
+#     build:
+#       context: ./Jovian-Project-Frontend
+#       target: build
+#     volumes:
+#       - ./Jovian-Project-Frontend:/app
+#       - /app/node_modules
+#     working_dir: /app
+#     command: npm start
+#     ports:
+#       - "4200:4200"
+#     networks:
+#       - jovian-network
 
 #   db:
 #     image: mysql:8.0
@@ -69,28 +78,39 @@
 
 
 version: "3.8"
- 
+
 services:
   backend:
     build:
       context: ./Jovian-Project-Backend-OpenRouter
+    volumes:
+      - ./Jovian-Project-Backend-OpenRouter:/app
     ports:
       - "5166:5166"
     env_file:
       - .env
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
     depends_on:
       - db
     networks:
       - jovian-network
- 
+
   frontend:
     build:
       context: ./Jovian-Project-Frontend
+      target: development
+    volumes:
+      - ./Jovian-Project-Frontend:/app
+      - /app/node_modules
+    working_dir: /app
+    command: npm start
     ports:
-      - "4200:80"
+      - "4200:4200"
     networks:
       - jovian-network
- 
+
   db:
     image: mysql:8.0
     restart: always
@@ -103,7 +123,7 @@ services:
       - db_data:/var/lib/mysql
     networks:
       - jovian-network
- 
+
   mongo:
     image: mongo:6
     restart: always
@@ -113,7 +133,7 @@ services:
       - mongo_data:/data/db
     networks:
       - jovian-network
- 
+
   mongo-express:
     image: mongo-express
     restart: always
@@ -126,11 +146,11 @@ services:
       - mongo
     networks:
       - jovian-network
- 
+
 networks:
   jovian-network:
     driver: bridge
- 
+
 volumes:
   db_data:
   mongo_data:

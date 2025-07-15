@@ -21,28 +21,30 @@
 #     apt-get update && \
 #     ACCEPT_EULA=Y apt-get install -y msodbcsql17 && \
 #     rm -rf /var/lib/apt/lists/* && \
-#     pip install --no-cache-dir -r requirements.txt
+#     pip install --no-cache-dir -r requirements.txt && \
+#     pip install flask
 
 # # Copy the rest of your backend app code
 # COPY . /app
 
-# # Expose the port your Flask app runs on
+# # Expose the port Flask will run on
 # EXPOSE 5166
 
-# # Run the Flask application
-# CMD ["python", "app.py", "--host=0.0.0.0"]
+# # Set Flask environment variables
+# ENV FLASK_APP=app.py
+# ENV FLASK_RUN_HOST=0.0.0.0
+# ENV FLASK_ENV=development
+
+# # Use Flask's built-in dev server for live reload
+# CMD ["flask", "run"]
 
 
-# Use official Python 3.11 image as base
 FROM python:3.11
 
-# Set working directory inside container
 WORKDIR /app
 
-# Copy only requirements first to leverage Docker cache
-COPY requirements.txt .
+COPY requirements.txt /app/
 
-# Install system dependencies and Python dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         openjdk-17-jre \
@@ -56,16 +58,16 @@ RUN apt-get update && \
     apt-get update && \
     ACCEPT_EULA=Y apt-get install -y msodbcsql17 && \
     rm -rf /var/lib/apt/lists/* && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install flask
 
-# Copy the rest of your backend app code
-COPY . .
+COPY . /app
 
-# Expose the port your Flask app runs on
 EXPOSE 5166
 
 ENV FLASK_APP=app.py
+ENV FLASK_RUN_HOST=0.0.0.0
 ENV FLASK_ENV=development
+ENV FLASK_DEBUG=1
 
-# Run the Flask application
-CMD ["python", "app.py", "--host=0.0.0.0"]
+CMD ["flask", "run", "--host=0.0.0.0", "--port=5166"]

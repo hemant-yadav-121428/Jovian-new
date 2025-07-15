@@ -32,18 +32,25 @@
 # CMD ["nginx", "-g", "daemon off;"]
 
 
-FROM node:18
- 
+# Stage 1: Dev environment (for live reload)
+FROM node:18 AS development
 WORKDIR /app
- 
 COPY package.json package-lock.json ./
-
 RUN npm install
- 
 COPY . .
- 
-EXPOSE 4200
- 
 CMD ["npm", "start"]
 
- 
+# Stage 2: Build the Angular application
+# FROM node:18 AS build
+# WORKDIR /app
+# COPY package.json package-lock.json ./
+# RUN npm install
+# COPY . .
+# RUN npm run build -- --configuration production
+
+# # Stage 3: Serve with Nginx (Production)
+# FROM nginx:alpine AS production
+# COPY --from=build /app/dist/jovian-project-frontend/browser /usr/share/nginx/html
+# COPY nginx.conf /etc/nginx/conf.d/default.conf
+# EXPOSE 80
+# CMD ["nginx", "-g", "daemon off;"]
