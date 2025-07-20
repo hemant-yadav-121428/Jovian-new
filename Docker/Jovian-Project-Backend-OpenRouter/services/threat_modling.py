@@ -53,7 +53,7 @@ def cleanup_directory(relative_path: str) -> None:
         Config.logger.error(f"Failed to delete directory {relative_path}: {e}")
 
 
-def save_threat_report_to_db(threat_analysis_json: str, scan_id: uuid.UUID, info_id: str, actor_id: str) -> Union[bool, Tuple[bool, str]]:
+def save_threat_report_to_db(threat_analysis_json: str, info_id: str, actor_id: str) -> Union[bool, Tuple[bool, str]]:
     """
     Saves threat information and diagrams to ThreatReport in MongoDB.
     """
@@ -73,6 +73,7 @@ def save_threat_report_to_db(threat_analysis_json: str, scan_id: uuid.UUID, info
                             risk_enum = enum_val
                             break
 
+            scan_id = uuid.uuid4()  
             threat_item = ThreatItem(
                 name=threat.get('title', ''),
                 scan_id=str(scan_id),
@@ -147,7 +148,6 @@ def main(yaml_file: str, info_id: str = None, actor_id: str = None, debug: bool 
         if info_id:
             update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
 
-        scan_id = uuid.uuid4()
         if info_id is None:
             info_id = str(uuid.uuid4())
 
@@ -176,7 +176,7 @@ def main(yaml_file: str, info_id: str = None, actor_id: str = None, debug: bool 
             update_info_status(info_id, InfoStatusEnum.FAILED)
             return {"success": False, "message": message}
 
-        save_threat_report_to_db(threat_analysis_json, scan_id, info_id, actor_id)
+        save_threat_report_to_db(threat_analysis_json, info_id, actor_id)
         Config.logger.info(f"ThreatReport saved to MongoDB for Info ID: {info_id}")
 
         PrintManager.print_completion()

@@ -260,7 +260,7 @@ export class SASTComponent implements OnInit {
         let valA = a[column] ? a[column].toString().toLowerCase() : '';
         let valB = b[column] ? b[column].toString().toLowerCase() : '';
 
-        if (column === 'risk') {
+        if (column === 'Severity') {
           const riskOrder = { 'low': 1, 'medium': 2, 'high': 3 };
           valA = riskOrder[valA as keyof typeof riskOrder] || 0;
           valB = riskOrder[valB as keyof typeof riskOrder] || 0;
