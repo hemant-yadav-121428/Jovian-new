@@ -6,7 +6,7 @@ from pathlib import Path
 from yamlgeneration.structure_generator import generate_file_structure
 from yamlgeneration.file_selector import select_relevant_files
 from openai import OpenAI
-from mongomodels import InfoActor, Info  # Use MongoDB models
+from mongomodels import Info, InfoStatusEnum  # Updated import
 import uuid
 from datetime import datetime, timedelta, timezone
 from utils.config import Config
@@ -70,35 +70,7 @@ def main(codebase_path, actor_id=None):
         Config.logger.error(f"Invalid codebase path: {codebase_path}")
         raise ValueError(f"Invalid codebase path: {codebase_path}")
 
-    # --- Create Info entry before file selection ---
-    info_id = str(uuid.uuid4())
-    project_name = codebase_path.name
-    try:
-        now_utc = datetime.now(timezone.utc)
-        if os.path.exists("/.dockerenv"):
-            now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
-        else:
-            now_ist = now_utc.astimezone(IST)
-        info = Info(
-            id=info_id,
-            name=project_name,
-            repo_name=project_name,
-            scan_date=now_ist,
-            is_updated=False,
-            is_deleted=False,
-            status='Not_Started'
-        )
-        info.save()
-        Config.logger.info(f"Created Info entry with status 'Not_Started': {info.to_json()}")
-
-        # Save actor info if actor_id is provided
-        if actor_id:
-            save_actorinfo(info_id, actor_id)
-            Config.logger.info(f"Saved actor info for Info ID {info_id} and Actor ID {actor_id}")
-
-    except Exception as e:
-        Config.logger.error(f"Failed to create Info entry or save actor info: {str(e)}")
-        raise
+    # --- Info creation removed from here ---
 
     # Initialize OpenAI client with OpenRouter API
     client = OpenAI(
@@ -119,22 +91,21 @@ def main(codebase_path, actor_id=None):
             Config.logger.warning("No relevant files selected")
             return
         
-        return {"selected_files": selected_files, "codebase_path": codebase_path, "actor_id": actor_id, "info_id": info_id}
+        # Info creation and InfoScan update will be handled in yaml_generation/sast
+        return {"selected_files": selected_files, "codebase_path": codebase_path, "actor_id": actor_id}
 
     except requests.RequestException as e:
         Config.logger.error(f"Request failed: {str(e)}")
-        _set_info_status_failed(str(info_id))
         raise
     except Exception as e:
         Config.logger.error(f"Pipeline failed: {str(e)}")
-        _set_info_status_failed(str(info_id))
         raise
 
 def _set_info_status_failed(info_id):
     try:
         info = Info.objects(id=str(info_id)).first()
         if info:
-            info.status = 'Failed'
+            info.status = InfoStatusEnum.FAILED  # Use Enum
             info.save()
             Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:

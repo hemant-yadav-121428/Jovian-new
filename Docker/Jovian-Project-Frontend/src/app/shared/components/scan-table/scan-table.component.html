@@ -44,22 +44,8 @@
                 }"></i>
                     </span>
                 </th>
-                <th class="w-40 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
-                    (click)="sortBy('status')">
-                    Status
-                    <span class="inline-flex ml-0.5 align-middle">
-                        <i class="fas fa-sort-up text-blue-400" [ngClass]="{
-                  'text-blue-700':
-                    sortColumn === 'status' && sortDirection === 'asc'
-                }"></i>
-                        <i class="fas fa-sort-down text-blue-400" [ngClass]="{
-                  'text-blue-700':
-                    sortColumn === 'status' && sortDirection === 'desc'
-                }"></i>
-                    </span>
-                </th>
-                <th class="w-32 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">
-                    Actions
+                <th class="w-64 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">
+                    Analysis & Status
                 </th>
             </tr>
         </thead>
@@ -77,33 +63,93 @@
                 <td class="w-64 px-6 py-4 text-base text-gray-700">
                     {{ info.repoName | titlecase }}
                 </td>
-                <td class="w-40 px-6 py-4 text-base">
-                    <span class="px-4 py-1 rounded-full font-medium" [ngClass]="{
-                'bg-green-500 text-white': info.status === 'Completed',
-                'bg-yellow-400 text-black': info.status === 'In_Progress',
-                'bg-red-500 text-white': info.status === 'Failed',
-                'bg-gray-500 text-white': info.status === 'Not_Started'
-              }">
-                        {{ info.status | titlecase }}
-                    </span>
+                <!-- Merged Status & Actions Column -->
+                <!-- Analysis & Status -->
+                <td class="w-64 px-6 py-4 text-base align-top">
+                    <div class="flex flex-col gap-3">
+                        <!-- Common block for each type -->
+                        <ng-container *ngIf="info.sast_info">
+                            <div class="flex flex-wrap items-center gap-2 ">
+                                <span class="w-32 font-medium text-blue-700">SAST:</span>
+                                <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
+                    'bg-green-500 text-white': info.sast_info.status === 'Completed',
+                    'bg-yellow-400 text-black': info.sast_info.status === 'In_Progress',
+                    'bg-red-500 text-white': info.sast_info.status === 'Failed',
+                    'bg-gray-500 text-white': info.sast_info.status === 'Not_Started'
+                }">
+                                    {{ info.sast_info.status | titlecase }}
+                                </span>
+                                <a *ngIf="info.sast_info.status === 'Completed'"
+                                    [routerLink]="['/SAST', info.sast_info._id]"
+                                    (click)="setCurrentProjectId(info.sast_info._id)"
+                                    class="text-blue-700 hover:underline font-medium ">
+                                    View Report
+                                </a>
+                            </div>
+                        </ng-container>
+
+                        <ng-container *ngIf="info.dast_info">
+                            <div class="flex flex-wrap items-center gap-2 ">
+                                <span class="w-32 font-medium text-blue-700">DAST:</span>
+                                <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
+                    'bg-green-500 text-white': info.dast_info.status === 'Completed',
+                    'bg-yellow-400 text-black': info.dast_info.status === 'In_Progress',
+                    'bg-red-500 text-white': info.dast_info.status === 'Failed',
+                    'bg-gray-500 text-white': info.dast_info.status === 'Not_Started'
+                }">
+                                    {{ info.dast_info.status | titlecase }}
+                                </span>
+                                <a *ngIf="info.dast_info.status === 'Completed'"
+                                    [routerLink]="['/DAST', info.dast_info._id]"
+                                    (click)="setCurrentProjectId(info.dast_info._id)"
+                                    class="text-blue-700 hover:underline font-medium ">
+                                    View Report
+                                </a>
+                            </div>
+                        </ng-container>
+
+                        <ng-container *ngIf="info.tm_info">
+                            <div class="flex flex-wrap items-center gap-2 ">
+                                <span class="w-32 font-medium text-blue-700">Threat Modeling:</span>
+                                <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
+                    'bg-green-500 text-white': info.tm_info.status === 'Completed',
+                    'bg-yellow-400 text-black': info.tm_info.status === 'In_Progress',
+                    'bg-red-500 text-white': info.tm_info.status === 'Failed',
+                    'bg-gray-500 text-white': info.tm_info.status === 'Not_Started'
+                }">
+                                    {{ info.tm_info.status | titlecase }}
+                                </span>
+                                <a *ngIf="info.tm_info.status === 'Completed'"
+                                    [routerLink]="['/threat-modeling', info.tm_info._id]"
+                                    (click)="setCurrentProjectId(info.tm_info._id)"
+                                    class="text-blue-700 hover:underline font-medium ">
+                                    View Report
+                                </a>
+                            </div>
+                        </ng-container>
+
+                        <ng-container *ngIf="info.sca_info">
+                            <div class="flex flex-wrap items-center gap-2 ">
+                                <span class="w-32 font-medium text-blue-700">SCA:</span>
+                                <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
+                    'bg-green-500 text-white': info.sca_info.status === 'Completed',
+                    'bg-yellow-400 text-black': info.sca_info.status === 'In_Progress',
+                    'bg-red-500 text-white': info.sca_info.status === 'Failed',
+                    'bg-gray-500 text-white': info.sca_info.status === 'Not_Started'
+                }">
+                                    {{ info.sca_info.status | titlecase }}
+                                </span>
+                                <a *ngIf="info.sca_info.status === 'Completed'"
+                                    [routerLink]="['/SCA', info.sca_info._id]"
+                                    (click)="setCurrentProjectId(info.sca_info._id)"
+                                    class="text-blue-700 hover:underline font-medium">
+                                    View Report
+                                </a>
+                            </div>
+                        </ng-container>
+                    </div>
                 </td>
-                <td class="w-32 px-6 py-4 text-base">
-                    <ng-container *ngIf="
-                info.status?.toLowerCase() === 'completed';
-                else disabledReport
-              ">
-                        <a [routerLink]="['/', 'report' ,info.id]" (click)="setCurrentProjectId(info.id)"
-                            class="text-blue-700 hover:underline font-medium">
-                            View Report
-                        </a>
-                    </ng-container>
-                    <ng-template #disabledReport>
-                        <button type="button" class="text-gray-400 font-medium cursor-not-allowed"
-                            style="background: none; border: none; padding: 0" (click)="showReportAlert(info.status)">
-                            View Report
-                        </button>
-                    </ng-template>
-                </td>
+
             </tr>
         </tbody>
     </table>

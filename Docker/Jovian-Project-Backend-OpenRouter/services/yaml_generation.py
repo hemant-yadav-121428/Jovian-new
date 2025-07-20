@@ -8,16 +8,16 @@ from yamlgeneration.yaml_generator import generate_yaml
 from yamlgeneration.yaml_validator import validate_and_save_yaml
 from services import threat_modling
 from openai import OpenAI
-from mongomodels import Info  # <-- Use MongoDB model
-from datetime import timedelta, timezone
+from mongomodels import Info, InfoStatusEnum, InfoScan, Actor
+import uuid
+from datetime import timedelta, timezone, datetime
 from utils.config import Config
-from datetime import datetime, timezone
 
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
-def yaml_main(selected_files, codebase_path, actor_id=None, info_id=None):
+def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
     """Main function to run the YAML generator pipeline."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
     
@@ -30,6 +30,33 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_id=None):
         Config.logger.error(f"Invalid codebase path: {codebase_path}")
         raise ValueError(f"Invalid codebase path: {codebase_path}")
 
+    # --- Create Info entry here ---
+    info_id = str(uuid.uuid4())
+    project_name = codebase_path.name
+    now_utc = datetime.now(timezone.utc)
+    if os.path.exists("/.dockerenv"):
+        now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
+    else:
+        now_ist = now_utc.astimezone(IST)
+    info = Info(
+        id=info_id,
+        name=project_name,
+        repo_name=project_name,
+        scan_date=now_ist,
+        is_updated=False,
+        is_deleted=False,
+        status=InfoStatusEnum.NOT_STARTED
+    )
+    info.save()
+    Config.logger.info(f"Created Info entry with status 'Not_Started': {info.to_json()}")
+
+    # --- Immediately update InfoScan.tm_info_id ---
+    if info_scan_id:
+        info_scan = InfoScan.objects(id=info_scan_id).first()
+        if info_scan:
+            info_scan.tm_info_id = info
+            info_scan.save()
+            Config.logger.info(f"Updated InfoScan {info_scan_id} tm_info_id with Info {info_id}")
 
     # Initialize OpenAI client with OpenRouter API
     client = OpenAI(
@@ -85,7 +112,7 @@ def _set_info_status_failed(info_id):
     try:
         info = Info.objects(id=str(info_id)).first()
         if info:
-            info.status = 'Failed'
+            info.status = InfoStatusEnum.FAILED  # Use Enum
             info.save()
             Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:

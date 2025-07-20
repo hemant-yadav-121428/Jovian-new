@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from mongomodels import Info, InfoActor, Threat, ThreatDiagram, InfoScan
+from mongomodels import Info, InfoScan, ThreatReport
 from utils.auth import jwt_required
 from utils.config import Config
 
@@ -9,23 +9,23 @@ info_bp = Blueprint('info', __name__, url_prefix='/api')
 @jwt_required
 def get_infos_by_actor(actor_id):
     try:
-        info_actors = InfoActor.objects(actor_id=actor_id)
+        info_scans = InfoScan.objects(actor_id=actor_id)
         infos = []
-        for ia in info_actors:
-            info = ia.info_id
-            if info:
-                dto = {
-                    "id": info.id,
-                    "name": info.name,
-                    "repo_name": info.repo_name,
-                    "scan_date": info.scan_date.isoformat() if info.scan_date else None,
-                    "is_updated": info.is_updated,
-                    "is_deleted": info.is_deleted,
-                    "updated_on": info.updated_on.isoformat() if info.updated_on else None,
-                    "deleted_on": info.deleted_on.isoformat() if info.deleted_on else None,
-                    "status": info.status
-                }
-                infos.append(dto)
+        for scan in info_scans:
+            for info_obj in [scan.sast_info_id, scan.tm_info_id, scan.dast_info_id, scan.sca_info_id]:
+                if info_obj:
+                    dto = {
+                        "id": info_obj.id,
+                        "name": info_obj.name,
+                        "repo_name": info_obj.repo_name,
+                        "scan_date": info_obj.scan_date.isoformat() if info_obj.scan_date else None,
+                        "is_updated": info_obj.is_updated,
+                        "is_deleted": info_obj.is_deleted,
+                        "updated_on": info_obj.updated_on.isoformat() if info_obj.updated_on else None,
+                        "deleted_on": info_obj.deleted_on.isoformat() if info_obj.deleted_on else None,
+                        "status": info_obj.status.value if info_obj.status else None
+                    }
+                    infos.append(dto)
         return jsonify({"data": infos}), 200
     except Exception as e:
         Config.logger.error("Error in get_infos_by_actor: %s", str(e))
@@ -35,13 +35,29 @@ def get_infos_by_actor(actor_id):
 @jwt_required
 def get_threat_details_by_info_id(info_id):
     info = Info.objects(id=info_id).first()
-    threats = Threat.objects(info_id=info_id)
+    threat_report = ThreatReport.objects(info_id=info_id).first()
     if not info:
         Config.logger.warning("Info not found for id: %s", info_id)
         return jsonify({"message": "Info not found"}), 404
+    threats = []
+    if threat_report and threat_report.threats:
+        for t in threat_report.threats:
+            threats.append({
+                "name": t.name,
+                "scan_id": t.scan_id,
+                "threat_title": t.threat_title,
+                "threat_description": t.threat_description,
+                "categories": t.categories,
+                "remediation": t.remediation,
+                "threat_date": t.threat_date.isoformat() if t.threat_date else None,
+                "justification": t.justification,
+                "risk": t.risk.value if t.risk else None,
+                "status": t.status.value if t.status else None,
+                "comment": t.comment
+            })
     return jsonify({
         "info": info.to_mongo().to_dict(),
-        "threats": [t.to_mongo().to_dict() for t in threats]
+        "threats": threats
     }), 200
 
 @info_bp.route('/InfoScan/by-actor/<actor_id>', methods=['GET'])

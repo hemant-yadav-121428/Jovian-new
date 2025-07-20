@@ -212,10 +212,3 @@ class VulnerabilityReport(BaseModel):
         self.summary.most_critical_finding=summarry['most_critical_finding']
         self.summary.mitigation_priorities=summarry['mitigation_priorities']
         
-        
-from mongoengine import Document, StringField, DictField
-
-class VulnerabilityReport2(Document):
-    infoId = StringField(required=True, primary_key=True) 
-    actorId = StringField(required=True) 
-    content = DictField(required=True)  # Stores the entire JSON report as a dictionary

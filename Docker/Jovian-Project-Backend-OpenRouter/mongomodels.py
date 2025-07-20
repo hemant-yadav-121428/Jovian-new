@@ -1,14 +1,11 @@
 from mongoengine import (
-    Document, StringField, EmailField, DateTimeField, BooleanField,
-    ReferenceField, EnumField, BinaryField, ListField, connect
+    Document, EmbeddedDocument, StringField, EmailField, DateTimeField, BooleanField,
+    ReferenceField, EnumField, BinaryField, ListField, EmbeddedDocumentField
 )
 from enum import Enum
 
-# Connect to MongoDB
-connect('your_db_name', host='localhost', port=27017)
 
 # --- Enums ---
-
 class ActorStatusEnum(Enum):
     ENABLE = "enable"
     DISABLE = "disable"
@@ -35,16 +32,8 @@ class ThreatStatusEnum(Enum):
     NOT_APPLICABLE = "notapplicable"
     MITIGATED = "mitigated"
 
+
 # --- Models ---
-
-class User(Document):
-    meta = {'collection': 'login'}
-    id = StringField(primary_key=True)
-    email = EmailField(required=True, unique=True)
-    password = StringField(required=True)
-    actor_id = StringField()  # Use ReferenceField if needed
-
-
 class Actor(Document):
     meta = {'collection': 'actor'}
     id = StringField(primary_key=True)
@@ -71,7 +60,7 @@ class Info(Document):
 
 
 class InfoScan(Document):
-    meta = {'collection': 'infoscan'}
+    meta = {'collection': 'info_scan'}
     id = StringField(primary_key=True)
     date = DateTimeField()
     actor_id = ReferenceField(Actor, required=True)
@@ -81,20 +70,8 @@ class InfoScan(Document):
     sca_info_id = ReferenceField(Info)
 
 
-class ThreatDiagram(Document):
-    meta = {'collection': 'threat_diagram'}
-    id = StringField(primary_key=True)
-    info_id = ReferenceField(Info, required=True)
-    sequence_diagram = BinaryField()
-    flow_diagram = BinaryField()
-
-
-class Threat(Document):
-    meta = {'collection': 'threat'}
-    id = StringField(primary_key=True)
-    info_id = ReferenceField(Info, required=True)
+class ThreatItem(EmbeddedDocument):
     name = StringField(required=True)
-    scan_date = DateTimeField()
     scan_id = StringField()
     threat_title = StringField()
     threat_description = StringField()
@@ -103,18 +80,16 @@ class Threat(Document):
     threat_date = DateTimeField()
     justification = StringField()
     risk = EnumField(ThreatRiskEnum)
-    is_updated = BooleanField()
-    is_deleted = BooleanField()
-    updated_on = DateTimeField()
-    deleted_on = DateTimeField()
     status = EnumField(ThreatStatusEnum)
+    comment = StringField()
 
 
-class InfoActor(Document):
-    meta = {'collection': 'info_actor'}
+class ThreatReport(Document):
+    meta = {'collection': 'threat_report'}
     id = StringField(primary_key=True)
     info_id = ReferenceField(Info, required=True)
     actor_id = ReferenceField(Actor, required=True)
-    is_updated = BooleanField()
-    updated_on = DateTimeField()
-    comment = StringField()
+    scan_date = DateTimeField()
+    threats = ListField(EmbeddedDocumentField(ThreatItem))
+    flow_diagram = BinaryField()
+    sequence_diagram = BinaryField()

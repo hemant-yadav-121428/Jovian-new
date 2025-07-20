@@ -12,37 +12,37 @@ export class ScanTableComponent {
 
 
 
-    @Input() scans: ScanInfo[] = [];
+    @Input() scans:any;
     sortDirection: 'asc' | 'desc' = 'asc';
     sortColumn = '';
 
 
     sortBy(column: string) {
-        if (this.sortColumn === column) {
-            this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            this.sortColumn = column;
-            this.sortDirection = 'asc';
-        }
+        // if (this.sortColumn === column) {
+        //     this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+        // } else {
+        //     this.sortColumn = column;
+        //     this.sortDirection = 'asc';
+        // }
 
-        this.scans.sort((a, b) => {
-            const valA = a[column as keyof ScanInfo];
-            const valB = b[column as keyof ScanInfo];
-            // Special handling for scanDate (Date object)
-            if (column === 'scanDate') {
-                const timeA = valA instanceof Date ? valA.getTime() : new Date(valA as string).getTime();
-                const timeB = valB instanceof Date ? valB.getTime() : new Date(valB as string).getTime();
-                if (timeA < timeB) return this.sortDirection === 'asc' ? -1 : 1;
-                if (timeA > timeB) return this.sortDirection === 'asc' ? 1 : -1;
-                return 0;
-            } else {
-                const strA = valA ? valA.toString().toLowerCase() : '';
-                const strB = valB ? valB.toString().toLowerCase() : '';
-                if (strA < strB) return this.sortDirection === 'asc' ? -1 : 1;
-                if (strA > strB) return this.sortDirection === 'asc' ? 1 : -1;
-                return 0;
-            }
-        });
+        // this.scans.sort((a, b) => {
+        //     const valA = a[column as keyof ScanInfo];
+        //     const valB = b[column as keyof ScanInfo];
+        //     // Special handling for scanDate (Date object)
+        //     if (column === 'scanDate') {
+        //         const timeA = valA instanceof Date ? valA.getTime() : new Date(valA as string).getTime();
+        //         const timeB = valB instanceof Date ? valB.getTime() : new Date(valB as string).getTime();
+        //         if (timeA < timeB) return this.sortDirection === 'asc' ? -1 : 1;
+        //         if (timeA > timeB) return this.sortDirection === 'asc' ? 1 : -1;
+        //         return 0;
+        //     } else {
+        //         const strA = valA ? valA.toString().toLowerCase() : '';
+        //         const strB = valB ? valB.toString().toLowerCase() : '';
+        //         if (strA < strB) return this.sortDirection === 'asc' ? -1 : 1;
+        //         if (strA > strB) return this.sortDirection === 'asc' ? 1 : -1;
+        //         return 0;
+        //     }
+        // });
     }
 
     setCurrentProjectId(id: string) {

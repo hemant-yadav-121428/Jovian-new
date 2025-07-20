@@ -34,36 +34,7 @@ export class HomeComponent implements OnInit {
     this.loadData();
   }
 
-  // loadData() {
-  //   const actorId = localStorage.getItem('actorId');
-  //   if (actorId) {
-  //     this.infoService.getInfoByActor(actorId).subscribe({
-  //       next: (data) => {
-  //         this.infoList = data.data.map((info: ScanInfoRaw) => ({
-  //           ...info,
-  //           scanDate: new Date(info.scan_date),
-  //           name: info.name,
-  //           repoName: info.repo_name,
-  //           status: info.status,
-  //           id: info.id
-  //         }));
-  //         this.filterAndSortScans();
-  //       },
-  //       error: (err) => {
-  //         if (err.status === 401) {
-  //           this.errorMessage = 'Session expired. Please log in again.';
-  //           this.errorType = "error"
-  //           setTimeout(() => {
-  //             this.errorMessage = null;
-  //             this.errorType = null;
-  //           }, 3000);
-  //         } else {
-  //           console.error('Error fetching data:', err);
-  //         }
-  //       }
-  //     });
-  //   }
-  // }
+
   loadData() {
     const actorId = localStorage.getItem('actorId');
     if (actorId) {
@@ -72,7 +43,6 @@ export class HomeComponent implements OnInit {
           this.infoList = data.data.map((info: any) => {
             console.log('Raw scan info:', info);
 
-            // Pick name and repo_name in order of tm_info, sast_info, dast_info, sca_info
             const name =
               info.tm_info?.name ||
               info.sast_info?.name ||
@@ -103,6 +73,8 @@ export class HomeComponent implements OnInit {
             };
           });
           this.filterAndSortScans();
+          console.log("completedScans", this.completedScans);
+
 
         },
         error: (err) => {

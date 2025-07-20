@@ -39,27 +39,27 @@ def api():
     )
     info_scan.save()
 
-    # Step 2: Download repo ONCE
     repo_data = download_github_repo(repo_URL, actor_id=actor_id)
 
-    # Step 3: Define scan functions to run in background threads
     def run_threat_modeling():
         yaml_main(
             repo_data['selected_files'],
             repo_data['codebase_path'],
             actor_id,
-            repo_data['info_id']
+            info_scan_id  # Pass InfoScan ID
         )
-        return ('threat_modeling', repo_data['info_id'])
+        # Info creation and InfoScan update handled in yaml_generation
+        return ('threat_modeling', info_scan_id)
 
     def run_sast():
         analyze_files(
             repo_data['selected_files'],
             repo_data['codebase_path'],
             actor_id,
-            repo_data['info_id']
+            info_scan_id  # Pass InfoScan ID
         )
-        return ('sast', repo_data['info_id'])
+        # Info creation and InfoScan update handled in sast
+        return ('sast', info_scan_id)
 
     # Step 4: Run selected scans in parallel
     scan_map = {
@@ -85,7 +85,7 @@ def api():
                 info_scan.tm_info_id = info_ref
             elif scan_name == 'sast':
                 info_scan.sast_info_id = info_ref
-            # Add more assignments as needed
+            # Add more assignments for 'sca' and 'dast' if implemented
 
     # Step 5: Update InfoScan entry with info_ids
     info_scan.save()
