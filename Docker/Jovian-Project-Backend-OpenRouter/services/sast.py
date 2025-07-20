@@ -6,16 +6,19 @@ from typing import List
 from SAST.code_analyzer import CodeAnalyzer
 from utils.config import Config
 from SAST.sast_models import VulnerabilityReport2
-from models import Info, db
+from mongomodels import Info  # Use MongoDB model
 from utils.mongo import save_vulnerability_report
 
 
-def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id: str, info_id: str) :
+def analyze_files(selected_files: List[str], codebase_path: List[str], actor_id: str, info_id: str):
     """
     Analyze multiple files for security vulnerabilities.
 
     Args:
-        file_paths (List[str]): List of file paths (filenames only) to analyze.
+        selected_files (List[str]): List of file paths (filenames only) to analyze.
+        codebase_path (List[str]): Path to the codebase directory.
+        actor_id (str): Actor ID.
+        info_id (str): Info ID.
 
     Returns:
         dict: The combined vulnerability report for all files.
@@ -24,18 +27,15 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
         _set_info_status_failed(info_id)
         return
 
-    session = db.session
+    # Update Info status to 'In_Progress'
     try:
-        info = session.query(Info).filter_by(id=str(info_id)).first()
+        info = Info.objects(id=str(info_id)).first()
         if info:
             info.status = 'In_Progress'
-            session.commit()
+            info.save()
             Config.logger.info(f"Updated Info {info_id} status to 'In_Progress'")
     except Exception as e:
-        session.rollback()
         Config.logger.error(f"Failed to update Info status to In_Progress: {str(e)}")
-    finally:
-        session.close()
 
     combined_report = {"files": []}
     try:
@@ -51,8 +51,6 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
                         "filename": file_path,
                         "report": report.model_dump()
                     })
-                    
-                
             except Exception as file_exc:
                 Config.logger.error(f"Error reading or analyzing {file_path}: {str(file_exc)}")
                 combined_report["files"].append({
@@ -76,9 +74,8 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
                 Config.logger.info(f"Directory does not exist: {extracted_repo_dir}")
         except Exception as e:
             Config.logger.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
-    
-    
-     # Save the combined report to MongoDB
+
+    # Save the combined report to MongoDB
     try: 
         document : VulnerabilityReport2 = {
             "infoId": str(info_id),
@@ -90,33 +87,26 @@ def analyze_files(selected_files: List[str], codebase_path: List[str],  actor_id
         Config.logger.error(f"Error in storing the FIle in Mongo: {str(e)}")
         Config.logger.error(f"Stack trace: {traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(e))
-    
-    session = db.session
+
+    # Update Info status to 'Completed'
     try:
-        info = session.query(Info).filter_by(id=str(info_id)).first()
+        info = Info.objects(id=str(info_id)).first()
         if info:
             info.status = 'Completed'
-            session.commit()
+            info.save()
             Config.logger.info(f"Updated Info {info_id} status to 'Completed'")
     except Exception as e:
-        session.rollback()
         Config.logger.error(f"Failed to update Info status to Completed: {str(e)}")
-    finally:
-        session.close()
 
 def _set_info_status_failed(info_id):
-    """Set Info.status to 'Failed' in the database."""
-    session = db.session
+    """Set Info.status to 'Failed' in MongoDB."""
     try:
-        info = session.query(Info).filter_by(id=str(info_id)).first()
+        info = Info.objects(id=str(info_id)).first()
         if info:
             info.status = 'Failed'
-            session.commit()
+            info.save()
             Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:
-        session.rollback()
         Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")
-    finally:
-        session.close()
 
 

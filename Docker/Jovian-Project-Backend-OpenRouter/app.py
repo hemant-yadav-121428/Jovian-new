@@ -2,19 +2,16 @@ import os
 from flask import Flask
 from flask_cors import CORS
 from utils.config import Config
-from models import db, init_app
-from routes import auth_bp, info_bp, threat_bp,sast_bp
+from mongomodels import *  # Ensure MongoEngine connection is established
+from routes import auth_bp, info_bp, threat_bp, sast_bp
 from routes.pipeline import pipeline_bp
 
 os.makedirs("logs", exist_ok=True)
 
-
 # --- Flask App and Blueprints ---
-
 app = Flask(__name__)
 app.config.from_object(Config)
 CORS(app)
-init_app(app)
 
 # Register Blueprints
 app.register_blueprint(auth_bp)

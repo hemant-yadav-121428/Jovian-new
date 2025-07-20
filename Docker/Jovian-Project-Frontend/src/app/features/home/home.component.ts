@@ -70,6 +70,8 @@ export class HomeComponent implements OnInit {
       this.infoService.getInfoScanByActor(actorId).subscribe({
         next: (data) => {
           this.infoList = data.data.map((info: any) => {
+            console.log('Raw scan info:', info);
+
             // Pick name and repo_name in order of tm_info, sast_info, dast_info, sca_info
             const name =
               info.tm_info?.name ||
@@ -89,8 +91,8 @@ export class HomeComponent implements OnInit {
               info.dast_info?.status ||
               info.sca_info?.status ||
               '';
-            const scanDate =info?.date;
-            
+            const scanDate = info?.date;
+
             return {
               ...info,
               name,
@@ -101,7 +103,7 @@ export class HomeComponent implements OnInit {
             };
           });
           this.filterAndSortScans();
-          
+
         },
         error: (err) => {
           if (err.status === 401) {

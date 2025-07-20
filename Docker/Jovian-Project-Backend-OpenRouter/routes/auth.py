@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify, current_app
-from models import db, User, Actor  # Add Actor import
+from mongomodels import User, Actor  # Use MongoDB models
 from marshmallow import Schema, fields, ValidationError
 import bcrypt
 import uuid
@@ -29,7 +29,7 @@ def login():
 
     email = data['email']
     password = data['password']
-    user = User.query.filter_by(email=email).first()
+    user = User.objects(email=email).first()
     if user and bcrypt.checkpw(password.encode(), user.password.encode()):
         payload = {
             'sub': str(user.id),
@@ -59,7 +59,7 @@ def register():
 
     email = data['email']
     password = data['password']
-    if User.query.filter_by(email=email).first():
+    if User.objects(email=email).first():
         Config.logger.info("Registration failed: Email already exists (%s)", email)
         return jsonify({"message": "Email already exists"}), 400
 
@@ -68,7 +68,7 @@ def register():
     # Create Actor entry
     actor = Actor(
         id=actor_id,
-        name=email.split('@')[0],  # Use part before @ as name, or customize as needed
+        name=email.split('@')[0],
         email=email,
         added_on=now,
         updated_on=now,
@@ -76,11 +76,10 @@ def register():
         type='individual',
         description='Auto-created on registration'
     )
-    db.session.add(actor)
+    actor.save()
 
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     user = User(id=str(uuid.uuid4()), email=email, password=hashed, actor_id=actor_id)
-    db.session.add(user)
-    db.session.commit()
+    user.save()
     Config.logger.info("User registered: %s", user.email)
     return jsonify({"message": "Registration successful"}), 201
