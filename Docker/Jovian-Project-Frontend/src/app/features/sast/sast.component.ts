@@ -96,25 +96,28 @@ export class SASTComponent implements OnInit {
     this.loading = true;
     this.sastService.getSastById(infoId).subscribe({
       next: (data) => {
-        this.vulnReport = data.content.files;
+        console.log(`SAST data for info_id: ${infoId}`, data);
 
-        console.log('Vulnerability Report:', this.vulnReport);
+
+        this.vulnReport = data.reports;
+
 
         for (const file of this.vulnReport) {
-          this.vulnSummary.Scan_Time = file.report?.timestamp?.$date || '';
-          this.vulnSummary.Risk_Score += file.report?.summary?.risk_score || 0;
-          this.vulnSummary.Total_Vulnerabilities += file.report?.summary?.total_vulnerabilities || 0;
-          this.vulnSummary.Severity_Counts.CRITICAL += file.report?.summary?.severity_counts?.CRITICAL || 0;
-          this.vulnSummary.Severity_Counts.HIGH += file.report?.summary?.severity_counts?.HIGH || 0;
-          this.vulnSummary.Severity_Counts.MEDIUM += file.report?.summary?.severity_counts?.MEDIUM || 0;
-          this.vulnSummary.Severity_Counts.LOW += file.report?.summary?.severity_counts?.LOW || 0;
-          this.vulnSummary.Severity_Counts.INFO += file.report?.summary?.severity_counts?.INFO || 0;
-          this.vulnSummary.Most_Critical_Finding = file.report?.summary?.most_critical_finding || '';
-          this.vulnSummary.Overall_Risk = file.report?.summary?.overall_risk || '';
+          this.vulnSummary.Scan_Time = data.created_on.$date || '';
+          this.vulnSummary.Risk_Score += file.summary?.risk_score || 0;
+          this.vulnSummary.Total_Vulnerabilities += file.summary?.total_vulnerabilities || 0;
+          this.vulnSummary.Severity_Counts.CRITICAL += file.summary?.severity_counts?.CRITICAL || 0;
+          this.vulnSummary.Severity_Counts.HIGH += file.summary?.severity_counts?.HIGH || 0;
+          this.vulnSummary.Severity_Counts.MEDIUM += file.summary?.severity_counts?.MEDIUM || 0;
+          this.vulnSummary.Severity_Counts.LOW += file.summary?.severity_counts?.LOW || 0;
+          this.vulnSummary.Severity_Counts.INFO += file.summary?.severity_counts?.INFO || 0;
+          this.vulnSummary.Most_Critical_Finding = file.summary?.most_critical_finding || '';
+          this.vulnSummary.Overall_Risk = file.summary?.overall_risk || '';
 
 
-          this.totalvulnerability += file.report?.summary?.total_vulnerabilities || 0;
-          for (const vuln of file.report.vulnerabilities) {
+
+          this.totalvulnerability += file.summary?.total_vulnerabilities || 0;
+          for (const vuln of file.vulnerabilities) {
             // Ensure the vulnerability has a valid ID
             if (vuln.id) {
               vuln.ID = vuln.id;
@@ -147,7 +150,6 @@ export class SASTComponent implements OnInit {
           }
         }
 
-        console.log('Vulnerability Summary:', this.vulnSummary);
 
 
         this.loading = false;
@@ -197,6 +199,7 @@ export class SASTComponent implements OnInit {
   }
 
   updateDatabase(vuln: any) {
+
     const infoId = localStorage.getItem('currentProjectId');
     if (!infoId) {
       this.error = 'No project selected.';
@@ -204,16 +207,16 @@ export class SASTComponent implements OnInit {
     }
 
     const data = {
-      filename: vuln.File_Path,
       vulnerability_id: vuln.ID,
       review_status: vuln.Status,
       comment: vuln.Comment
     };
-    console.log('Updating SAST report with data:', data);
-    if (!data.filename || !data.vulnerability_id) {
+    if (!data.vulnerability_id) {
       this.error = 'Failed to update SAST report.';
       return;
     }
+
+
     this.sastService.updateSastReport(infoId, data).subscribe({
       next: () => {
         this.successMessage = 'SAST report updated successfully';

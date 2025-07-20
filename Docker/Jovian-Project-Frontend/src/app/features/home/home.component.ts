@@ -41,7 +41,6 @@ export class HomeComponent implements OnInit {
       this.infoService.getInfoScanByActor(actorId).subscribe({
         next: (data) => {
           this.infoList = data.data.map((info: any) => {
-            console.log('Raw scan info:', info);
 
             const name =
               info.tm_info?.name ||
@@ -73,7 +72,6 @@ export class HomeComponent implements OnInit {
             };
           });
           this.filterAndSortScans();
-          console.log("completedScans", this.completedScans);
 
 
         },

@@ -81,7 +81,6 @@ def save_threat_report_to_db(threat_analysis_json: str, scan_id: uuid.UUID, info
                 categories=", ".join(threat.get('categories', [])),
                 remediation=threat.get('remediation', ''),
                 threat_date=datetime.now(),
-                justification='',
                 risk=risk_enum,  # Use Enum here
                 status=None,
                 comment=''

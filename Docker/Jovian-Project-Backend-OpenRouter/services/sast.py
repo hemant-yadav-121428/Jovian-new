@@ -5,7 +5,7 @@ import traceback
 from typing import List
 from SAST.code_analyzer import CodeAnalyzer
 from utils.config import Config
-from mongomodels import Info, InfoStatusEnum, InfoScan, Actor
+from mongomodels import Info, InfoStatusEnum, InfoScan, Actor, SASTReport
 from utils.mongo import get_mongo_collection
 import shutil
 import uuid
@@ -23,14 +23,20 @@ def update_info_status(info_id: str, status: InfoStatusEnum):
         Config.logger.error(f"Failed to update Info status to '{status}': {str(e)}")
 
 
-def save_vulnerability_report(document: dict) -> str:
+def save_vulnerability_report(info_id: str, actor_id: str, reports_array: list) -> str:
     try:
-        collection = get_mongo_collection("SAST_Reports")
-        result = collection.insert_one(document)
-        Config.logger.info(f"Inserted document ID: {result.inserted_id}")
-        return str(result.inserted_id)
+        sast_report = SASTReport(
+            id=str(uuid.uuid4()),
+            info_id=Info.objects(id=str(info_id)).first(),
+            actor_id=Actor.objects(id=str(actor_id)).first(),
+            reports=reports_array,
+            created_on=datetime.now(timezone.utc)
+        )
+        sast_report.save()
+        Config.logger.info(f"Inserted SASTReport ID: {sast_report.id}")
+        return sast_report.id
     except Exception as e:
-        Config.logger.error(f"Error storing the file in Mongo: {str(e)}")
+        Config.logger.error(f"Error storing the SAST report in Mongo: {str(e)}")
         Config.logger.error(f"Stack trace: {traceback.format_exc()}")
         raise
 
@@ -94,21 +100,19 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
 
     combined_report = {"files": []}
     analyzer = CodeAnalyzer()
-
+    reports_array = []
     for file_path in selected_files:
         try:
             full_path = codebase_path / file_path
             with open(full_path, "r", encoding="utf-8") as f:
                 content = f.read()
             report = analyzer.analyze_code(content, file_path)
-            combined_report["files"].append({
-                "filename": file_path,
-                "report": report.model_dump() if hasattr(report, "model_dump") else report
-            })
+            reports_array.append(
+                report.model_dump() if hasattr(report, "model_dump") else report
+            )
         except Exception as file_exc:
             Config.logger.error(f"Error reading or analyzing {file_path}: {str(file_exc)}")
-            combined_report["files"].append({
-                "filename": file_path,
+            reports_array.append({
                 "error": str(file_exc)
             })
 
@@ -117,12 +121,7 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
 
     # Save report to Mongo
     try:
-        document = {
-            "infoId": str(info_id),
-            "actorId": str(actor_id),
-            "content": combined_report
-        }
-        save_vulnerability_report(document)
+        save_vulnerability_report(info_id, actor_id, reports_array)
     except Exception as e:
         Config.logger.error(f"Failed to save vulnerability report: {str(e)}")
         Config.logger.error(traceback.format_exc())

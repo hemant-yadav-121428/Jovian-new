@@ -27,31 +27,41 @@ def get_threat_by_info_id_and_name(info_id, threat_name):
     return jsonify(threat_dict), 200
 
 
-@threat_bp.route('/Threats/<info_id>/<threat_name>', methods=['PUT'])
-@jwt_required
-def update_threat_by_info_id_and_name(info_id, threat_name):
-    report = ThreatReport.objects(info_id=info_id).first()
-    if not report:
-        Config.logger.warning("ThreatReport not found for update: %s", info_id)
-        return jsonify({"message": "ThreatReport not found"}), 404
-    threat = next((t for t in report.threats if t.name == threat_name), None)
-    if not threat:
-        Config.logger.warning("Threat not found for update: %s in info_id: %s", threat_name, info_id)
-        return jsonify({"message": "Threat not found"}), 404
+@threat_bp.route('/Threats/update/<info_id>', methods=['PATCH'])
+def update_threat_by_info_id_and_scan_id(info_id):
+    try:
+        data = request.get_json()
+        scan_id = data.get("scan_id")
+        comment = data.get("comment")
+        status = data.get("status")
 
-    data = request.json
-    if 'status' in data:
-        threat.status = data['status']
-    if 'justification' in data:
-        threat.justification = data['justification']
-    report.save()
-    threat_dict = threat.to_mongo().to_dict()
-    if 'risk' in threat_dict and threat_dict['risk']:
-        threat_dict['risk'] = threat.risk.value
-    if 'status' in threat_dict and threat_dict['status']:
-        threat_dict['status'] = threat.status.value
-    Config.logger.info("Threat updated: %s in info_id: %s", threat_name, info_id)
-    return jsonify(threat_dict), 200
+        if not scan_id:
+            return jsonify({"error": "scan_id is required"}), 400
+
+        update_fields = {}
+        if comment is not None:
+            update_fields["threats.$[t].comment"] = comment
+        if status is not None:
+            update_fields["threats.$[t].status"] = status
+
+        if not update_fields:
+            return jsonify({"error": "Nothing to update"}), 400
+
+        result = ThreatReport._get_collection().update_one(
+            {"info_id": info_id},
+            {"$set": update_fields},
+            array_filters=[{"t.scan_id": scan_id}]
+        )
+
+        if result.modified_count == 0:
+            return jsonify({"message": "No threat updated"}), 404
+
+        return jsonify({"message": "Threat updated successfully"}), 200
+
+    except Exception as e:
+        Config.logger.error("Error updating threat by scan_id: %s", str(e))
+        return jsonify({"error": "Internal server error"}), 500
+
 
 
 @threat_bp.route('/Threat-diagram/<info_id>', methods=['GET'])

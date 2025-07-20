@@ -134,7 +134,7 @@
               <td class="w-56 px-8 py-4 align-top">
                 <select
                   class="block w-full px-2 py-1 border border-gray-300 rounded text-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-300 text-sm"
-                  [(ngModel)]="threat.status" (change)="updateThreatStatusAndComment(threat)"
+                  [(ngModel)]="threat.status" (change)="onStatusChange(threat, $event)"
                   aria-label="Threat status">
                   <option value="" disabled selected>Pick an option</option>
                   <option value="notstarted">Not Started</option>
@@ -146,10 +146,10 @@
               <td class="w-56 px-6 py-4 align-top">
                 <div class="flex items-center border rounded px-2 py-1">
                   <textarea class="flex-1 bg-transparent outline-none text-sm resize-none overflow-y-auto textareaStyle"
-                    placeholder="Comment" [(ngModel)]="threat.justification" [value]="threat.justification"
+                    placeholder="Comment" [(ngModel)]="threat.comment" [value]="threat.comment"
                     rows="1" (input)="autoGrow($event)"></textarea>
                   <button class="ml-2 text-gray-500 hover:text-violet-600" title="Submit Comment"
-                    aria-label="Submit Comment" (click)="updateThreatStatusAndComment(threat)">
+                    aria-label="Submit Comment" (click)="submitComment(threat)">
                     <i class="fas fa-arrow-right"></i>
                   </button>
                 </div>

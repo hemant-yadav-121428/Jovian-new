@@ -50,7 +50,6 @@ def get_threat_details_by_info_id(info_id):
                 "categories": t.categories,
                 "remediation": t.remediation,
                 "threat_date": t.threat_date.isoformat() if t.threat_date else None,
-                "justification": t.justification,
                 "risk": t.risk.value if t.risk else None,
                 "status": t.status.value if t.status else None,
                 "comment": t.comment

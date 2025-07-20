@@ -29,6 +29,7 @@ export class ThreatModlingComponent implements OnInit {
   flowDiagram: any;
 
   selectedDiagram: string | null = null;
+  infoId: string = '';
 
   constructor(
     private infoService: InfoService,
@@ -36,10 +37,10 @@ export class ThreatModlingComponent implements OnInit {
   ) { }
 
   ngOnInit() {
-    const infoId = localStorage.getItem('currentProjectId');
-    if (infoId) {
-      this.fetchThreatDetails(infoId);
-      this.fetchThreatDiagrams(infoId);
+    this.infoId = localStorage.getItem('currentProjectId') ?? '';
+    if (this.infoId) {
+      this.fetchThreatDetails(this.infoId);
+      this.fetchThreatDiagrams(this.infoId);
     } else {
       this.error = 'No project selected.';
     }
@@ -67,8 +68,8 @@ export class ThreatModlingComponent implements OnInit {
           (t: any) =>
             t.status &&
             t.status !== 'notstarted' &&
-            t.justification &&
-            t.justification.trim().length > 0
+            t.comment &&
+            t.comment.trim().length > 0
         ).length;
 
         this.loading = false;
@@ -129,51 +130,80 @@ export class ThreatModlingComponent implements OnInit {
     return base64 ? `data:image/png;base64,${base64}` : null;
   }
 
-  updateThreatStatusAndComment(threat: any) {
-    this.threatService.getThreatById(threat.id).subscribe((fullThreat) => {
-      const updatedThreat = {
-        id: fullThreat.id,
-        info_id: fullThreat.info_id,
-        name: fullThreat.name,
-        scan_date: fullThreat.scan_date,
-        scan_id: fullThreat.scan_id,
-        threat_title: fullThreat.threat_title,
-        threat_description: fullThreat.threat_description,
-        categories: fullThreat.categories,
-        remediation: fullThreat.remediation,
-        threat_date: fullThreat.threat_date,
-        justification: threat.justification ?? fullThreat.justification,
-        risk: fullThreat.risk,
-        is_updated: true,
-        is_deleted: fullThreat.is_deleted,
-        updated_on: new Date().toISOString(),
-        deleted_on: fullThreat.deleted_on,
-        status: threat.status ?? fullThreat.status
-      };
+  onStatusChange(vuln: any, event: any) {
+    const newStatus = event.target.value;
+    vuln.status = newStatus;
+    this.updateThreatStatusAndComment(vuln);
 
-      this.threatService.updateThreat(threat.id, updatedThreat).subscribe({
-        next: () => {
-          this.successMessage = 'Review updated';
-          this.successType = "success"
-          // Recalculate reviewedThreats count
-          if (this.threatDetails?.threats) {
-            this.reviewedThreats = this.threatDetails.threats.filter(
-              (t: any) =>
-                t.status &&
-                t.status !== 'notstarted' &&
-                t.justification &&
-                t.justification.trim().length > 0
-            ).length;
-          }
-          setTimeout(() => {
-            this.successMessage = null;
-            this.successType = null;
-          }, 3000);
-        },
-        error: (err) => {
-          console.error('Update failed', err);
+
+    this.successMessage = `Status updated`;
+    this.successType = 'success';
+    setTimeout(() => {
+      this.successMessage = null;
+      this.successType = null;
+    }, 3000);
+  }
+  submitComment(vuln: any) {
+    if (vuln.comment && vuln.comment.trim().length > 0) {
+
+      this.updateThreatStatusAndComment(vuln);
+
+      this.successMessage = `Comment submitted`;
+      this.successType = 'success';
+
+      setTimeout(() => {
+        this.successMessage = null;
+        this.successType = null;
+      }, 3000);
+    }
+  }
+
+
+
+
+  updateThreatStatusAndComment(threat: any) {
+    const patchData: any = {};
+    console.log(`Updating threat for info_id: ${this.infoId}`, threat);
+
+    if (threat.status) {
+      patchData.status = threat.status;
+    }
+    if (threat.comment) {
+      patchData.comment = threat.comment;
+    }
+    if (threat.scan_id) {
+      patchData.scan_id = threat.scan_id;
+    }
+    // patchData.info_id = threat.info_id;
+    if (!patchData.status && !patchData.comment && !patchData.scan_id) {
+      this.error = 'Please provide a status or comment.';
+      return;
+    }
+
+    this.threatService.updateThreat(this.infoId, patchData).subscribe({
+      next: () => {
+        this.successMessage = 'Review updated';
+        this.successType = 'success';
+
+        // Recalculate reviewed threats
+        if (this.threatDetails?.threats) {
+          this.reviewedThreats = this.threatDetails.threats.filter(
+            (t: any) =>
+              t.status &&
+              t.status !== 'notstarted' &&
+              t.comment &&
+              t.comment.trim().length > 0
+          ).length;
         }
-      });
+
+        setTimeout(() => {
+          this.successMessage = null;
+          this.successType = null;
+        }, 3000);
+      },
+      error: (err) => {
+        console.error('Update failed', err);
+      }
     });
   }
 

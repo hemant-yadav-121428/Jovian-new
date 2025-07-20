@@ -7,14 +7,14 @@ import { environment } from '../../environments/environment.prod';
 export class ThreatService {
   private apiUrl = `${environment.apiUrl}/Threats`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getThreatById(id: string): Observable<any> {
     return this.http.get(`${this.apiUrl}/${id}`);
   }
 
-  updateThreat(id: string, threat: any): Observable<any> {
-    return this.http.put(`${this.apiUrl}/${id}`, threat);
+  updateThreat(id: string, data: any): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/update/${id}`, data);
   }
 
   getThreatDiagramsByInfoId(infoId: string): Observable<any> {

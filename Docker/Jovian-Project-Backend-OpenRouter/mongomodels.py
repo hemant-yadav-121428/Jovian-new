@@ -78,7 +78,6 @@ class ThreatItem(EmbeddedDocument):
     categories = StringField()
     remediation = StringField()
     threat_date = DateTimeField()
-    justification = StringField()
     risk = EnumField(ThreatRiskEnum)
     status = EnumField(ThreatStatusEnum)
     comment = StringField()
@@ -93,3 +92,12 @@ class ThreatReport(Document):
     threats = ListField(EmbeddedDocumentField(ThreatItem))
     flow_diagram = BinaryField()
     sequence_diagram = BinaryField()
+
+
+class SASTReport(Document):
+    meta = {'collection': 'sast_report'}
+    id = StringField(primary_key=True)
+    info_id = ReferenceField(Info, required=True)
+    actor_id = ReferenceField(Actor, required=True)
+    reports = ListField()  # You can use EmbeddedDocumentField if you want a schema for each report
+    created_on = DateTimeField()
