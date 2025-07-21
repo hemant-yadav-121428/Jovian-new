@@ -26,16 +26,28 @@
     </div>
 
     <div *ngIf="activeSection === 'completed'">
-
-      <app-scan-table [scans]="completedScans"></app-scan-table>
+      <ng-container *ngIf="completedScans.length > 0; else noCompleted">
+        <app-scan-table [scans]="completedScans"></app-scan-table>
+      </ng-container>
+      <ng-template #noCompleted>
+        <div class="text-center text-gray-500 py-10 text-lg">No scan available.</div>
+      </ng-template>
     </div>
     <div *ngIf="activeSection === 'inprogress'">
-
-      <app-scan-table [scans]="ongoingScans"></app-scan-table>
+      <ng-container *ngIf="ongoingScans.length > 0; else noOngoing">
+        <app-scan-table [scans]="ongoingScans"></app-scan-table>
+      </ng-container>
+      <ng-template #noOngoing>
+        <div class="text-center text-gray-500 py-10 text-lg">No scan available.</div>
+      </ng-template>
     </div>
     <div *ngIf="activeSection === 'failed'">
-
-      <app-scan-table [scans]="failedScans"></app-scan-table>
+      <ng-container *ngIf="failedScans.length > 0; else noFailed">
+        <app-scan-table [scans]="failedScans"></app-scan-table>
+      </ng-container>
+      <ng-template #noFailed>
+        <div class="text-center text-gray-500 py-10 text-lg">No scan available.</div>
+      </ng-template>
     </div>
   </div>
 </div>

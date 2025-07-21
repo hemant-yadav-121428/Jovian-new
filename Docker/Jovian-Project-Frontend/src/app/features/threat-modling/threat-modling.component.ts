@@ -37,7 +37,7 @@ export class ThreatModlingComponent implements OnInit {
   ) { }
 
   ngOnInit() {
-    this.infoId = localStorage.getItem('currentProjectId') ?? '';
+    this.infoId = localStorage.getItem('currentThreatModelingId') ?? '';
     if (this.infoId) {
       this.fetchThreatDetails(this.infoId);
       this.fetchThreatDiagrams(this.infoId);

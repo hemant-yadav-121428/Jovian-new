@@ -83,7 +83,7 @@ export class SASTComponent implements OnInit {
 
   ngOnInit() {
     this.loading = true;
-    const infoId = localStorage.getItem('currentProjectId');
+    const infoId = localStorage.getItem('currentSASTId');
 
     if (infoId) {
       this.fetchSastDetails(infoId);
@@ -200,7 +200,7 @@ export class SASTComponent implements OnInit {
 
   updateDatabase(vuln: any) {
 
-    const infoId = localStorage.getItem('currentProjectId');
+    const infoId = localStorage.getItem('currentSASTId');
     if (!infoId) {
       this.error = 'No project selected.';
       return;

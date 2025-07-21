@@ -80,8 +80,7 @@
                                     {{ info.sast_info.status | titlecase }}
                                 </span>
                                 <a *ngIf="info.sast_info.status === 'Completed'"
-                                    [routerLink]="['/SAST', info.sast_info._id]"
-                                    (click)="setCurrentProjectId(info.sast_info._id)"
+                                    [routerLink]="['/SAST', info.sast_info._id]" (click)="setCurrentProjectId(info)"
                                     class="text-blue-700 hover:underline font-medium ">
                                     View Report
                                 </a>
@@ -100,8 +99,7 @@
                                     {{ info.dast_info.status | titlecase }}
                                 </span>
                                 <a *ngIf="info.dast_info.status === 'Completed'"
-                                    [routerLink]="['/DAST', info.dast_info._id]"
-                                    (click)="setCurrentProjectId(info.dast_info._id)"
+                                    [routerLink]="['/DAST', info.dast_info._id]" (click)="setCurrentProjectId(info)"
                                     class="text-blue-700 hover:underline font-medium ">
                                     View Report
                                 </a>
@@ -121,7 +119,7 @@
                                 </span>
                                 <a *ngIf="info.tm_info.status === 'Completed'"
                                     [routerLink]="['/threat-modeling', info.tm_info._id]"
-                                    (click)="setCurrentProjectId(info.tm_info._id)"
+                                    (click)="setCurrentProjectId(info)"
                                     class="text-blue-700 hover:underline font-medium ">
                                     View Report
                                 </a>
@@ -140,8 +138,7 @@
                                     {{ info.sca_info.status | titlecase }}
                                 </span>
                                 <a *ngIf="info.sca_info.status === 'Completed'"
-                                    [routerLink]="['/SCA', info.sca_info._id]"
-                                    (click)="setCurrentProjectId(info.sca_info._id)"
+                                    [routerLink]="['/SCA', info.sca_info._id]" (click)="setCurrentProjectId(info)"
                                     class="text-blue-700 hover:underline font-medium">
                                     View Report
                                 </a>

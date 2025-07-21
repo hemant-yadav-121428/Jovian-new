@@ -12,41 +12,60 @@ export class ScanTableComponent {
 
 
 
-    @Input() scans:any;
+    @Input() scans: any;
     sortDirection: 'asc' | 'desc' = 'asc';
     sortColumn = '';
 
 
     sortBy(column: string) {
-        // if (this.sortColumn === column) {
-        //     this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-        // } else {
-        //     this.sortColumn = column;
-        //     this.sortDirection = 'asc';
-        // }
+        // Map column names to actual data keys
+        const keyMap: { [key: string]: string } = {
+            scanDate: 'scanDate',
+            name: 'name',
+            repoName: 'repoName'
+        };
+        const key = keyMap[column] || column;
 
-        // this.scans.sort((a, b) => {
-        //     const valA = a[column as keyof ScanInfo];
-        //     const valB = b[column as keyof ScanInfo];
-        //     // Special handling for scanDate (Date object)
-        //     if (column === 'scanDate') {
-        //         const timeA = valA instanceof Date ? valA.getTime() : new Date(valA as string).getTime();
-        //         const timeB = valB instanceof Date ? valB.getTime() : new Date(valB as string).getTime();
-        //         if (timeA < timeB) return this.sortDirection === 'asc' ? -1 : 1;
-        //         if (timeA > timeB) return this.sortDirection === 'asc' ? 1 : -1;
-        //         return 0;
-        //     } else {
-        //         const strA = valA ? valA.toString().toLowerCase() : '';
-        //         const strB = valB ? valB.toString().toLowerCase() : '';
-        //         if (strA < strB) return this.sortDirection === 'asc' ? -1 : 1;
-        //         if (strA > strB) return this.sortDirection === 'asc' ? 1 : -1;
-        //         return 0;
-        //     }
-        // });
+        if (this.sortColumn === column) {
+            this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.sortColumn = column;
+            this.sortDirection = 'asc';
+        }
+
+        this.scans.sort((a: any, b: any) => {
+            const valA = a[key];
+            const valB = b[key];
+            if (key === 'scanDate') {
+                const timeA = valA ? new Date(valA).getTime() : 0;
+                const timeB = valB ? new Date(valB).getTime() : 0;
+                if (timeA < timeB) return this.sortDirection === 'asc' ? -1 : 1;
+                if (timeA > timeB) return this.sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            } else {
+                const strA = valA ? valA.toString().toLowerCase() : '';
+                const strB = valB ? valB.toString().toLowerCase() : '';
+                if (strA < strB) return this.sortDirection === 'asc' ? -1 : 1;
+                if (strA > strB) return this.sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            }
+        });
     }
 
-    setCurrentProjectId(id: string) {
-        localStorage.setItem('currentProjectId', id);
+    setCurrentProjectId(info: any) {
+        if (!info) return;
+        if (info.sast_info && info.sast_info._id) {
+            localStorage.setItem('currentSASTId', info.sast_info._id);
+        }
+        if (info.dast_info && info.dast_info._id) {
+            localStorage.setItem('currentDASTId', info.dast_info._id);
+        }
+        if (info.tm_info && info.tm_info._id) {
+            localStorage.setItem('currentThreatModelingId', info.tm_info._id);
+        }
+        if (info.sca_info && info.sca_info._id) {
+            localStorage.setItem('currentSCAId', info.sca_info._id);
+        }
     }
 
     showReportAlert(status: string) {
