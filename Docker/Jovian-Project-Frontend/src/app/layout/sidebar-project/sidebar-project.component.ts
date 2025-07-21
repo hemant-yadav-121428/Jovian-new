@@ -13,12 +13,18 @@ import { NgClass, NgIf } from '@angular/common';
 })
 export class SidebarProjectComponent implements OnInit {
   collapsed = false;
-  projectId: string | null = null;
+  sastId: string | null = null;
+  dastId: string | null = null;
+  threatModelingId: string | null = null;
+  scaId: string | null = null;
 
-  constructor(private router: Router) {}
+  constructor(private router: Router) { }
 
   ngOnInit() {
-    this.projectId = localStorage.getItem('currentProjectId');
+    this.sastId = localStorage.getItem('currentSASTId');
+    this.dastId = localStorage.getItem('currentDASTId');
+    this.threatModelingId = localStorage.getItem('currentThreatModelingId');
+    this.scaId = localStorage.getItem('currentSCAId');
   }
 
   toggleSidebar() {

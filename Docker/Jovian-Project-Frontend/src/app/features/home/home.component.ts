@@ -31,6 +31,12 @@ export class HomeComponent implements OnInit {
   }
 
   ngOnInit() {
+    // Clear scan IDs when visiting homepage
+    localStorage.removeItem('currentSASTId');
+    localStorage.removeItem('currentDASTId');
+    localStorage.removeItem('currentThreatModelingId');
+    localStorage.removeItem('currentSCAId');
+
     this.loadData();
   }
 
