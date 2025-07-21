@@ -24,8 +24,8 @@
     </div>
 
     <!-- SAST -->
-    <a mat-list-item [routerLink]="['/', 'SAST', sastId]" routerLinkActive="bg-gray-300 text-black font-bold shadow"
-      [ngClass]="{
+    <a *ngIf="sastId" mat-list-item [routerLink]="['/', 'SAST', sastId]"
+      routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
         'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
       }">
@@ -35,8 +35,8 @@
     </a>
 
     <!-- DAST -->
-    <a mat-list-item [routerLink]="['/', 'DAST', dastId]" routerLinkActive="bg-gray-300 text-black font-bold shadow"
-      [ngClass]="{
+    <a *ngIf="dastId" mat-list-item [routerLink]="['/', 'DAST', dastId]"
+      routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
         'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
       }">
@@ -46,7 +46,7 @@
     </a>
 
     <!-- Threat Modeling -->
-    <a mat-list-item [routerLink]="['/', 'threat-modeling', threatModelingId]"
+    <a *ngIf="threatModelingId" mat-list-item [routerLink]="['/', 'threat-modeling', threatModelingId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
         'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
@@ -57,8 +57,8 @@
     </a>
 
     <!-- SCA -->
-    <a mat-list-item [routerLink]="['/', 'SCA', scaId]" routerLinkActive="bg-gray-300 text-black font-bold shadow"
-      [ngClass]="{
+    <a *ngIf="scaId" mat-list-item [routerLink]="['/', 'SCA', scaId]"
+      routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
         'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
       }">

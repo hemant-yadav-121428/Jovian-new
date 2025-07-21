@@ -1,20 +1,15 @@
 <header class="w-full flex items-center justify-between px-6 py-3 bg-white shadow-md border-b border-gray-300">
   <!-- Left: Project Name -->
   <div class="text-2xl font-bold text-violet-800 tracking-wide">
-    <a
-      class="hover:text-violet-600 transition cursor-pointer"
-      (click)="goToHome()"
-      (keyup.enter)="goToHome()"
-      tabindex="0"
-      aria-label="Home"
-    >
+    <a class="hover:text-violet-600 transition cursor-pointer" (click)="goToHome()" (keyup.enter)="goToHome()"
+      tabindex="0" aria-label="Home">
       Jovian Project
     </a>
   </div>
 
   <!-- Center: Search Bar -->
   <div class="flex-1 flex justify-center">
-    <div class="relative w-full max-w-md">
+    <!-- <div class="relative w-full max-w-md">
       <form class="flex" (ngSubmit)="onSearch()">
         <input
           type="text"
@@ -36,32 +31,27 @@
         </button>
       </form>
 
-      <!-- Search Results Dropdown (directly under input) -->
-      <div
-        *ngIf="dropdownOpen"
-        class="absolute left-0 right-0 top-full z-50 bg-white border border-blue-200 rounded-b-lg shadow-lg max-h-80 overflow-y-auto"
-      >
-        <div *ngIf="searching" class="px-4 py-3 text-blue-700">Loading...</div>
-        <div *ngFor="let info of searchResults" class="px-4 py-3 hover:bg-blue-50 cursor-pointer flex flex-col"
-             (click)="goToReport(info)"
-             (keyup.enter)="goToReport(info)"
-             tabindex="0"
-             [attr.aria-label]="'Open report for ' + (info.name | titlecase)">
-          <span class="font-medium text-blue-900">{{ info.name | titlecase }}</span>
-          <span class="text-xs text-gray-500">{{ info.repo_name | titlecase }}</span>
-        </div>
-        <div *ngIf="!searching && searchResults.length === 0" class="px-4 py-3 text-gray-500">No results found.</div>
+   
+    <div *ngIf="dropdownOpen"
+      class="absolute left-0 right-0 top-full z-50 bg-white border border-blue-200 rounded-b-lg shadow-lg max-h-80 overflow-y-auto">
+      <div *ngIf="searching" class="px-4 py-3 text-blue-700">Loading...</div>
+      <div *ngFor="let info of searchResults" class="px-4 py-3 hover:bg-blue-50 cursor-pointer flex flex-col"
+        (click)="goToReport(info)" (keyup.enter)="goToReport(info)" tabindex="0"
+        [attr.aria-label]="'Open report for ' + (info.name | titlecase)">
+        <span class="font-medium text-blue-900">{{ info.name | titlecase }}</span>
+        <span class="text-xs text-gray-500">{{ info.repo_name | titlecase }}</span>
       </div>
+      <div *ngIf="!searching && searchResults.length === 0" class="px-4 py-3 text-gray-500">No results found.</div>
     </div>
+  </div>
+ -->
   </div>
 
   <!-- Right: Profile Avatar -->
   <div class="ml-6">
     <button
       class="flex items-center justify-center w-10 h-10 rounded-full transition border border-violet-200 hover:bg-blue-900"
-      (click)="goToProfile()"
-      aria-label="Profile"
-    >
+      (click)="goToProfile()" aria-label="Profile">
       <i class="fas fa-user text-violet-700 text-xl"></i>
     </button>
   </div>
