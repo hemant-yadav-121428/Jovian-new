@@ -1,0 +1,4 @@
+Found Java version 17.0.15
+Available memory: 7681 MB
+Using JVM args: -Xmx1920m
+Writing results to /app/output/zap_output/zap_alerts.json

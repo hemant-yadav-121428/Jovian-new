@@ -1,0 +1,57 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import subprocess
+import os
+import json
+import uuid
+import time  # Add this import
+
+app = FastAPI()
+
+OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/app/output")
+SCAN_STATUS_DIR = os.path.join(OUTPUT_DIR, "scan_status")
+os.makedirs(SCAN_STATUS_DIR, exist_ok=True)
+DAST_SCRIPT = "./dast.sh"
+
+SCAN_TIMEOUT_SECONDS = 1800  # 30 minutes, adjust as needed
+
+
+class ScanRequest(BaseModel):
+    url: str
+
+
+@app.post("/scan")
+def start_scan(request: ScanRequest):
+    target_url = request.url.strip()
+    scan_id = str(uuid.uuid4())
+    status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
+
+    # Write initial status with start_time
+    with open(status_file, "w") as f:
+        json.dump({"status": "running", "target": target_url, "start_time": time.time()}, f)
+
+    # Start scan in background
+    subprocess.Popen(
+        ["bash", DAST_SCRIPT, target_url, scan_id],
+        stdout=None,  # Inherit parent's stdout
+        stderr=None   # Inherit parent's stderr
+    )
+
+    return {"scan_id": scan_id, "status": "started"}
+
+
+@app.get("/scan/{scan_id}/status")
+def get_scan_status(scan_id: str):
+    status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
+    if not os.path.exists(status_file):
+        raise HTTPException(status_code=404, detail="Scan ID not found")
+    with open(status_file, "r") as f:
+        status = json.load(f)
+    if status.get("status") == "running":
+        start_time = status.get("start_time")
+        if start_time and (time.time() - start_time > SCAN_TIMEOUT_SECONDS):
+            status["status"] = "timeout"
+            with open(status_file, "w") as f:
+                json.dump(status, f)
+            raise HTTPException(status_code=408, detail="Scan timed out")
+    return status

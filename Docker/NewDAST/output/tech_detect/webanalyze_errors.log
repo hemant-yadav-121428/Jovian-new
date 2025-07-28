@@ -1,0 +1,6 @@
+ :: webanalyze        : v0.3.9
+ :: workers           : 4
+ :: technologies      : technologies.json
+ :: crawl count       : 0
+ :: search subdomains : true
+ :: follow redirects  : false
