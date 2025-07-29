@@ -28,7 +28,9 @@ export class NewAnalysisModalComponent {
   actorId = localStorage.getItem('actorId') || '';
   isThreatModling = false; 
   isSAST = false;
+  isDAST = false;
   isSCA = false;
+  dastUrl: string | null = null;
   scan_type: string[] = [];
 
   constructor(
@@ -41,7 +43,8 @@ export class NewAnalysisModalComponent {
     this.scan_type = [];
     if (this.isThreatModling) this.scan_type.push('threat_modeling');
     if (this.isSAST) this.scan_type.push('sast');
-    // if (this.isSCA) this.scan_type.push('sca');
+    if (this.isDAST) this.scan_type.push('dast');
+    if (this.isSCA) this.scan_type.push('sca');
   }
 
   async startAnalysis() {
@@ -54,8 +57,14 @@ export class NewAnalysisModalComponent {
     this.isLoading = true;
     this.error = null;
 
-    if (!this.isThreatModling && !this.isSAST) {
+    if (!this.isThreatModling && !this.isSAST && !this.isDAST && !this.isSCA) {
       this.handleError('Please select at least one type of analysis.');
+      return;
+    }
+
+    // DAST validation
+    if (this.isDAST && (!this.dastUrl || this.dastUrl.trim() === '')) {
+      this.handleError('Please provide a Website URL for DAST.');
       return;
     }
 
@@ -66,7 +75,8 @@ export class NewAnalysisModalComponent {
           return;
         }
 
-        const payload = { repo_URL: this.repoUrl, actor_id: this.actorId, scan_type: this.scan_type };
+        const payload: any = { repo_URL: this.repoUrl, actor_id: this.actorId, scan_type: this.scan_type };
+        if (this.isDAST) payload.dast_url = this.dastUrl;
         await this.handleAnalysis(payload, 'url');
 
       } else if (this.tab === 'local' && this.selectedFile) {
@@ -75,7 +85,9 @@ export class NewAnalysisModalComponent {
           return;
         }
 
-        const payload = { file: this.selectedFile, actor_id: this.actorId, scan_type: this.scan_type };
+        const payload: any = { file: this.selectedFile, actor_id: this.actorId, scan_type: this.scan_type };
+        if (this.isDAST) payload.dast_url = this.dastUrl;
+        console.log('Payload:', payload);
         await this.handleAnalysis(payload, 'local');
 
       } else {
@@ -129,4 +141,5 @@ export class NewAnalysisModalComponent {
   showPopup(message: string) {
     alert(message); // Temporary placeholder for better toast/notification
   }
+
 }

@@ -101,3 +101,5 @@ class SASTReport(Document):
     actor_id = ReferenceField(Actor, required=True)
     reports = ListField()  # You can use EmbeddedDocumentField if you want a schema for each report
     created_on = DateTimeField()
+    
+

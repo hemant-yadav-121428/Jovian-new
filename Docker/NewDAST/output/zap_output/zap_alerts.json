@@ -1,14 +1,393 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.16.1",
-	"@generated": "Fri, 25 Jul 2025 09:28:38",
+	"@generated": "Tue, 29 Jul 2025 08:37:52",
 	"site":[ 
 		{
-			"@name": "http://zero.webappsecurity.com",
-			"@host": "zero.webappsecurity.com",
+			"@name": "http://testphp.vulnweb.com",
+			"@host": "testphp.vulnweb.com",
 			"@port": "80",
 			"@ssl": "false",
 			"alerts": [ 
+				{
+					"pluginid": "10202",
+					"alertRef": "10202",
+					"alert": "Absence of Anti-CSRF Tokens",
+					"name": "Absence of Anti-CSRF Tokens",
+					"riskcode": "2",
+					"confidence": "1",
+					"riskdesc": "Medium (Low)",
+					"desc": "<p>No Anti-CSRF tokens were found in a HTML submission form.</p><p>A cross-site request forgery is an attack that involves forcing a victim to send an HTTP request to a target destination without their knowledge or intent in order to perform an action as the victim. The underlying cause is application functionality using predictable URL/form actions in a repeatable way. The nature of the attack is that CSRF exploits the trust that a web site has for a user. By contrast, cross-site scripting (XSS) exploits the trust that a user has for a web site. Like XSS, CSRF attacks are not necessarily cross-site, but they can be. Cross-site request forgery is also known as CSRF, XSRF, one-click attack, session riding, confused deputy, and sea surf.</p><p></p><p>CSRF attacks are effective in a number of situations, including:</p><p>    * The victim has an active session on the target site.</p><p>    * The victim is authenticated via HTTP auth on the target site.</p><p>    * The victim is on the same local network as the target site.</p><p></p><p>CSRF has primarily been used to perform an action against a target site using the victim's privileges, but recent techniques have been discovered to disclose information by gaining access to the response. The risk of information disclosure is dramatically increased when the target site is vulnerable to XSS, because XSS can be used as a platform for CSRF, allowing the attack to operate within the bounds of the same-origin policy.</p>",
+					"instances":[ 
+						{
+							"id": "3",
+							"uri": "http://testphp.vulnweb.com/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "71",
+							"uri": "http://testphp.vulnweb.com/artists.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "123",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "138",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "174",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "49",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "57",
+							"uri": "http://testphp.vulnweb.com/categories.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "53",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "39",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"\" method=\"post\" name=\"faddentry\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"name\" \"submit\" ]."
+						},
+						{
+							"id": "42",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "59",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "261",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "372",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "382",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "136",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "96",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "89",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "74",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "73",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name=\"loginform\" method=\"post\" action=\"userinfo.php\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"pass\" \"uname\" ]."
+						},
+						{
+							"id": "98",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "416",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "419",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "294",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "297",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "254",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "260",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "189",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "195",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "185",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "187",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "417",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "418",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "250",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name='f_addcart' method='POST' action='cart.php'>",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"addcart\" \"price\" ]."
+						},
+						{
+							"id": "270",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "146",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form name=\"form1\" method=\"post\" action=\"/secured/newuser.php\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"signup\" \"ucc\" \"uemail\" \"upass\" \"upass2\" \"uphone\" \"urname\" \"uuname\" ]."
+						},
+						{
+							"id": "161",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "307",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "172",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"\" method=\"post\" name=\"faddentry\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"name\" \"submit\" ]."
+						},
+						{
+							"id": "183",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"goButton\" \"searchFor\" ]."
+						},
+						{
+							"id": "383",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "<form action=\"search.php?test=query\" method=\"post\">",
+							"otherinfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ]."
+						}
+					],
+					"count": "40",
+					"solution": "<p>Phase: Architecture and Design</p><p>Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.</p><p>For example, use anti-CSRF packages such as the OWASP CSRFGuard.</p><p></p><p>Phase: Implementation</p><p>Ensure that your application is free of cross-site scripting issues, because most CSRF defenses can be bypassed using attacker-controlled script.</p><p></p><p>Phase: Architecture and Design</p><p>Generate a unique nonce for each form, place the nonce into the form, and verify the nonce upon receipt of the form. Be sure that the nonce is not predictable (CWE-330).</p><p>Note that this can be bypassed using XSS.</p><p></p><p>Identify especially dangerous operations. When the user performs a dangerous operation, send a separate confirmation request to ensure that the user intended to perform that operation.</p><p>Note that this can be bypassed using XSS.</p><p></p><p>Use the ESAPI Session Management control.</p><p>This control includes a component for CSRF.</p><p></p><p>Do not use the GET method for any request that triggers a state change.</p><p></p><p>Phase: Implementation</p><p>Check the HTTP Referer header to see if the request originated from an expected page. This could break legitimate functionality, because users or proxies may have disabled sending the Referer for privacy reasons.</p>",
+					"otherinfo": "<p>No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 1: \"goButton\" \"searchFor\" ].</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html</p><p>https://cwe.mitre.org/data/definitions/352.html</p>",
+					"cweid": "352",
+					"wascid": "9",
+					"sourceid": "1"
+				},
 				{
 					"pluginid": "10038",
 					"alertRef": "10038-1",
@@ -20,8 +399,8 @@
 					"desc": "<p>Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.</p>",
 					"instances":[ 
 						{
-							"id": "8",
-							"uri": "http://zero.webappsecurity.com/",
+							"id": "2",
+							"uri": "http://testphp.vulnweb.com/",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -29,8 +408,8 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "34",
-							"uri": "http://zero.webappsecurity.com/index.html",
+							"id": "47",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -38,8 +417,35 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "0",
-							"uri": "http://zero.webappsecurity.com/robots.txt",
+							"id": "67",
+							"uri": "http://testphp.vulnweb.com/artists.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "105",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "124",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "167",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -48,194 +454,390 @@
 						},
 						{
 							"id": "33",
-							"uri": "http://zero.webappsecurity.com/search.html?searchTerm=ZAP",
+							"uri": "http://testphp.vulnweb.com/cart.php",
 							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "40",
+							"uri": "http://testphp.vulnweb.com/categories.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "44",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "32",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "329",
+							"uri": "http://testphp.vulnweb.com/high",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "48",
+							"uri": "http://testphp.vulnweb.com/hpp/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "104",
+							"uri": "http://testphp.vulnweb.com/hpp/?pp=12",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "262",
+							"uri": "http://testphp.vulnweb.com/hpp/params.php?p=valid&pp=12",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "41",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "224",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "368",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "378",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "114",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "80",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "83",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "66",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "64",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "19",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "367",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-1/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "319",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-2/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "282",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-3/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "229",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/color-printer/3/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "145",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/network-attached-storage-dlink/1/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "241",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/web-camera-a4tech/2/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "276",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-1.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "330",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-2.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "333",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-3.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "22",
+							"uri": "http://testphp.vulnweb.com/privacy.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "413",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "275",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "233",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "184",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "181",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "410",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "236",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://testphp.vulnweb.com/robots.txt",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "131",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://testphp.vulnweb.com/sitemap.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "295",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "168",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "381",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "281",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
 							"param": "",
 							"attack": "",
 							"evidence": "",
 							"otherinfo": ""
 						}
 					],
-					"count": "4",
+					"count": "48",
 					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.</p>",
 					"otherinfo": "",
 					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/Security/CSP/Introducing_Content_Security_Policy</p><p>https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html</p><p>https://www.w3.org/TR/CSP/</p><p>https://w3c.github.io/webappsec-csp/</p><p>https://web.dev/articles/csp</p><p>https://caniuse.com/#feat=contentsecuritypolicy</p><p>https://content-security-policy.com/</p>",
 					"cweid": "693",
 					"wascid": "15",
-					"sourceid": "8"
-				},
-				{
-					"pluginid": "10098",
-					"alertRef": "10098",
-					"alert": "Cross-Domain Misconfiguration",
-					"name": "Cross-Domain Misconfiguration",
-					"riskcode": "2",
-					"confidence": "2",
-					"riskdesc": "Medium (Medium)",
-					"desc": "<p>Web browser data loading may be possible, due to a Cross Origin Resource Sharing (CORS) misconfiguration on the web server.</p>",
-					"instances":[ 
-						{
-							"id": "10",
-							"uri": "http://zero.webappsecurity.com/",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "36",
-							"uri": "http://zero.webappsecurity.com/index.html",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "26",
-							"uri": "http://zero.webappsecurity.com/resources/css/bootstrap.min.css",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "22",
-							"uri": "http://zero.webappsecurity.com/resources/css/font-awesome.css",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "18",
-							"uri": "http://zero.webappsecurity.com/resources/css/main.css",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "25",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_1.jpg",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "52",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_2.jpg",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "55",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_3.jpg",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "24",
-							"uri": "http://zero.webappsecurity.com/resources/js/bootstrap.min.js",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "37",
-							"uri": "http://zero.webappsecurity.com/resources/js/jquery-1.8.2.min.js",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "21",
-							"uri": "http://zero.webappsecurity.com/resources/js/placeholders.min.js",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "2",
-							"uri": "http://zero.webappsecurity.com/robots.txt",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "35",
-							"uri": "http://zero.webappsecurity.com/search.html?searchTerm=ZAP",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						},
-						{
-							"id": "3",
-							"uri": "http://zero.webappsecurity.com/sitemap.xml",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "Access-Control-Allow-Origin: *",
-							"otherinfo": "The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing."
-						}
-					],
-					"count": "14",
-					"solution": "<p>Ensure that sensitive data is not available in an unauthenticated manner (using IP address white-listing, for instance).</p><p>Configure the \"Access-Control-Allow-Origin\" HTTP header to a more restrictive set of domains, or remove all CORS headers entirely, to allow the web browser to enforce the Same Origin Policy (SOP) in a more restrictive manner.</p>",
-					"otherinfo": "<p>The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.</p>",
-					"reference": "<p>https://vulncat.fortify.com/en/detail?id=desc.config.dotnet.html5_overly_permissive_cors_policy</p>",
-					"cweid": "264",
-					"wascid": "14",
-					"sourceid": "8"
-				},
-				{
-					"pluginid": "40035",
-					"alertRef": "40035",
-					"alert": "Hidden File Found",
-					"name": "Hidden File Found",
-					"riskcode": "2",
-					"confidence": "3",
-					"riskdesc": "Medium (High)",
-					"desc": "<p>A sensitive file was identified as accessible or available. This may leak administrative, configuration, or credential information which can be leveraged by a malicious individual to further attack the system or conduct social engineering efforts.</p>",
-					"instances":[ 
-						{
-							"id": "58",
-							"uri": "http://zero.webappsecurity.com/server-status",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "HTTP/1.1 200 OK",
-							"otherinfo": "apache_server_status"
-						}
-					],
-					"count": "1",
-					"solution": "<p>Consider whether or not the component is actually required in production, if it isn't then disable it. If it is then ensure access to it requires appropriate authentication and authorization, or limit exposure to internal systems or specific source IPs, etc.</p>",
-					"otherinfo": "<p>apache_server_status</p>",
-					"reference": "<p>https://blog.hboeck.de/archives/892-Introducing-Snallygaster-a-Tool-to-Scan-for-Secrets-on-Web-Servers.html</p><p>https://httpd.apache.org/docs/current/mod/mod_status.html</p>",
-					"cweid": "538",
-					"wascid": "13",
-					"sourceid": "80"
+					"sourceid": "1"
 				},
 				{
 					"pluginid": "10020",
@@ -248,8 +850,8 @@
 					"desc": "<p>The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.</p>",
 					"instances":[ 
 						{
-							"id": "4",
-							"uri": "http://zero.webappsecurity.com/",
+							"id": "0",
+							"uri": "http://testphp.vulnweb.com/",
 							"method": "GET",
 							"param": "x-frame-options",
 							"attack": "",
@@ -257,8 +859,8 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "19",
-							"uri": "http://zero.webappsecurity.com/index.html",
+							"id": "38",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
 							"method": "GET",
 							"param": "x-frame-options",
 							"attack": "",
@@ -266,50 +868,968 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "20",
-							"uri": "http://zero.webappsecurity.com/search.html?searchTerm=ZAP",
+							"id": "31",
+							"uri": "http://testphp.vulnweb.com/artists.php",
 							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "88",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "103",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "132",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "15",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
+							"uri": "http://testphp.vulnweb.com/categories.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "18",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "16",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "25",
+							"uri": "http://testphp.vulnweb.com/hpp/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "87",
+							"uri": "http://testphp.vulnweb.com/hpp/?pp=12",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "245",
+							"uri": "http://testphp.vulnweb.com/hpp/params.php?p=valid&pp=12",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "209",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "345",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "362",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "85",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "56",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "54",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "36",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "17",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "356",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-1/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "306",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-2/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "269",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-3/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "213",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/color-printer/3/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "121",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/network-attached-storage-dlink/1/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "219",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/web-camera-a4tech/2/",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "271",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-1.html",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "310",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-2.html",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "325",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-3.html",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "404",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "256",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "210",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "154",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "165",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "400",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "212",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "112",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "283",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "137",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "361",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "258",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
 							"param": "x-frame-options",
 							"attack": "",
 							"evidence": "",
 							"otherinfo": ""
 						}
 					],
-					"count": "3",
+					"count": "44",
 					"solution": "<p>Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.</p><p>If you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.</p>",
 					"otherinfo": "",
 					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options</p>",
 					"cweid": "1021",
 					"wascid": "15",
-					"sourceid": "8"
+					"sourceid": "1"
 				},
 				{
-					"pluginid": "10003",
-					"alertRef": "10003",
-					"alert": "Vulnerable JS Library",
-					"name": "Vulnerable JS Library",
-					"riskcode": "2",
+					"pluginid": "10037",
+					"alertRef": "10037",
+					"alert": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+					"name": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+					"riskcode": "1",
 					"confidence": "2",
-					"riskdesc": "Medium (Medium)",
-					"desc": "<p>The identified library appears to be vulnerable.</p>",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.</p>",
 					"instances":[ 
 						{
-							"id": "31",
-							"uri": "http://zero.webappsecurity.com/resources/js/jquery-1.8.2.min.js",
+							"id": "6",
+							"uri": "http://testphp.vulnweb.com/",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "jquery-1.8.2.min.js",
-							"otherinfo": "The identified library jquery, version 1.8.2 is vulnerable.\nCVE-2020-11023\nCVE-2020-11022\nCVE-2015-9251\nCVE-2019-11358\nCVE-2020-7656\nCVE-2012-6708\nhttps://nvd.nist.gov/vuln/detail/CVE-2012-6708\nhttps://github.com/jquery/jquery/issues/2432\nhttp://research.insecurelabs.org/jquery/test/\nhttps://nvd.nist.gov/vuln/detail/CVE-2019-11358\nhttps://github.com/advisories/GHSA-rmxg-73gg-4p98\nhttps://bugs.jquery.com/ticket/11974\nhttps://github.com/jquery/jquery.com/issues/162\nhttps://nvd.nist.gov/vuln/detail/CVE-2020-7656\nhttp://blog.jquery.com/2016/01/08/jquery-2-2-and-1-12-released/\nhttp://bugs.jquery.com/ticket/11290\nhttps://research.insecurelabs.org/jquery/test/\nhttps://blog.jquery.com/2019/04/10/jquery-3-4-0-released/\nhttps://nvd.nist.gov/vuln/detail/CVE-2015-9251\nhttps://github.com/advisories/GHSA-q4m3-2j7h-f7xw\nhttps://github.com/jquery/jquery/commit/753d591aea698e57d6db58c9f722cd0808619b1b\nhttps://blog.jquery.com/2020/04/10/jquery-3-5-0-released/\n"
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "99",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "120",
+							"uri": "http://testphp.vulnweb.com/artists.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "160",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "175",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "192",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "116",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "97",
+							"uri": "http://testphp.vulnweb.com/categories.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "94",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "81",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "79",
+							"uri": "http://testphp.vulnweb.com/hpp/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "141",
+							"uri": "http://testphp.vulnweb.com/hpp/?pp=12",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "312",
+							"uri": "http://testphp.vulnweb.com/hpp/params.php?p=valid&pp=12",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "108",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "299",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "386",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "388",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "180",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "142",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "151",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "118",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "128",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "55",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "379",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-1/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "335",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-2/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "313",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-3/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "264",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/color-printer/3/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "169",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/network-attached-storage-dlink/1/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "273",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/web-camera-a4tech/2/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "344",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-1.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "363",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-2.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "369",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-3.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://testphp.vulnweb.com/privacy.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "428",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "342",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "284",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "203",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "201",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "426",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "318",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "135",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file='%20+%20pict.item(0).firstChild.nodeValue%20+%20'",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "341",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/1.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "232",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/1.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "163",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/2.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "206",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/2.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "226",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/3.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "243",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/3.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "249",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/4.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "240",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/4.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "248",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/5.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "278",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/5.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "399",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/6.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "176",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/6.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "237",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/7.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "266",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/7.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "193",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "29",
+							"uri": "http://testphp.vulnweb.com/userinfo.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "353",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "200",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "393",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "332",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
+						},
+						{
+							"id": "238",
+							"uri": "http://testphp.vulnweb.com/userinfo.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: PHP/5.6.40-38+ubuntu20.04.1+deb.sury.org+1",
+							"otherinfo": ""
 						}
 					],
-					"count": "1",
-					"solution": "<p>Upgrade to the latest version of the affected library.</p>",
-					"otherinfo": "<p>The identified library jquery, version 1.8.2 is vulnerable.</p><p>CVE-2020-11023</p><p>CVE-2020-11022</p><p>CVE-2015-9251</p><p>CVE-2019-11358</p><p>CVE-2020-7656</p><p>CVE-2012-6708</p><p>https://nvd.nist.gov/vuln/detail/CVE-2012-6708</p><p>https://github.com/jquery/jquery/issues/2432</p><p>http://research.insecurelabs.org/jquery/test/</p><p>https://nvd.nist.gov/vuln/detail/CVE-2019-11358</p><p>https://github.com/advisories/GHSA-rmxg-73gg-4p98</p><p>https://bugs.jquery.com/ticket/11974</p><p>https://github.com/jquery/jquery.com/issues/162</p><p>https://nvd.nist.gov/vuln/detail/CVE-2020-7656</p><p>http://blog.jquery.com/2016/01/08/jquery-2-2-and-1-12-released/</p><p>http://bugs.jquery.com/ticket/11290</p><p>https://research.insecurelabs.org/jquery/test/</p><p>https://blog.jquery.com/2019/04/10/jquery-3-4-0-released/</p><p>https://nvd.nist.gov/vuln/detail/CVE-2015-9251</p><p>https://github.com/advisories/GHSA-q4m3-2j7h-f7xw</p><p>https://github.com/jquery/jquery/commit/753d591aea698e57d6db58c9f722cd0808619b1b</p><p>https://blog.jquery.com/2020/04/10/jquery-3-5-0-released/</p><p></p>",
-					"reference": "<p>https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/</p>",
-					"cweid": "1395",
-					"wascid": "-1",
-					"sourceid": "32"
+					"count": "62",
+					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework</p><p>https://www.troyhunt.com/2012/02/shhh-dont-let-your-response-headers.html</p>",
+					"cweid": "497",
+					"wascid": "13",
+					"sourceid": "1"
 				},
 				{
 					"pluginid": "10036",
@@ -322,133 +1842,673 @@
 					"desc": "<p>The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.</p>",
 					"instances":[ 
 						{
-							"id": "14",
-							"uri": "http://zero.webappsecurity.com/",
+							"id": "4",
+							"uri": "http://testphp.vulnweb.com/",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "44",
-							"uri": "http://zero.webappsecurity.com/index.html",
+							"id": "72",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "47",
-							"uri": "http://zero.webappsecurity.com/resources/css/bootstrap.min.css",
+							"id": "101",
+							"uri": "http://testphp.vulnweb.com/AJAX/styles.css",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "39",
-							"uri": "http://zero.webappsecurity.com/resources/css/font-awesome.css",
+							"id": "92",
+							"uri": "http://testphp.vulnweb.com/artists.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "23",
-							"uri": "http://zero.webappsecurity.com/resources/css/main.css",
+							"id": "143",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "28",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_1.jpg",
+							"id": "159",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "53",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_2.jpg",
+							"id": "186",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "56",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_3.jpg",
+							"id": "68",
+							"uri": "http://testphp.vulnweb.com/cart.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "32",
-							"uri": "http://zero.webappsecurity.com/resources/js/bootstrap.min.js",
+							"id": "82",
+							"uri": "http://testphp.vulnweb.com/categories.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "49",
-							"uri": "http://zero.webappsecurity.com/resources/js/jquery-1.8.2.min.js",
+							"id": "65",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "394",
+							"uri": "http://testphp.vulnweb.com/Flash/add.swf",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "63",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "349",
+							"uri": "http://testphp.vulnweb.com/high",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "52",
+							"uri": "http://testphp.vulnweb.com/hpp/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "126",
+							"uri": "http://testphp.vulnweb.com/hpp/?pp=12",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "272",
+							"uri": "http://testphp.vulnweb.com/hpp/params.php?p=valid&pp=12",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "149",
+							"uri": "http://testphp.vulnweb.com/images/logo.gif",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "130",
+							"uri": "http://testphp.vulnweb.com/images/remark.gif",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "84",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "289",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "380",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "385",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "162",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "125",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "113",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "93",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "106",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "35",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "370",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-1/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "327",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-2/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "300",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-3/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "235",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/color-printer/3/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "150",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/network-attached-storage-dlink/1/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "246",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/web-camera-a4tech/2/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "217",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/images/1.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "247",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/images/2.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "244",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/images/3.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "311",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-1.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "346",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-2.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "354",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-3.html",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
 							"id": "27",
-							"uri": "http://zero.webappsecurity.com/resources/js/placeholders.min.js",
+							"uri": "http://testphp.vulnweb.com/privacy.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "7",
-							"uri": "http://zero.webappsecurity.com/robots.txt",
+							"id": "423",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "42",
-							"uri": "http://zero.webappsecurity.com/search.html?searchTerm=ZAP",
+							"id": "308",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						},
 						{
-							"id": "6",
-							"uri": "http://zero.webappsecurity.com/sitemap.xml",
+							"id": "267",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "Apache-Coyote/1.1",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "199",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "196",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "421",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "286",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://testphp.vulnweb.com/robots.txt",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "288",
+							"uri": "http://testphp.vulnweb.com/secured/style.css",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "117",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file='%20+%20pict.item(0).firstChild.nodeValue%20+%20'",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "314",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/1.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "211",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/1.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "139",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/2.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "204",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/2.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "214",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/3.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "227",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/3.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "208",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/4.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "207",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/4.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "221",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/5.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "252",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/5.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "395",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/6.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "164",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/6.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "223",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/7.jpg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "259",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/7.jpg&size=160",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "177",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://testphp.vulnweb.com/sitemap.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "355",
+							"uri": "http://testphp.vulnweb.com/style.css",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "28",
+							"uri": "http://testphp.vulnweb.com/userinfo.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "324",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "190",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "389",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "302",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
+							"otherinfo": ""
+						},
+						{
+							"id": "230",
+							"uri": "http://testphp.vulnweb.com/userinfo.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "nginx/1.19.0",
 							"otherinfo": ""
 						}
 					],
-					"count": "14",
+					"count": "74",
 					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.</p>",
 					"otherinfo": "",
 					"reference": "<p>https://httpd.apache.org/docs/current/mod/core.html#servertokens</p><p>https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)</p><p>https://www.troyhunt.com/shhh-dont-let-your-response-headers/</p>",
@@ -467,8 +2527,8 @@
 					"desc": "<p>The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.</p>",
 					"instances":[ 
 						{
-							"id": "16",
-							"uri": "http://zero.webappsecurity.com/",
+							"id": "5",
+							"uri": "http://testphp.vulnweb.com/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -476,8 +2536,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "46",
-							"uri": "http://zero.webappsecurity.com/index.html",
+							"id": "86",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -485,8 +2545,215 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "50",
-							"uri": "http://zero.webappsecurity.com/resources/css/bootstrap.min.css",
+							"id": "107",
+							"uri": "http://testphp.vulnweb.com/AJAX/styles.css",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "109",
+							"uri": "http://testphp.vulnweb.com/artists.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "157",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "171",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "188",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "100",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "91",
+							"uri": "http://testphp.vulnweb.com/categories.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "76",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "396",
+							"uri": "http://testphp.vulnweb.com/Flash/add.swf",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "75",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "61",
+							"uri": "http://testphp.vulnweb.com/hpp/",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "134",
+							"uri": "http://testphp.vulnweb.com/hpp/?pp=12",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "287",
+							"uri": "http://testphp.vulnweb.com/hpp/params.php?p=valid&pp=12",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "153",
+							"uri": "http://testphp.vulnweb.com/images/logo.gif",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "144",
+							"uri": "http://testphp.vulnweb.com/images/remark.gif",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "102",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "298",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "384",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "387",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "170",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "133",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "147",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "110",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "122",
+							"uri": "http://testphp.vulnweb.com/login.php",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -495,7 +2762,7 @@
 						},
 						{
 							"id": "43",
-							"uri": "http://zero.webappsecurity.com/resources/css/font-awesome.css",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -503,8 +2770,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "29",
-							"uri": "http://zero.webappsecurity.com/resources/css/main.css",
+							"id": "374",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-1/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -512,8 +2779,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "40",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_1.jpg",
+							"id": "334",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-2/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -521,8 +2788,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "54",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_2.jpg",
+							"id": "309",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/BuyProduct-3/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -530,8 +2797,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "57",
-							"uri": "http://zero.webappsecurity.com/resources/img/main_carousel_3.jpg",
+							"id": "251",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/color-printer/3/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -539,8 +2806,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "38",
-							"uri": "http://zero.webappsecurity.com/resources/js/bootstrap.min.js",
+							"id": "166",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/network-attached-storage-dlink/1/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -548,8 +2815,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "51",
-							"uri": "http://zero.webappsecurity.com/resources/js/jquery-1.8.2.min.js",
+							"id": "255",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/Details/web-camera-a4tech/2/",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -557,8 +2824,8 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "30",
-							"uri": "http://zero.webappsecurity.com/resources/js/placeholders.min.js",
+							"id": "239",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/images/1.jpg",
 							"method": "GET",
 							"param": "x-content-type-options",
 							"attack": "",
@@ -566,16 +2833,313 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "45",
-							"uri": "http://zero.webappsecurity.com/search.html?searchTerm=ZAP",
+							"id": "253",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/images/2.jpg",
 							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "257",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/images/3.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "326",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-1.html",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "360",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-2.html",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "364",
+							"uri": "http://testphp.vulnweb.com/Mod_Rewrite_Shop/RateProduct-3.html",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "427",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "320",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "277",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "202",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "198",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "424",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "304",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "296",
+							"uri": "http://testphp.vulnweb.com/secured/style.css",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "127",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file='%20+%20pict.item(0).firstChild.nodeValue%20+%20'",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "328",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/1.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "218",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/1.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "148",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/2.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "205",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/2.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "225",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/3.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "242",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/3.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "215",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/4.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "220",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/4.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "231",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/5.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "265",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/5.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "397",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/6.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "173",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/6.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "228",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/7.jpg",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "263",
+							"uri": "http://testphp.vulnweb.com/showimage.php?file=./pictures/7.jpg&size=160",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "191",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "358",
+							"uri": "http://testphp.vulnweb.com/style.css",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "331",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "197",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "392",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "321",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
 							"param": "x-content-type-options",
 							"attack": "",
 							"evidence": "",
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						}
 					],
-					"count": "12",
+					"count": "68",
 					"solution": "<p>Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.</p><p>If possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.</p>",
 					"otherinfo": "<p>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.</p><p>At \"High\" threshold this scan rule will not alert on client or server error responses.</p>",
 					"reference": "<p>https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)</p><p>https://owasp.org/www-community/Security_Headers</p>",
@@ -584,32 +3148,330 @@
 					"sourceid": "1"
 				},
 				{
-					"pluginid": "10027",
-					"alertRef": "10027",
-					"alert": "Information Disclosure - Suspicious Comments",
-					"name": "Information Disclosure - Suspicious Comments",
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
 					"riskcode": "0",
 					"confidence": "1",
 					"riskdesc": "Informational (Low)",
-					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "48",
-							"uri": "http://zero.webappsecurity.com/resources/js/jquery-1.8.2.min.js",
-							"method": "GET",
-							"param": "",
+							"id": "336",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
+							"param": "uemail",
 							"attack": "",
-							"evidence": "username",
-							"otherinfo": "The following pattern was used: \\bUSERNAME\\b and was detected in likely comment: \"//,cq=/\\?/,cr=/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi,cs=/([?&])_=[^&]*/,ct=/^([\\w\\+\\.\\-]+:)(?:\\/\\/([^\\/?#:]*)(?::\", see evidence field for the suspicious comment/snippet."
+							"evidence": "upass",
+							"otherinfo": "userParam=uemail\nuserValue=ZAP\npasswordParam=upass\nreferer=http://testphp.vulnweb.com/signup.php"
 						}
 					],
 					"count": "1",
-					"solution": "<p>Remove all comments that return information that may help an attacker and fix any underlying problems they refer to.</p>",
-					"otherinfo": "<p>The following pattern was used: \\bUSERNAME\\b and was detected in likely comment: \"//,cq=/\\?/,cr=/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi,cs=/([?&])_=[^&]*/,ct=/^([\\w\\+\\.\\-]+:)(?:\\/\\/([^\\/?#:]*)(?::\", see evidence field for the suspicious comment/snippet.</p>",
-					"reference": "",
-					"cweid": "615",
-					"wascid": "13",
-					"sourceid": "32"
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=uemail</p><p>userValue=ZAP</p><p>passwordParam=upass</p><p>referer=http://testphp.vulnweb.com/signup.php</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "144"
+				},
+				{
+					"pluginid": "90011",
+					"alertRef": "90011",
+					"alert": "Charset Mismatch (Header Versus Meta Content-Type Charset)",
+					"name": "Charset Mismatch (Header Versus Meta Content-Type Charset)",
+					"riskcode": "0",
+					"confidence": "1",
+					"riskdesc": "Informational (Low)",
+					"desc": "<p>This check identifies responses where the HTTP Content-Type header declares a charset different from the charset defined by the body of the HTML or XML. When there's a charset mismatch between the HTTP header and content body Web browsers can be forced into an undesirable content-sniffing mode to determine the content's correct character set.</p><p></p><p>An attacker could manipulate content on the page to be interpreted in an encoding of their choice. For example, if an attacker can control content at the beginning of the page, they could inject script using UTF-7 encoded text and manipulate some browsers into interpreting that text.</p>",
+					"instances":[ 
+						{
+							"id": "1",
+							"uri": "http://testphp.vulnweb.com/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "46",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-1] do not match."
+						},
+						{
+							"id": "58",
+							"uri": "http://testphp.vulnweb.com/artists.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "95",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "115",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "156",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "30",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "23",
+							"uri": "http://testphp.vulnweb.com/categories.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "37",
+							"uri": "http://testphp.vulnweb.com/disclaimer.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "26",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "21",
+							"uri": "http://testphp.vulnweb.com/index.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "222",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "365",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "375",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "111",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "77",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "70",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "51",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "60",
+							"uri": "http://testphp.vulnweb.com/login.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "412",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "268",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "216",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "178",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=4",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "179",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "408",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=6",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "234",
+							"uri": "http://testphp.vulnweb.com/product.php?pic=7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "129",
+							"uri": "http://testphp.vulnweb.com/signup.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "293",
+							"uri": "http://testphp.vulnweb.com/cart.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "155",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "377",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match."
+						},
+						{
+							"id": "274",
+							"uri": "http://testphp.vulnweb.com/secured/newuser.php",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-1] do not match."
+						}
+					],
+					"count": "31",
+					"solution": "<p>Force UTF-8 for all text content in both the HTTP header and meta tags in HTML or encoding declarations in XML.</p>",
+					"otherinfo": "<p>There was a charset mismatch between the HTTP Header and the META content-type encoding declarations: [UTF-8] and [iso-8859-2] do not match.</p>",
+					"reference": "<p>https://code.google.com/p/browsersec/wiki/Part2#Character_set_handling_and_detection</p>",
+					"cweid": "436",
+					"wascid": "15",
+					"sourceid": "1"
 				},
 				{
 					"pluginid": "10109",
@@ -622,68 +3484,140 @@
 					"desc": "<p>The application appears to be a modern web application. If you need to explore it automatically then the Ajax Spider may well be more effective than the standard one.</p>",
 					"instances":[ 
 						{
-							"id": "12",
-							"uri": "http://zero.webappsecurity.com/",
+							"id": "69",
+							"uri": "http://testphp.vulnweb.com/AJAX/index.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "<a id=\"online-banking\" class=\"btn btn-small btn-info\">More Services</a>",
+							"evidence": "<a href=\"#\" onclick=\"loadSomething('titles.php')\">titles</a>",
 							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
 						},
 						{
-							"id": "41",
-							"uri": "http://zero.webappsecurity.com/index.html",
+							"id": "90",
+							"uri": "http://testphp.vulnweb.com/artists.php",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "<a id=\"online-banking\" class=\"btn btn-small btn-info\">More Services</a>",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?aid=1','comment','width=500,height=400')\">comment on this artist</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "140",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?aid=1','comment','width=500,height=400')\">comment on this artist</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "152",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?aid=2','comment','width=500,height=400')\">comment on this artist</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "182",
+							"uri": "http://testphp.vulnweb.com/artists.php?artist=3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?aid=3','comment','width=500,height=400')\">comment on this artist</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "280",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?pid=1','comment','width=500,height=400')\">comment on this picture</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "376",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?artist=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?pid=7','comment','width=500,height=400')\">comment on this picture</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "158",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?pid=1','comment','width=500,height=400')\">comment on this picture</a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "119",
+							"uri": "http://testphp.vulnweb.com/listproducts.php?cat=2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href='#' onClick=\"window.open('./comment.php?pid=6','comment','width=500,height=400')\">comment on this picture</a>",
 							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
 						}
 					],
-					"count": "2",
+					"count": "9",
 					"solution": "<p>This is an informational alert and so no changes are required.</p>",
 					"otherinfo": "<p>Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application.</p>",
 					"reference": "",
 					"cweid": "-1",
 					"wascid": "-1",
-					"sourceid": "8"
+					"sourceid": "48"
 				},
 				{
-					"pluginid": "10104",
-					"alertRef": "10104",
-					"alert": "User Agent Fuzzer",
-					"name": "User Agent Fuzzer",
+					"pluginid": "10031",
+					"alertRef": "10031",
+					"alert": "User Controllable HTML Element Attribute (Potential XSS)",
+					"name": "User Controllable HTML Element Attribute (Potential XSS)",
 					"riskcode": "0",
-					"confidence": "2",
-					"riskdesc": "Informational (Medium)",
-					"desc": "<p>Check for differences in response based on fuzzed User Agent (eg. mobile sites, access as a Search Engine Crawler). Compares the response statuscode and the hashcode of the response body with the original response.</p>",
+					"confidence": "1",
+					"riskdesc": "Informational (Low)",
+					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
 					"instances":[ 
 						{
-							"id": "59",
-							"uri": "http://zero.webappsecurity.com/",
-							"method": "GET",
-							"param": "Header User-Agent",
-							"attack": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+							"id": "194",
+							"uri": "http://testphp.vulnweb.com/guestbook.php",
+							"method": "POST",
+							"param": "submit",
+							"attack": "",
 							"evidence": "",
-							"otherinfo": ""
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttp://testphp.vulnweb.com/guestbook.php\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nsubmit=add message\n\nThe user-controlled value was:\nadd message"
 						},
 						{
-							"id": "60",
-							"uri": "http://zero.webappsecurity.com/",
-							"method": "GET",
-							"param": "Header User-Agent",
-							"attack": "msnbot/1.1 (+http://search.msn.com/msnbot.htm)",
+							"id": "390",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "goButton",
+							"attack": "",
 							"evidence": "",
-							"otherinfo": ""
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttp://testphp.vulnweb.com/search.php?test=query\n\nappears to include user input in:\na(n) [input] tag [name] attribute\n\nThe user input found was:\ngoButton=go\n\nThe user-controlled value was:\ngobutton"
+						},
+						{
+							"id": "391",
+							"uri": "http://testphp.vulnweb.com/search.php?test=query",
+							"method": "POST",
+							"param": "goButton",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttp://testphp.vulnweb.com/search.php?test=query\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\ngoButton=go\n\nThe user-controlled value was:\ngo"
 						}
 					],
-					"count": "2",
-					"solution": "",
-					"otherinfo": "",
-					"reference": "<p>https://owasp.org/wstg</p>",
-					"cweid": "0",
-					"wascid": "0",
-					"sourceid": "128"
+					"count": "3",
+					"solution": "<p>Validate all input and sanitize output it before writing to any HTML attributes.</p>",
+					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>http://testphp.vulnweb.com/guestbook.php</p><p></p><p>appears to include user input in:</p><p>a(n) [input] tag [value] attribute</p><p></p><p>The user input found was:</p><p>submit=add message</p><p></p><p>The user-controlled value was:</p><p>add message</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
+					"cweid": "20",
+					"wascid": "20",
+					"sourceid": "102"
 				}
 			]
 		}

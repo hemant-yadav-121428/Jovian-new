@@ -3,3 +3,6 @@ uvicorn
 subprocess
 pydantic
 python-multipart
+pymongo
+mongoengine
+python-dotenv

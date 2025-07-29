@@ -106,8 +106,7 @@ RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Install FastAPI and Uvicorn in the venv
-RUN pip install --no-cache-dir fastapi uvicorn
-
+RUN pip install --no-cache-dir fastapi uvicorn pymongo mongoengine pydantic python-multipart python-dotenv
 
 # Expose FastAPI port
 EXPOSE 8000

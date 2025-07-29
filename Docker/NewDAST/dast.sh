@@ -140,5 +140,8 @@ fi
 
 echo "{\"status\": \"completed\", \"target\": \"$TARGET\", \"results\": $RESULTS}" > "$STATUS_FILE"
 
+# Store result in MongoDB using Python utility
+python3 /app/utils/save_dast_status.py "$STATUS_FILE"
+
 banner "DAST Completed Successfully"
 exit 0
