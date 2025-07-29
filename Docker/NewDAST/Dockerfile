@@ -85,6 +85,9 @@ RUN chmod +x *.sh tech/*.sh scan/*.sh && \
     mkdir -p /app/output && \
     chmod -R 755 /app/output
 
+# Convert line endings for shell scripts
+RUN find . -name "*.sh" -exec sed -i 's/\r$//' {} +
+
 # Load .env file if present (overrides defaults below)
 ENV ENV_FILE=/app/.env
 RUN if [ -f "$ENV_FILE" ]; then \
@@ -106,7 +109,7 @@ RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Install FastAPI and Uvicorn in the venv
-RUN pip install --no-cache-dir fastapi uvicorn pymongo mongoengine pydantic python-multipart python-dotenv
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Expose FastAPI port
 EXPOSE 8000

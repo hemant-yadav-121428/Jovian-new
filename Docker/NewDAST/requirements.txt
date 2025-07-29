@@ -1,6 +1,5 @@
 FastAPI
 uvicorn
-subprocess
 pydantic
 python-multipart
 pymongo

@@ -16,7 +16,7 @@ Installing collected packages: uro
   Running setup.py install for uro: started
   Running setup.py install for uro: finished with status 'done'
 Successfully installed uro-1.0.2
-[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using ParamSpider
+[92mCollecting URLs for http://zero.webappsecurity.com/...[0m using ParamSpider
 \u001b[36m
 
    
@@ -33,16 +33,16 @@ Successfully installed uro-1.0.2
 
 
 [32m[+] Total number of retries:  0[31m
-[32m[+] Total unique urls found : 905[31m
-[32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___testphp.vulnweb.com__raw.txt.tmp[31m
+[32m[+] Total unique urls found : 15[31m
+[32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___zero.webappsecurity.com__raw.txt.tmp[31m
 
-[31m[!] Total execution time      : 26.164s[0m
-[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Waybackurls
-[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Gauplus
-[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Hakrawler
-[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Katana
-[92mDeduplicating URLs from /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__raw.txt...[0m
-[92mRunning Nuclei on URLs from /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__validated.txt...[0m
+[31m[!] Total execution time      : 5.908s[0m
+[92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Waybackurls
+[92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Gauplus
+[92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Hakrawler
+[92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Katana
+[92mDeduplicating URLs from /app/output/nucleifuzzer.json/http___zero.webappsecurity.com__raw.txt...[0m
+[92mRunning Nuclei on URLs from /app/output/nucleifuzzer.json/http___zero.webappsecurity.com__validated.txt...[0m
 
                      __     _
    ____  __  _______/ /__  (_)
@@ -59,16 +59,16 @@ Nuclei Templates v10.2.6 Changelog
 +-------+-------+----------+---------+
 | TOTAL | ADDED | MODIFIED | REMOVED |
 +-------+-------+----------+---------+
-|  2158 |     7 |     2151 |       0 |
+|   216 |     1 |      215 |       0 |
 +-------+-------+----------+---------+
-[[34mINF[0m] Supplied input was automatically deduplicated (1 removed).
-[[31mWRN[0m] Found 8 templates with runtime error (use -validate flag for further examination)
+[[31mWRN[0m] Found 1 templates with runtime error (use -validate flag for further examination)
 [[34mINF[0m] Current nuclei version: v3.4.7 ([92mlatest[0m)
 [[34mINF[0m] Current nuclei-templates version: v10.2.6 ([92mlatest[0m)
 [[93mWRN[0m] Scan results upload to cloud is disabled.
 [[34mINF[0m] New templates added in latest release: 41
 [[34mINF[0m] Templates loaded for current scan: 254
 [[34mINF[0m] Executing 254 signed templates from projectdiscovery/nuclei-templates
-[[34mINF[0m] Targets loaded for current scan: 4
-[[34mINF[0m] Scan completed in 22.214919915s. 0 matches found.
-[91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__nuclei_results.txt for results.[0m
+[[34mINF[0m] Targets loaded for current scan: 45
+[[34mINF[0m] Using Interactsh Server: oast.fun
+[[34mINF[0m] Scan completed in 1m. 0 matches found.
+[91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___zero.webappsecurity.com__nuclei_results.txt for results.[0m
