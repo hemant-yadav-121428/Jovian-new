@@ -1,5 +1,6 @@
 
-http://zero.webappsecurity.com/ (1.9s):
-    Bootstrap,  (UI frameworks)
-    Apache Tomcat,  (Web servers)
-    Java,  (Programming languages)
+http://testphp.vulnweb.com/ (0.6s):
+    DreamWeaver,  (Editors)
+    PHP, 5.6.40 (Programming languages)
+    Nginx, 1.19.0 (Web servers, Reverse proxies)
+    Ubuntu,  (Operating systems)

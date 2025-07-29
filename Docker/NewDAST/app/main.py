@@ -25,7 +25,9 @@ def start_scan(request: ScanRequest):
     target_url = request.url.strip()
     scan_id = str(uuid.uuid4())
     status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
-
+    
+    print(f"Starting DAST scan for URL: {target_url} with scan ID: {scan_id}")
+    
     # Write initial status with start_time
     with open(status_file, "w") as f:
         json.dump({"status": "running", "target": target_url, "start_time": time.time()}, f)

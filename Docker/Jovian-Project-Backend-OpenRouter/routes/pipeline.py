@@ -15,6 +15,7 @@ pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
 @pipeline_bp.route('/analysis/all', methods=['POST'])
 def api():
     data = request.json
+    print("Received data:", data)
 
     repo_URL = data.get('repo_URL')
     actor_id = data.get('actor_id')
@@ -87,6 +88,7 @@ def api():
                 return ("dast", None)
             scan_id = resp.json().get("scan_id")
             
+            
             # Poll for status (simple polling, can be improved)
             # import time
             # status = None
@@ -98,7 +100,8 @@ def api():
             #             break
             #     time.sleep(1)
             # # Optionally, you can fetch results here if needed
-            # return ("dast", scan_id)
+            print("DAST scan completed with ID:", scan_id)
+            return ("dast", scan_id)
         except Exception as e:
             return ("dast", None)
 
