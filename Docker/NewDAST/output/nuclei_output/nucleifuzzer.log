@@ -29,14 +29,15 @@ Successfully installed uro-1.0.2
                                - coded with <3 by Devansh Batham 
        \u001b[0m
     
+[31;1mOOPS!! Timeout Error. Retrying in 2 seconds.[0m
 [31m[!] URLS containing these extensions will be excluded from the results   : ['.png', '.jpg', '.gif', '.jpeg', '.swf', '.woff', '.svg', '.pdf', '.json', '.css', '.js', '.webp', '.woff', '.woff2', '.eot', '.ttf', '.otf', '.mp4', '.txt'][0m
 
 
-[32m[+] Total number of retries:  0[31m
+[32m[+] Total number of retries:  1[31m
 [32m[+] Total unique urls found : 15[31m
 [32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___zero.webappsecurity.com__raw.txt.tmp[31m
 
-[31m[!] Total execution time      : 25.962s[0m
+[31m[!] Total execution time      : 34.46s[0m
 [92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Waybackurls
 [92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Gauplus
 [92mCollecting URLs for http://zero.webappsecurity.com/...[0m using Hakrawler
@@ -68,7 +69,7 @@ Nuclei Templates v10.2.6 Changelog
 [[34mINF[0m] New templates added in latest release: 41
 [[34mINF[0m] Templates loaded for current scan: 254
 [[34mINF[0m] Executing 254 signed templates from projectdiscovery/nuclei-templates
-[[34mINF[0m] Targets loaded for current scan: 58
-[[34mINF[0m] Using Interactsh Server: oast.fun
-[[34mINF[0m] Scan completed in 52.321426863s. 0 matches found.
+[[34mINF[0m] Targets loaded for current scan: 61
+[[34mINF[0m] Using Interactsh Server: oast.live
+[[34mINF[0m] Scan completed in 1m. 0 matches found.
 [91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___zero.webappsecurity.com__nuclei_results.txt for results.[0m

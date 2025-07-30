@@ -101,7 +101,7 @@ check_dependencies
 setup_directories
 run_scan "tech/tech_detect.sh" "Technology Detection"
 run_scan "scan/cms_scan.sh" "CMS" || true
-run_scan "scan/zap_scan.sh" "ZAP"
+run_scan "scan/zap_scan.sh" "ZAP" 
 
 log "[*] Running NucleiFuzzer for automated crawling..."
 if ! nf -d "$TARGET" -o "$OUTPUT_DIR/nucleifuzzer.json" > "$OUTPUT_DIR/nuclei_output/nucleifuzzer.log" 2>&1; then

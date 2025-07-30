@@ -7,7 +7,8 @@ import { InfoService } from '../../core/info.service';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule, TitleCasePipe],
+  // imports: [NgIf, NgFor, FormsModule, TitleCasePipe],
+  imports: [FormsModule],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css'
 })
@@ -18,7 +19,7 @@ export class HeaderComponent {
   searching = false;
   dropdownOpen = false;
 
-  constructor(private router: Router, private infoService: InfoService) {}
+  constructor(private router: Router, private infoService: InfoService) { }
 
   onFocus() {
     const actorId = localStorage.getItem('actorId');

@@ -1,3 +1,43 @@
-<div class="flex items-center h-full w-full justify-center">
+<!-- <div class="flex items-center h-full w-full justify-center">
   <app-page-under-construction></app-page-under-construction>
+</div> -->
+<div class="px-4 py-6">
+  <h2 class="text-3xl font-extrabold text-violet-800 mb-4">DAST Vulnerability Report (Dummy Data)</h2>
+  <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
+    <table class="min-w-full bg-white shadow-xl text-base rounded-xl">
+      <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
+        <tr>
+          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Alert Name</th>
+          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Risk</th>
+          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Description</th>
+          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Solution</th>
+          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Instances</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let alert of displayedAlerts">
+          <td class="px-3 py-4 align-top font-semibold">{{ alert.name }}</td>
+          <td class="px-3 py-4 align-top">
+            <span [ngClass]="{
+              'bg-red-50 text-red-600 border-red-300': alert.riskdesc && alert.riskdesc.toLowerCase().includes('high'),
+              'bg-yellow-50 text-yellow-700 border-yellow-300': alert.riskdesc && alert.riskdesc.toLowerCase().includes('medium'),
+              'bg-green-50 text-green-700 border-green-300': alert.riskdesc && alert.riskdesc.toLowerCase().includes('low')
+            }" class="px-2 py-1 rounded border">
+              {{ alert.riskdesc }}
+            </span>
+          </td>
+          <td class="px-3 py-4 align-top" [innerHTML]="alert.desc"></td>
+          <td class="px-3 py-4 align-top" [innerHTML]="alert.solution"></td>
+          <td class="px-3 py-4 align-top">
+            <ul>
+              <li *ngFor="let inst of alert.instances | slice:0:3">
+                <span class="block text-xs">{{ inst.uri }}</span>
+              </li>
+              <li *ngIf="alert.instances && alert.instances.length > 3">...and more</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </div>

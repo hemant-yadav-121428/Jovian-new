@@ -26,7 +26,7 @@ export class NewAnalysisModalComponent {
   message: string | null = null;
   type: string | null = null;
   actorId = localStorage.getItem('actorId') || '';
-  isThreatModling = false; 
+  isThreatModling = false;
   isSAST = false;
   isDAST = false;
   isSCA = false;
@@ -70,6 +70,14 @@ export class NewAnalysisModalComponent {
 
     try {
       if (this.tab === 'url') {
+        // If only DAST is selected, repoUrl is not required
+        if (this.isDAST && this.scan_type.length === 1) {
+          const payload: any = { actor_id: this.actorId, scan_type: this.scan_type, dast_url: this.dastUrl };
+          await this.handleAnalysis(payload, 'url');
+          return;
+        }
+
+        // For other scan types, repoUrl is required
         if (!this.repoUrl || this.repoUrl.trim() === '') {
           this.handleError('Repository URL cannot be empty.');
           return;

@@ -1,5 +1,5 @@
 
-http://zero.webappsecurity.com/ (0.7s):
+http://zero.webappsecurity.com/ (1.0s):
     Apache Tomcat,  (Web servers)
     Java,  (Programming languages)
     Bootstrap,  (UI frameworks)
