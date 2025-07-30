@@ -76,7 +76,6 @@
 #   db_data:
 #   mongo_data:
 
-
 version: "3.8"
 
 services:
@@ -146,6 +145,22 @@ services:
       - mongo
     networks:
       - jovian-network
+
+  dast:
+    build:
+      context: ./NewDAST
+    image: dast-automation
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./NewDAST/output:/app/output
+      - ./NewDAST/config:/app/config
+    env_file:
+      - ./NewDAST/.env
+    networks:
+      - jovian-network
+    depends_on:
+      - mongo
 
 networks:
   jovian-network:

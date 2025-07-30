@@ -21,20 +21,6 @@ def api():
     scan_type = data.get('scan_type', [])
     dast_url = data.get('dast_url')
 
-    # # If only DAST is selected, forward to DAST FastAPI backend and return its response
-    # if (
-    #     isinstance(scan_type, list)
-    #     and 'dast' in scan_type
-    #     and len(scan_type) == 1
-    #     and dast_url
-    # ):
-    #     try:
-    #         resp = requests.post('http://localhost:8000/scan', json={"url": dast_url}, timeout=10)
-    #         return (resp.text, resp.status_code, resp.headers.items())
-    #     except Exception as e:
-    #         return jsonify({"error": str(e)}), 500
-
-
     # Step 1: Create blank InfoScan entry
     now_utc = datetime.now(timezone.utc)
     IST = pytz.timezone('Asia/Kolkata')
