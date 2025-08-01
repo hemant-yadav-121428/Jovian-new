@@ -3,8 +3,8 @@ from flask import Blueprint, request, jsonify
 from services.file_selection import download_github_repo
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
-from mongomodels import InfoScan, Actor, Info
-from datetime import datetime, timezone, timedelta
+from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
+from datetime import datetime, timedelta, timezone
 import pytz
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from uuid import uuid4
@@ -43,25 +43,43 @@ def api():
     info_scan.save()
     # Special handling: if ONLY "dast" is requested, skip repo download
     if scan_type == ['dast']:
+        # Generate scan_id for DAST
+        scan_id = str(uuid4())
+        # Create Info document with NOT_STARTED status
+        info_doc = Info(
+            id=scan_id,
+            name=dast_url,
+            repo_name=dast_url,
+            scan_date=datetime.utcnow(),
+            is_updated=False,
+            is_deleted=False,
+            updated_on=None,
+            deleted_on=None,
+            status=InfoStatusEnum.NOT_STARTED
+        )
+        info_doc.save()
+        # Link to InfoScan
+        info_scan.dast_info_id = info_doc
+        info_scan.save()
+
+        # Now call the DAST API
         def run_dast():
             try:
+                # Set status to IN_PROGRESS
+                info_doc.status = InfoStatusEnum.IN_PROGRESS
+                info_doc.save()
+
                 print("Running DAST scan with URL:", dast_url)
-                resp = requests.post('http://localhost:8000/scan', json={"url": dast_url})
+                resp = requests.post('http://dast:8000/scan', json={"url": dast_url, "scan_id": scan_id})
                 if resp.status_code != 200:
                     return ("dast", None)
-                scan_id = resp.json().get("scan_id")
-                print("DAST scan completed with ID:", scan_id)
+                print("DAST scan started with ID:", scan_id)
                 return ("dast", scan_id)
             except Exception as e:
                 print("DAST scan error:", e)
                 return ("dast", None)
 
         scan_name, info_id = run_dast()
-        if info_id:
-            info_ref = Info.objects(id=info_id).first()
-            info_scan.dast_info_id = info_ref
-            info_scan.save()
-
         return jsonify({
             "message": "DAST scan executed",
             "info_scan_id": info_scan_id,
@@ -92,7 +110,7 @@ def api():
     def run_dast():
         try:
             print("Running DAST scan with URL:", dast_url)
-            resp = requests.post('http://localhost:8000/scan', json={"url": dast_url})
+            resp = requests.post('http://dast:8000/scan', json={"url": dast_url})
             if resp.status_code != 200:
                 return ("dast", None)
             scan_id = resp.json().get("scan_id")

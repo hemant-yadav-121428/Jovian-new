@@ -6,12 +6,13 @@ import os
 # Ensure the app root is in sys.path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils.mongo import mongoengine_connect
-from mongomodel import DASTScanStatus
+from mongomodel import DASTScanStatus, Info, InfoStatusEnum
 
 def save_dast_status(json_path):
     mongoengine_connect()
     with open(json_path, "r") as f:
         data = json.load(f)
+    scan_id = data.get("scan_id")
     scan_doc = DASTScanStatus(
         status=data.get("status"),
         target=data.get("target"),
@@ -19,6 +20,12 @@ def save_dast_status(json_path):
         created_on=datetime.utcnow()
     )
     scan_doc.save()
+    # Update Info status to COMPLETED
+    if scan_id:
+        info_doc = Info.objects(id=scan_id).first()
+        if info_doc:
+            info_doc.status = InfoStatusEnum.COMPLETED
+            info_doc.save()
     print(f"Saved DAST scan status to MongoDB for target: {data.get('target')}")
 
 if __name__ == "__main__":

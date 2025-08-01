@@ -1,11 +1,12 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 import subprocess
 import os
 import json
 import uuid
-import time  # Add this import
+import time
 import threading
+import asyncio
 
 app = FastAPI()
 
@@ -64,3 +65,24 @@ def get_scan_status(scan_id: str):
                 json.dump(status, f)
             raise HTTPException(status_code=408, detail="Scan timed out")
     return status
+
+
+@app.websocket("/ws/scan-status/{scan_id}")
+async def websocket_scan_status(websocket: WebSocket, scan_id: str):
+    await websocket.accept()
+    status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
+    try:
+        while True:
+            if os.path.exists(status_file):
+                with open(status_file, "r") as f:
+                    status = json.load(f)
+                await websocket.send_json(status)
+                if status.get("status") != "running":
+                    break
+            await asyncio.sleep(2)
+    except WebSocketDisconnect:
+        print(f"WebSocket disconnected for scan {scan_id}")
+    except Exception as e:
+        print(f"Error: {e}")
+    finally:
+        await websocket.close()
