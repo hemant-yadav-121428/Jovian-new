@@ -32,6 +32,7 @@ export class NewAnalysisModalComponent {
   isSCA = false;
   dastUrl: string | null = null;
   scan_type: string[] = [];
+  scaTextContent: string | null = null;
 
   constructor(
     private analysisService: NewAnalysisService,
@@ -144,6 +145,30 @@ export class NewAnalysisModalComponent {
     if (input.files && input.files.length > 0) {
       this.selectedFile = input.files[0];
     }
+  }
+
+  onSCACheckboxChange() {
+    this.updateScanType();
+    if (!this.isSCA) {
+      this.scaTextContent = null;
+    }
+  }
+
+  onSCAFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.scaTextContent = reader.result as string;
+      };
+      reader.readAsText(file);
+    }
+  }
+
+  onSCAInputChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.scaTextContent = input.value;
   }
 
   showPopup(message: string) {

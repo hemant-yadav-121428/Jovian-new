@@ -23,10 +23,11 @@ export const routes: Routes = [
             { path: 'settings', component: SettingsComponent, data: { sidebar: 'main' } },
             { path: 'profile', component: ProfileComponent, data: { sidebar: 'main' } },
 
+            { path: 'DAST', component: DASTComponent, data: { sidebar: 'detail' } },
             { path: 'DAST/:id', component: DASTComponent, data: { sidebar: 'detail' } },
             { path: 'SAST/:id', component: SASTComponent, data: { sidebar: 'detail' } },
             { path: 'threat-modeling/:id', component: ThreatModlingComponent, data: { sidebar: 'detail' } },
-            { path: 'SCA/:id', component: SCAComponent, data: { sidebar: 'detail' } },
+            { path: 'SCA', component: SCAComponent, data: { sidebar: 'detail' } },
         ]
     }
 ];
