@@ -14,6 +14,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 import atexit
 
 # Optional database imports - uncomment when ready to enable
+# Optional database imports - uncomment when ready to enable
 # from flask_sqlalchemy import SQLAlchemy
 # from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 # from werkzeug.security import generate_password_hash, check_password_hash
