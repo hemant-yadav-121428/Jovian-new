@@ -1,6 +1,6 @@
 <div class="w-full bg-slate-50 min-h-screen">
   <div class="w-full px-4 md:px-8 py-6">
-    <h2 class="text-4xl font-extrabold text-violet-800 mb-8">SCA Vulnerability Report 🛡️</h2>
+    <h2 class="text-4xl font-extrabold text-violet-800 mb-8">SCA      Report 🛡️</h2>
     <div class="mb-8 border-b pb-6 text-slate-700 space-y-2">
       <div>
         <span class="font-semibold text-lg">Scan Date:</span>
@@ -58,7 +58,7 @@
                 </ul>
               </td> -->
               <td class="px-4 py-4 align-top">
-                <button class="px-4 py-2 bg-violet-600 text-white text-sm rounded hover:bg-violet-800 transition" (click)="openModal(item)">
+                <button class="px-4 py-2 bg-violet-600 text-white text-sm rounded hover:bg-violet-800 transition bg-purple-500" (click)="openModal(item)">
                   Details
                 </button>
               </td>
@@ -71,10 +71,10 @@
 </div>
 
 <div *ngIf="showModal && modalData" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-  <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full p-6 relative">
+  <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full p-6 relative flex flex-col" style="height: 70vh; max-height: 80vh;">
     <button class="absolute top-2 right-4 text-3xl text-gray-400 hover:text-red-500" (click)="closeModal()" aria-label="Close">&times;</button>
     <h3 class="text-xl font-bold mb-4 text-violet-700">Vulnerability Details</h3>
-    <div class="space-y-4 text-sm">
+    <div class="space-y-4 text-sm overflow-y-auto pr-2" style="flex: 1 1 auto;">
       <div><span class="font-semibold text-gray-700">File Name:</span> <span class="ml-2 font-medium">{{ modalData.fileName }}</span></div>
       <div><span class="font-semibold text-gray-700">Vulnerability:</span> <span class="ml-2 font-mono">{{ modalData.vulnerability }}</span></div>
       <div><span class="font-semibold text-gray-700">Severity:</span> <span class="ml-2">{{ modalData.severity }}</span></div>
@@ -93,7 +93,8 @@
       </div>
     </div>
     <div class="flex justify-end mt-6">
-      <button class="px-4 py-2 bg-violet-600 text-white rounded hover:bg-violet-800 transition" (click)="closeModal()">Close</button>
+      <button class="px-4 py-2 bg-violet-600 text-white rounded hover:bg-violet-800 transition  bg-purple-500" (click)="closeModal()">Close</button>
     </div>
   </div>
 </div>
+

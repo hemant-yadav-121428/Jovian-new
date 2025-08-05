@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+// import { HttpClient } from '@angular/common/http';
 
 export interface Vulnerability {
   source: string;
@@ -201,7 +202,7 @@ export class SCAComponent implements OnInit {
     for (const dep of this.scaReport.dependencies ?? []) {
       const fileName = dep.fileName ?? '';
       const filePath = dep.filePath ?? '';
-      const sha1 = dep.sha1 ?? '';
+      const sha1 = dep.sha1 ??'';
       const sha256 = dep.sha256 ?? '';
       for (const vuln of dep.vulnerabilities ?? []) {
         rows.push({
@@ -282,4 +283,11 @@ export class SCAComponent implements OnInit {
       default: return 'bg-gray-200 text-gray-700 border-gray-300';
     }
   }
+
+  // Uncomment and use this function to fetch SCA report from an API endpoint
+  // constructor(private http: HttpClient) {}
+  //
+  // getSCAReport(): Observable<any> {
+  //   return this.http.get<any>('YOUR_API_ENDPOINT_URL_HERE');
+  // }
 }

@@ -1,58 +1,75 @@
-<div class="bg-gray-100 p-4 sm:p-6 md:p-8 font-sans">
-  <div class="max-w-7xl mx-auto">
-    <header class="mb-8 p-6 bg-white rounded-lg shadow-md">
-      <h1 class="text-3xl font-bold text-gray-800 text-center mb-4">DAST Scanning Report</h1>
+<div class="bg-gray-100 min-h-screen font-sans">
+  <div class="max-w-7xl mx-auto py-8">
+ 
+    <!-- Header -->
+    <header class="mb-8 p-6 bg-white rounded-2xl shadow-lg">
+      <h1 class="text-4xl font-extrabold text-violet-800 text-center mb-4">
+        DAST Scanning Report
+      </h1>
       <div class="flex flex-col md:flex-row justify-center items-center text-center space-y-2 md:space-y-0 md:space-x-8 text-gray-600">
         <div class="flex items-center">
-          <strong>Site:</strong><code class="ml-2 text-blue-700">http://testphp.vulnweb.com</code>
+          <span class="font-semibold text-base md:text-lg">Site:</span>
+          <code class="ml-2 text-blue-700">{{ dastReport?.target }}</code>
         </div>
         <div class="flex items-center">
-          <strong>Generated on:</strong><span class="ml-2">Thu, 24 Jul 2025 05:48:54</span>
+          <span class="font-semibold text-base md:text-lg">Generated on:</span>
+          <span class="ml-2">{{ dastReport?.generatedOn }}</span>
         </div>
         <div class="flex items-center">
-          <strong>ZAP Version:</strong><span class="ml-2">2.16.1</span>
-        </div>
-        <div class="flex items-center">
-          <strong>ZAP by Checkmarx</strong>
+          <span class="font-semibold text-base md:text-lg">ZAP Version:</span>
+          <span class="ml-2">{{ dastReport?.zapVersion }}</span> 
         </div>
       </div>
     </header>
 
-    <section class="mb-10 p-6 bg-white rounded-lg shadow-md">
-      <h2 class="text-2xl font-bold text-gray-700 border-b pb-3 mb-6">Summary of Alerts</h2>
+    <!-- Executive Summary -->
+    <section class="mb-10 p-6 bg-white rounded-2xl shadow-lg">
+      <h2 class="text-2xl font-bold text-violet-800 border-b pb-3 mb-6">Executive Summary</h2>
       <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
-        <div class="lg:col-span-2 flex flex-col items-center justify-center">
-          <canvas id="alertPieChart" width="180" height="180"></canvas>
+        <div class="lg:col-span-2 flex justify-center">
+          <div class="w-[220px] h-[220px]">
+            <canvas id="alertPieChart" class="w-full h-full"></canvas>
+          </div>
         </div>
         <div class="lg:col-span-3">
-          <div class="overflow-x-auto">
-            <table class="min-w-full bg-white border rounded-lg">
-              <thead class="bg-gray-800 text-white">
+          <div class="overflow-x-auto border border-blue-200 rounded-xl">
+            <table class="min-w-full bg-white text-base">
+              <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
                 <tr>
-                  <th class="text-left py-3 px-4 uppercase font-semibold text-sm">Risk Level</th>
-                  <th class="text-center py-3 px-4 uppercase font-semibold text-sm">Number of Alerts</th>
+                  <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Risk Level</th>
+                  <th class="px-3 py-4 text-center font-bold text-blue-900 uppercase tracking-wider">Number of Alerts</th>
                 </tr>
               </thead>
-              <tbody class="text-gray-700">
-                <tr class="border-b hover:bg-gray-50">
-                  <td class="text-left py-3 px-4"><span class="font-medium px-2 py-1 rounded-full text-sm bg-red-100 text-red-700">High</span></td>
-                  <td class="text-center py-3 px-4 font-semibold">0</td>
+              <tbody>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-red-100 text-red-700 border-red-300">High</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.high ?? 0 }}</td>
+                </tr> 
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-yellow-100 text-yellow-700 border-yellow-300">Medium</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.medium ?? 0 }}</td>
                 </tr>
-                <tr class="border-b hover:bg-gray-50">
-                  <td class="text-left py-3 px-4"><span class="font-medium px-2 py-1 rounded-full text-sm bg-yellow-100 text-yellow-700">Medium</span></td>
-                  <td class="text-center py-3 px-4 font-semibold">3</td>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-green-100 text-green-700 border-green-300">Low</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.low ?? 0 }}</td>
                 </tr>
-                <tr class="border-b hover:bg-gray-50">
-                  <td class="text-left py-3 px-4"><span class="font-medium px-2 py-1 rounded-full text-sm bg-green-100 text-green-700">Low</span></td>
-                  <td class="text-center py-3 px-4 font-semibold">6</td>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-blue-100 text-blue-700 border-blue-300">Informational</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.informational ?? 0 }}</td>
                 </tr>
-                <tr class="border-b hover:bg-gray-50">
-                  <td class="text-left py-3 px-4"><span class="font-medium px-2 py-1 rounded-full text-sm bg-blue-100 text-blue-700">Informational</span></td>
-                  <td class="text-center py-3 px-4 font-semibold">6</td>
-                </tr>
-                <tr class="border-b hover:bg-gray-50">
-                  <td class="text-left py-3 px-4"><span class="font-medium px-2 py-1 rounded-full text-sm bg-gray-200 text-gray-700">False Positives</span></td>
-                  <td class="text-center py-3 px-4 font-semibold">0</td>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-gray-200 text-gray-700 border-gray-300">False Positives</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.falsePositives ?? 0 }}</td>
                 </tr>
               </tbody>
             </table>
@@ -61,44 +78,55 @@
       </div>
     </section>
 
+    <!-- Alert Details -->
     <section>
-      <h2 class="text-2xl font-bold text-gray-700 border-b pb-3 mb-6">Alert Details</h2>
+      <h2 class="text-2xl font-bold text-violet-800 border-b pb-3 mb-6">Alert Details</h2>
       <div class="space-y-6">
-        <div *ngFor="let alert of dummyData" class="bg-white rounded-lg shadow-md overflow-hidden">
+        <div *ngFor="let alert of dastReport?.alerts" class="bg-white rounded-2xl shadow-lg overflow-hidden">
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center p-4">
-             <h3 class="text-lg font-bold mb-2 md:mb-0">{{ alert.name }}</h3>
-             <span class="px-3 py-1 text-sm font-semibold rounded-full bg-white/20">
-               {{ alert.riskdesc }}
-             </span>
+            <h3 class="text-lg font-bold mb-2 md:mb-0 text-gray-800">{{ alert.name }}</h3>
+            <span class="px-3 py-1 text-sm font-semibold rounded-full border" [ngClass]="getRiskBadgeClass(alert.riskdesc)">
+              {{ alert.riskdesc }}
+            </span>
           </div>
+
           <div class="p-6 space-y-4">
             <div>
               <h4 class="font-bold text-gray-700 mb-2">Description</h4>
-              <div class="prose prose-sm max-w-none text-gray-600" [innerHTML]="alert.desc"></div>
+              <div class="text-gray-600" [innerHTML]="cleanHtml(alert.desc)"></div>
             </div>
+
             <div>
               <h4 class="font-bold text-gray-700 mb-2">Solution</h4>
-              <div class="prose prose-sm max-w-none text-gray-600" [innerHTML]="alert.solution"></div>
+              <div class="text-gray-600" [innerHTML]="cleanHtml(alert.solution)"></div>
             </div>
+
             <div *ngIf="alert.reference">
               <h4 class="font-bold text-gray-700 mb-2">References</h4>
-              <div class="prose prose-sm max-w-none text-gray-600" [innerHTML]="alert.reference"></div>
+              <ul class="list-disc list-inside text-blue-700">
+                <li *ngFor="let ref of extractReferences(alert.reference)">
+                  <a [href]="ref" target="_blank" class="hover:underline">{{ ref }}</a>
+                </li>
+              </ul>
             </div>
-            <div>
-              <h4 class="font-bold text-gray-700 mb-2">Instances ({{ alert.count }})</h4>
-              <div class="overflow-x-auto border rounded-lg">
-                <table class="min-w-full text-sm">
-                  <thead class="bg-gray-100">
+
+            <div class="mt-4">
+              <h4 class="font-bold text-gray-700 mb-2">Instances ({{ alert.instances.length }})</h4>
+              <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
+                <table class="min-w-full bg-white text-sm rounded-xl">
+                  <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
                     <tr>
-                      <th class="text-left font-semibold p-3">URI</th>
-                      <th class="text-left font-semibold p-3 w-24">Method</th>
-                      <th class="text-left font-semibold p-3">Evidence</th>
+                      <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">URI</th>
+                      <th class="w-24 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Method</th>
+                      <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Evidence</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y">
-                    <tr *ngFor="let instance of alert.instances" class="hover:bg-gray-50">
+                  <tbody>
+                    <tr *ngFor="let instance of alert.instances" class="border-t border-blue-100 hover:bg-blue-50 transition">
                       <td class="p-3 break-all"><code class="text-gray-700">{{ instance.uri }}</code></td>
-                      <td class="p-3"><span class="bg-gray-200 text-gray-800 text-xs font-mono font-bold px-2 py-1 rounded">{{ instance.method }}</span></td>
+                      <td class="p-3">
+                        <span class="bg-gray-200 text-gray-800 text-xs font-mono font-bold px-2 py-1 rounded">{{ instance.method }}</span>
+                      </td>
                       <td class="p-3 break-all"><code class="text-red-600">{{ instance.evidence }}</code></td>
                     </tr>
                   </tbody>
@@ -106,43 +134,9 @@
               </div>
             </div>
           </div>
-        </div>
+        </div> 
       </div>
     </section>
+
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    var ctx = document.getElementById('alertPieChart');
-    if (ctx && window.Chart) {
-      new Chart(ctx, {
-        type: 'pie',
-        data: {
-          labels: ['High', 'Medium', 'Low', 'Informational', 'False Positives'],
-          datasets: [{
-            data: [0, 3, 6, 6, 0],
-            backgroundColor: [
-              '#e53935', // High
-              '#fb8c00', // Medium
-              '#43a047', // Low
-              '#1e88e5', // Informational
-              '#bdbdbd'  // False Positives
-            ],
-            borderColor: '#fff',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { color: '#222', font: { size: 14 } }
-            },
-            title: { display: false }
-          }
-        }
-      });
-    }
-  });
-</script>
