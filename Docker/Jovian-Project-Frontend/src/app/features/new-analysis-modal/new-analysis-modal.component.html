@@ -50,14 +50,22 @@
           placeholder="Enter website URL for DAST" [(ngModel)]="dastUrl" name="dastUrl" />
       </div>
       <div *ngIf="isSCA" class="mt-2">
-        <label class="block font-medium mb-1">SCA Checklist Input:</label>
+        <label class="block font-medium mb-1" for="scaFileInput">SCA Dependency File:</label>
         <div class="flex flex-col gap-2">
-          <input type="file" accept=".txt" (change)="onSCAFileSelected($event)" class="border rounded px-3 py-2" />
-          <textarea rows="3" class="border rounded px-3 py-2" placeholder="Or paste text here" (input)="onSCAInputChange($event)"></textarea>
-        </div>
-        <div *ngIf="scaTextContent" class="mt-2 text-xs text-gray-600">
-          <b>Preview:</b>
-          <pre>{{ scaTextContent }}</pre>
+          <input
+            id="scaFileInput"
+            type="file"
+            (change)="onSCAFileSelected($event)"
+            class="border rounded px-3 py-2 "
+            [placeholder]="myInputValue"
+          />
+          
+          <textarea
+            rows="3"
+            class="border rounded px-3 py-2"
+            placeholder="Paste the content of Dependency File"
+            (input)="onSCAInputChange($event)"
+          ></textarea>
         </div>
       </div>
       <div *ngIf="error" class="text-red-500 text-sm">{{ error }}</div>

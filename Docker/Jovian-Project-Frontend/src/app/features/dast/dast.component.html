@@ -27,8 +27,8 @@
       <h2 class="text-2xl font-bold text-violet-800 border-b pb-3 mb-6">Executive Summary</h2>
       <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
         <div class="lg:col-span-2 flex justify-center">
-          <div class="w-[220px] h-[220px]">
-            <canvas id="alertPieChart" class="w-full h-full"></canvas>
+          <div class="w-[220px] h-[220px] relative">
+            <canvas #alertPieChart class="w-full h-full drop-shadow-lg"></canvas>
           </div>
         </div>
         <div class="lg:col-span-3">
@@ -38,6 +38,7 @@
                 <tr>
                   <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Risk Level</th>
                   <th class="px-3 py-4 text-center font-bold text-blue-900 uppercase tracking-wider">Number of Alerts</th>
+                  <th class="px-3 py-4 text-center font-bold text-blue-900 uppercase tracking-wider">Percentage</th>
                 </tr>
               </thead>
               <tbody>
@@ -46,37 +47,213 @@
                     <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-red-100 text-red-700 border-red-300">High</span>
                   </td>
                   <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.high ?? 0 }}</td>
+                  <td class="px-3 py-4 text-center font-semibold text-red-600">
+                    {{ getTotalAlerts() > 0 ? ((dastReport?.summary?.high ?? 0) / getTotalAlerts() * 100).toFixed(1) : 0 }}%
+                  </td>
                 </tr> 
                 <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
                   <td class="px-3 py-4 text-left font-medium">
                     <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-yellow-100 text-yellow-700 border-yellow-300">Medium</span>
                   </td>
                   <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.medium ?? 0 }}</td>
+                  <td class="px-3 py-4 text-center font-semibold text-yellow-600">
+                    {{ getTotalAlerts() > 0 ? ((dastReport?.summary?.medium ?? 0) / getTotalAlerts() * 100).toFixed(1) : 0 }}%
+                  </td>
                 </tr>
                 <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
                   <td class="px-3 py-4 text-left font-medium">
                     <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-green-100 text-green-700 border-green-300">Low</span>
                   </td>
                   <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.low ?? 0 }}</td>
+                  <td class="px-3 py-4 text-center font-semibold text-green-600">
+                    {{ getTotalAlerts() > 0 ? ((dastReport?.summary?.low ?? 0) / getTotalAlerts() * 100).toFixed(1) : 0 }}%
+                  </td>
                 </tr>
                 <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
                   <td class="px-3 py-4 text-left font-medium">
                     <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-blue-100 text-blue-700 border-blue-300">Informational</span>
                   </td>
                   <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.informational ?? 0 }}</td>
+                  <td class="px-3 py-4 text-center font-semibold text-blue-600">
+                    {{ getTotalAlerts() > 0 ? ((dastReport?.summary?.informational ?? 0) / getTotalAlerts() * 100).toFixed(1) : 0 }}%
+                  </td>
                 </tr>
                 <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
                   <td class="px-3 py-4 text-left font-medium">
                     <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-gray-200 text-gray-700 border-gray-300">False Positives</span>
                   </td>
                   <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.falsePositives ?? 0 }}</td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-600">
+                    {{ getTotalAlerts() > 0 ? ((dastReport?.summary?.falsePositives ?? 0) / getTotalAlerts() * 100).toFixed(1) : 0 }}%
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
+      
+      <!-- Summary Stats Cards -->
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-gradient-to-br from-violet-50 to-blue-50 p-6 rounded-xl border border-blue-200">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium text-gray-600">Total Vulnerabilities</p>
+              <p class="text-3xl font-bold text-violet-800">{{ getTotalAlerts() }}</p>
+            </div>
+            <div class="w-12 h-12 bg-violet-200 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+        
+        <div class="bg-gradient-to-br from-red-50 to-orange-50 p-6 rounded-xl border border-red-200">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium text-gray-600">Critical & High Risk</p>
+              <p class="text-3xl font-bold text-red-600">{{ (dastReport?.summary?.high ?? 0) }}</p>
+            </div>
+            <div class="w-12 h-12 bg-red-200 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.728-.833-2.498 0L4.316 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+        
+        <!-- <div class="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium text-gray-600">Security Score</p>
+              <p class="text-3xl font-bold text-green-600">{{ getSecurityScore() }}%</p>
+            </div>
+            <div class="w-12 h-12 bg-green-200 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+              </svg>
+            </div>
+          </div>
+        </div> -->
+      </div>
     </section>
+
+    <!-- Risk Distribution Chart -->
+    <!-- <section class="mb-10 p-6 bg-white rounded-2xl shadow-lg">
+      <h2 class="text-2xl font-bold text-violet-800 border-b pb-3 mb-6">Risk Distribution Analysis</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Risk Level Breakdown</h3>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200">
+              <div class="flex items-center">
+                <div class="w-4 h-4 bg-red-500 rounded-full mr-3"></div>
+                <span class="font-medium text-red-800">High Risk</span>
+              </div>
+              <div class="flex items-center space-x-3">
+                <span class="text-red-600 font-bold">{{ dastReport?.summary?.high ?? 0 }}</span>
+                <div class="w-20 bg-red-200 rounded-full h-2">
+                  <div class="bg-red-500 h-2 rounded-full" [style.width.%]="getTotalAlerts() > 0 ? ((dastReport?.summary?.high ?? 0) / getTotalAlerts() * 100) : 0"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+              <div class="flex items-center">
+                <div class="w-4 h-4 bg-yellow-500 rounded-full mr-3"></div>
+                <span class="font-medium text-yellow-800">Medium Risk</span>
+              </div>
+              <div class="flex items-center space-x-3">
+                <span class="text-yellow-600 font-bold">{{ dastReport?.summary?.medium ?? 0 }}</span>
+                <div class="w-20 bg-yellow-200 rounded-full h-2">
+                  <div class="bg-yellow-500 h-2 rounded-full" [style.width.%]="getTotalAlerts() > 0 ? ((dastReport?.summary?.medium ?? 0) / getTotalAlerts() * 100) : 0"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+              <div class="flex items-center">
+                <div class="w-4 h-4 bg-green-500 rounded-full mr-3"></div>
+                <span class="font-medium text-green-800">Low Risk</span>
+              </div>
+              <div class="flex items-center space-x-3">
+                <span class="text-green-600 font-bold">{{ dastReport?.summary?.low ?? 0 }}</span>
+                <div class="w-20 bg-green-200 rounded-full h-2">
+                  <div class="bg-green-500 h-2 rounded-full" [style.width.%]="getTotalAlerts() > 0 ? ((dastReport?.summary?.low ?? 0) / getTotalAlerts() * 100) : 0"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <div class="flex items-center">
+                <div class="w-4 h-4 bg-blue-500 rounded-full mr-3"></div>
+                <span class="font-medium text-blue-800">Informational</span>
+              </div>
+              <div class="flex items-center space-x-3">
+                <span class="text-blue-600 font-bold">{{ dastReport?.summary?.informational ?? 0 }}</span>
+                <div class="w-20 bg-blue-200 rounded-full h-2">
+                  <div class="bg-blue-500 h-2 rounded-full" [style.width.%]="getTotalAlerts() > 0 ? ((dastReport?.summary?.informational ?? 0) / getTotalAlerts() * 100) : 0"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Security Recommendations</h3>
+          <div class="space-y-3">
+            <div *ngIf="(dastReport?.summary?.high ?? 0) > 0" class="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+              <div class="flex items-start">
+                <svg class="w-5 h-5 text-red-500 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.728-.833-2.498 0L4.316 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-red-800">Immediate Action Required</h4>
+                  <p class="text-sm text-red-700 mt-1">Address {{ dastReport?.summary?.high ?? 0 }} high-risk vulnerabilities immediately to prevent potential security breaches.</p>
+                </div>
+              </div>
+            </div>
+            
+            <div *ngIf="(dastReport?.summary?.medium ?? 0) > 0" class="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-r-lg">
+              <div class="flex items-start">
+                <svg class="w-5 h-5 text-yellow-500 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-yellow-800">Priority Fixes</h4>
+                  <p class="text-sm text-yellow-700 mt-1">Plan to resolve {{ dastReport?.summary?.medium ?? 0 }} medium-risk issues in the next development cycle.</p>
+                </div>
+              </div>
+            </div>
+            
+            <div *ngIf="(dastReport?.summary?.low ?? 0) > 0" class="p-4 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
+              <div class="flex items-start">
+                <svg class="w-5 h-5 text-blue-500 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-blue-800">Best Practices</h4>
+                  <p class="text-sm text-blue-700 mt-1">Consider addressing {{ dastReport?.summary?.low ?? 0 }} low-risk items as part of security hardening efforts.</p>
+                </div>
+              </div>
+            </div>
+            
+            <div *ngIf="getTotalAlerts() === 0 || ((dastReport?.summary?.high ?? 0) === 0 && (dastReport?.summary?.medium ?? 0) === 0)" class="p-4 bg-green-50 border-l-4 border-green-500 rounded-r-lg">
+              <div class="flex items-start">
+                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-green-800">Good Security Posture</h4>
+                  <p class="text-sm text-green-700 mt-1">No critical vulnerabilities detected. Continue regular security assessments.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section> -->
 
     <!-- Alert Details -->
     <section>

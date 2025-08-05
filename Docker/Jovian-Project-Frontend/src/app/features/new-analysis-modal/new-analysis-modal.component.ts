@@ -34,6 +34,8 @@ export class NewAnalysisModalComponent {
   scan_type: string[] = [];
   scaTextContent: string | null = null;
 
+  myInputValue = "Choose File: eg package.json, pom.xml";
+
   constructor(
     private analysisService: NewAnalysisService,
     private router: Router,
