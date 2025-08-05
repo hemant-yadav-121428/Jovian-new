@@ -24,10 +24,10 @@
     </div>
 
     <!-- SAST -->
-    <a *ngIf="sastId" mat-list-item [routerLink]="['/', 'SAST', sastId]"
-      routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
+    <a *ngIf="sastId" mat-list-item [routerLink]="['/', 'SAST', sastId]" routerLinkActive=" text-black font-bold shadow"
+      [ngClass]="{
         'justify-center': collapsed,
-        'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
+        'rounded-lg text-lg transition-all duration-200  hover:text-black': true
       }">
       <i class="fas fa-shield-alt mr-2 text-white" *ngIf="!collapsed"></i>
       <span *ngIf="!collapsed">SAST</span>
@@ -38,7 +38,7 @@
     <a *ngIf="dastId" mat-list-item [routerLink]="['/', 'DAST', dastId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
-        'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
+        'rounded-lg text-lg transition-all duration-200  hover:text-black': true
       }">
       <i class="fas fa-bug mr-2 text-white" *ngIf="!collapsed"></i>
       <span *ngIf="!collapsed">DAST</span>
@@ -49,7 +49,7 @@
     <a *ngIf="threatModelingId" mat-list-item [routerLink]="['/', 'threat-modeling', threatModelingId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
-        'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
+        'rounded-lg text-lg transition-all duration-200  hover:text-black': true
       }">
       <i class="fas fa-project-diagram mr-2 text-white" *ngIf="!collapsed"></i>
       <span *ngIf="!collapsed">Threat Modeling</span>
@@ -60,7 +60,7 @@
     <a *ngIf="scaId" mat-list-item [routerLink]="['/', 'SCA', scaId]"
       routerLinkActive="bg-gray-300 text-black font-bold shadow" [ngClass]="{
         'justify-center': collapsed,
-        'rounded-lg text-lg transition-all duration-200 hover:bg-gray-200 hover:text-black': true
+        'rounded-lg text-lg transition-all duration-200  hover:text-black': true
       }">
       <i class="fas fa-code-branch mr-2 text-white" *ngIf="!collapsed"></i>
       <span *ngIf="!collapsed">SCA</span>

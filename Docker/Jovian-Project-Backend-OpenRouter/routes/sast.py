@@ -36,6 +36,7 @@ def get_sast_by_info(info_id):
 def update_sast_vuln(info_id):
     try:
         data = request.json
+        print("Received PATCH data:", data)  # Add this line
         vuln_id = data.get("vulnerability_id")
         comment = data.get("comment")
         review_status = data.get("review_status")
@@ -53,6 +54,8 @@ def update_sast_vuln(info_id):
             return jsonify({"error": "No update fields provided"}), 400
 
         collection = get_mongo_collection("sast_report")
+        print("Update fields:", update_fields)  # Add this line
+        print("Array filters:", [{"v.id": vuln_id}])  # Add this line
         result = collection.update_one(
             {"info_id": info_id},
             {"$set": update_fields},

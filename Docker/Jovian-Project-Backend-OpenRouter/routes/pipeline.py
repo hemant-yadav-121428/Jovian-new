@@ -1,16 +1,18 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
+from uuid import uuid4
 from flask import Blueprint, request, jsonify
+import requests
 from services.file_selection import download_github_repo
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
 from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
 from datetime import datetime, timedelta, timezone
-import pytz
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from uuid import uuid4
-import requests
 
 pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
+
+# Define IST timezone using built-in datetime
+IST = timezone(timedelta(hours=5, minutes=30))
 
 @pipeline_bp.route('/analysis/all', methods=['POST'])
 def api():
@@ -24,7 +26,7 @@ def api():
 
     # Time and ID setup
     now_utc = datetime.now(timezone.utc)
-    IST = pytz.timezone('Asia/Kolkata')
+    # Use IST timezone directly, no pytz
     date = now_utc.astimezone(IST) + timedelta(minutes=20) if os.path.exists("/.dockerenv") else now_utc.astimezone(IST)
 
     info_scan_id = str(uuid4())

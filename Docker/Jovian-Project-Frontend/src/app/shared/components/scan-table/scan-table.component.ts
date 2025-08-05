@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, SimpleChanges } from '@angular/core';
 import { ScanInfo } from '../../interfaces/scan-info.model';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -15,6 +15,11 @@ export class ScanTableComponent {
     @Input() scans: any;
     sortDirection: 'asc' | 'desc' = 'asc';
     sortColumn = '';
+    ngOnChanges(changes: SimpleChanges) {
+        if (changes['scans']) {
+            console.log('Scans input changed:', this.scans);
+        }
+    }
 
 
     sortBy(column: string) {

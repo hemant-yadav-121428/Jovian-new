@@ -1,6 +1,6 @@
 import { Component, NgModule, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { SASTService } from '../../core/sast.service';
 import { FormsModule, NgModel } from '@angular/forms';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
@@ -43,7 +43,7 @@ interface SASRVulnerability {
 
 @Component({
   selector: 'app-sast',
-  imports: [TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, FormsModule, ToastComponent],
+  imports: [TitleCasePipe, NgClass, DatePipe, NgFor, NgIf, FormsModule, ToastComponent, DecimalPipe],
   templateUrl: './sast.component.html',
   styleUrls: ['./sast.component.css'],
 })
@@ -117,6 +117,8 @@ export class SASTComponent implements OnInit {
 
 
           this.totalvulnerability += file.summary?.total_vulnerabilities || 0;
+          // console.log(`Total vulnerabilities after processing file ${file.filename}:`, file.vulnerabilities);
+
           for (const vuln of file.vulnerabilities) {
             // Ensure the vulnerability has a valid ID
             if (vuln.id) {
@@ -124,6 +126,7 @@ export class SASTComponent implements OnInit {
             } else {
               vuln.ID = 'N/A'; // Default value if no ID is present
             }
+
 
             this.reviewedvulnerability += vuln.review_status && vuln.review_status !== "Not Started" && vuln.comment && vuln.comment.trim().length > 0 ? 1 : 0;
 
@@ -136,7 +139,7 @@ export class SASTComponent implements OnInit {
               Description: vuln.description,
               Impact: vuln.impact,
               Remediation: vuln.remediation,
-              File_Path: file.filename,
+              File_Path: vuln.location.file_path,
               Start_Line: vuln.location.start_line,
               End_Line: vuln.location.end_line,
               OWASP_Category: vuln.owasp_category,
@@ -144,9 +147,10 @@ export class SASTComponent implements OnInit {
               Original_Code: vuln.location.context,
               Secure_Code: vuln.secure_code_example,
               References: vuln.references || [],
-              Status: vuln.review_status || 'Not Started',
+              Status: vuln.review_status || "Not_Started",
               Comment: vuln.comment || ''
             });
+            console.log("SAST Report:", this.sastReport);
           }
         }
 
@@ -170,11 +174,9 @@ export class SASTComponent implements OnInit {
     this.showModal = false;
     this.modalData = null;
   }
-  onStatusChange(vuln: any, event: any) {
-    const newStatus = event.target.value;
-    vuln.status = newStatus;
+  onStatusChange(vuln: any, newStatus: string) {
+    vuln.Status = newStatus;
     this.updateDatabase(vuln);
-
 
     this.successMessage = `Status updated`;
     this.successType = 'success';
@@ -183,6 +185,7 @@ export class SASTComponent implements OnInit {
       this.successType = null;
     }, 3000);
   }
+
   submitComment(vuln: any) {
     if (vuln.Comment && vuln.Comment.trim().length > 0) {
 
@@ -199,23 +202,24 @@ export class SASTComponent implements OnInit {
   }
 
   updateDatabase(vuln: any) {
-
     const infoId = localStorage.getItem('currentSASTId');
     if (!infoId) {
       this.error = 'No project selected.';
       return;
     }
 
+    // Use 'id' instead of 'ID' for MongoDB array filter
     const data = {
-      vulnerability_id: vuln.ID,
+      vulnerability_id: vuln.id || vuln.ID, // fallback if only 'ID' exists
       review_status: vuln.Status,
       comment: vuln.Comment
     };
+    console.log('PATCH payload:', data);
+
     if (!data.vulnerability_id) {
       this.error = 'Failed to update SAST report.';
       return;
     }
-
 
     this.sastService.updateSastReport(infoId, data).subscribe({
       next: () => {

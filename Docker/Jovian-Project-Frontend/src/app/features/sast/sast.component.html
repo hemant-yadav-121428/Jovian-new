@@ -1,236 +1,287 @@
-<div class="">
-  <div class="w-full px-2 md:px-8 py-6">
-    <div class=" flex md:flex-row md:items-center md:justify-between">
-
-      <h2 class="text-4xl font-extrabold text-violet-800 mb-4">SAST Vulnerability Report</h2>
-      <span class="inline-block px-4 py-2 rounded-full text-base font-medium border" [ngClass]="{
-          'bg-green-100 text-green-700 border-green-300':
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-violet-50">
+  <div class="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-8">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+      <h2
+        class="text-3xl sm:text-4xl lg:text-5xl font-extrabold bg-gradient-to-r from-violet-800 to-blue-800 bg-clip-text text-transparent mb-4 md:mb-0  text-black">
+        SAST Scan Report
+      </h2>
+      <span
+        class="inline-block px-6 py-3 rounded-full text-sm sm:text-base font-semibold border-2 shadow-lg transition-all duration-300 hover:shadow-xl"
+        [ngClass]="{
+          'bg-gradient-to-r from-green-50 to-emerald-50 text-green-800 border-green-300 shadow-green-100':
             reviewedvulnerability === totalvulnerability && totalvulnerability > 0,
-          'bg-yellow-100 text-yellow-700 border-yellow-300':
+          'bg-gradient-to-r from-yellow-50 to-amber-50 text-yellow-800 border-yellow-300 shadow-yellow-100':
             reviewedvulnerability > 0 && reviewedvulnerability < totalvulnerability,
-          'bg-red-100 text-red-700 border-red-300': reviewedvulnerability === 0
+          'bg-gradient-to-r from-red-50 to-rose-50 text-red-800 border-red-300 shadow-red-100': reviewedvulnerability === 0
         }">
         Status: {{ reviewedvulnerability }}/{{ totalvulnerability }} Reviewed
       </span>
     </div>
-    <div *ngIf="loading" class="w-full text-center py-10 text-xl text-gray-600">
-      Loading...
+
+    <div *ngIf="loading" class="w-full text-center py-20">
+      <div class="inline-flex items-center justify-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-violet-200 border-t-violet-600 mr-4"></div>
+        <span class="text-xl text-gray-600 font-medium">Loading...</span>
+      </div>
     </div>
-    <div *ngIf="error" class="w-full text-center py-10 text-red-600 text-xl font-medium">
-      {{ error }}
+
+    <div *ngIf="error" class="w-full text-center py-16">
+      <div class="bg-red-50 border-2 border-red-200 rounded-xl p-8 shadow-lg max-w-md mx-auto">
+        <div class="text-red-600 text-xl font-semibold mb-2">Error</div>
+        <div class="text-red-700">{{ error }}</div>
+      </div>
     </div>
+
     <app-toast [message]="successMessage" [type]="successType"></app-toast>
 
     <div>
       <div *ngIf="vulnSummary">
         <!-- Summary and Risk Score -->
-        <div class="mb-8 border-b pb-6">
-          <span class="font-semibold text-xl">Scan Time:</span>
-          <span class="text-xl">{{ vulnSummary.Scan_Time | date : "medium" }}</span>
-          <br />
-          <span class="font-semibold text-xl">Risk Score:</span>
-          <span class="text-xl">{{ vulnSummary.Risk_Score }}</span>
-          <br />
-          <span class="font-semibold text-xl">Total Vulnerabilities:</span>
-          <span class="text-xl">{{ vulnSummary.Total_Vulnerabilities }}</span>
-          <br />
-          <span class="font-semibold text-xl">Severity Counts:</span>
-          <span class="text-xl">
-            <ng-container *ngFor="let sev of ['CRITICAL','HIGH','MEDIUM','LOW','INFO']; let last = last">
-              {{ sev }}: {{ vulnSummary.Severity_Counts[sev] }}<span *ngIf="!last">, </span>
-            </ng-container>
-          </span>
-          <br />
-          <span class="font-semibold text-xl">Most Critical Finding:</span>
-          <span class="text-xl">{{ vulnSummary.Most_Critical_Finding }}</span>
-          <br />
-          <span class="font-semibold text-xl">Overall Risk:</span>
-          <span class="text-xl">{{ vulnSummary.Overall_Risk }}</span>
-        </div>
-      </div>
-      <div class="mb-12">
-        <h3 class="text-2xl font-semibold text-violet-700 mb-6">Vulnerabilities</h3>
-        <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
-          <table class="min-w-full bg-white shadow-xl text-base rounded-xl">
-            <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
-              <tr>
-                <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider"
-                  (click)="sortBy('Type')">Type<span class="inline-flex ml-2 align-middle">
-                    <i class="fas fa-sort-up text-blue-400"
-                      [ngClass]="{'text-violet-700':sortColumn === 'Type' && sortDirection === 'asc'}"></i>
-                    <i class="fas fa-sort-down text-blue-400"
-                      [ngClass]="{'text-violet-700':sortColumn === 'Type' && sortDirection === 'desc'}"></i>
-                  </span> </th>
-                <th class="w-40 py-4 text-left font-bold text-blue-900 uppercase tracking-wider"
-                  (click)="sortBy('Severity')">Severity<span class="inline-flex ml-2 align-middle">
-                    <i class="fas fa-sort-up text-blue-400"
-                      [ngClass]="{'text-violet-700':sortColumn === 'Severity' && sortDirection === 'asc'}"></i>
-                    <i class="fas fa-sort-down text-blue-400"
-                      [ngClass]="{'text-violet-700':sortColumn === 'Severity' && sortDirection === 'desc'}"></i>
-                  </span> </th>
-                <th class="w-56 px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Description</th>
-                <th class="w-56 px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Impact</th>
-                <th class="w-56 px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Remediation</th>
-                <th class="w-32 px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Status</th>
-                <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Comments</th>
-                <th class="px-6  py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let vuln of sastReport" class="border-t border-blue-100 hover:bg-blue-50 transition">
-                <td class="px-3 py-4 align-top font-medium">{{ vuln.Type }}</td>
-                <td class="px-3 py-4 align-top">
-                  <span class="inline-block px-3 py-1 rounded-full text-xm border font-medium" [ngClass]="{
-              'bg-red-50 text-red-600 border-red-300': vuln.Severity === 'CRITICAL' || vuln.Severity === 'HIGH',
-              'bg-yellow-50 text-yellow-700 border-yellow-300': vuln.Severity === 'MEDIUM',
-              'bg-green-50 text-green-700 border-green-300': vuln.Severity === 'LOW'
-            }">
-                    {{ vuln.Severity | titlecase }}
-                  </span>
-                </td>
+        <div
+          class="mb-12 bg-white rounded-2xl shadow-xl border border-gray-100 p-8 hover:shadow-2xl transition-all duration-300">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6">
+              <span class="block font-bold text-lg text-gray-800 mb-2">Scan Time</span>
+              <span class="text-xl text-gray-700">{{ vulnSummary.Scan_Time | date : "medium" }}</span>
+            </div>
 
-                <td class="px-3 py-4 align-top">{{ vuln.Description }}</td>
-                <td class="px-3 py-4 align-top">{{ vuln.Impact }}</td>
-                <td class="px-3 py-4 align-top">{{ vuln.Remediation }}</td>
-                <td class="px-3 py-4 align-top">
-                  <select
-                    class="block w-full px-2 py-1 border border-gray-300 rounded text-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-300 text-sm"
-                    aria-label="Vulnerability status" (change)="onStatusChange(vuln, $event) "
-                    [(ngModel)]="vuln.Status">
-                    <option value="" disabled selected>Options</option>
-                    <option value="Not Started">Not Started</option>
-                    <option value="Need Investigation">Need Investigation</option>
-                    <option value="Not Applicable">Not Applicable</option>
-                    <option value="Mitigated">Mitigated</option>
-                  </select>
-                </td>
-                <td class="px-3 py-4 align-top">
-                  <div class="flex items-center border rounded px-2 py-1">
-                    <textarea
-                      class="flex-1 bg-transparent outline-none text-sm resize-none overflow-y-auto textareaStyle"
-                      placeholder="Comment" rows="1" [(ngModel)]="vuln.Comment" (input)="autoGrow($event)"></textarea>
-                    <button class="ml-2 text-gray-500 hover:text-violet-600" title="Submit Comment"
-                      aria-label="Submit Comment" (click)="submitComment(vuln) ">
-                      <i class="fas fa-arrow-right"></i>
-                    </button>
-                  </div>
-                </td>
-                <td class="px-6 py-4 align-top">
-                  <button class="px-4 py-2 bg-violet-600 text-white rounded hover:bg-violet-800 transition"
-                    (click)="openModal(vuln)">
-                    View Code
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+            <div class="bg-gradient-to-br from-purple-50 to-violet-50 rounded-xl p-6">
+              <span class="block font-bold text-lg text-gray-800 mb-2">Risk Score</span>
+              <span class="text-2xl font-bold">
+                <ng-container *ngIf="vulnSummary.Total_Vulnerabilities > 0; else noVuln">
+                  <span class="bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
+                    {{ (vulnSummary.Risk_Score / vulnSummary.Total_Vulnerabilities) | number:'1.2-2' }}/10
+                  </span>
+                </ng-container>
+                <ng-template #noVuln>
+                  <span class="text-gray-500">N/A</span>
+                </ng-template>
+              </span>
+            </div>
+
+            <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6">
+              <span class="block font-bold text-lg text-gray-800 mb-2">Total Vulnerabilities</span>
+              <span class="text-2xl font-bold text-gray-700">{{ vulnSummary.Total_Vulnerabilities }}</span>
+            </div>
+          </div>
+
+          <div class="mt-8 flex flex-col lg:flex-row gap-6">
+            <div class="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl p-6">
+              <span class="block font-bold text-lg text-gray-800 mb-3">Severity Counts</span>
+              <div class="mt-2">
+                <table class="w-full">
+                  <tbody>
+                    <tr *ngFor="let sev of ['CRITICAL','HIGH','MEDIUM','LOW','INFO']">
+                      <td class="py-1 font-medium text-gray-700">{{ sev }}:</td>
+                      <td class="py-1 ">
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold" [ngClass]="{
+                          'bg-red-100 text-red-800': sev === 'CRITICAL',
+                          'bg-orange-100 text-orange-800': sev === 'HIGH',
+                          'bg-yellow-100 text-yellow-800': sev === 'MEDIUM',
+                          'bg-blue-100 text-blue-800': sev === 'LOW',
+                          'bg-gray-100 text-gray-800': sev === 'INFO'
+                        }">{{ vulnSummary.Severity_Counts[sev] }}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="flex-1 flex flex-col gap-6">
+              <div class="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl p-6 flex-1">
+                <span class="block font-bold text-lg text-gray-800 mb-2">Most Critical Finding</span>
+                <span class="text-gray-700">{{ vulnSummary.Most_Critical_Finding }}</span>
+              </div>
+
+              <div class="bg-gradient-to-br from-yellow-50 to-yellow-50 rounded-xl p-6 flex-1">
+                <span class="block font-bold text-lg text-gray-800 mb-2">Overall Risk</span>
+                <span class="text-gray-700">{{ vulnSummary.Overall_Risk }}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <!-- Chained Vulnerabilities Table
-      <div class="mb-12" *ngIf="vulnReport.chained_vulnerabilities && vulnReport.chained_vulnerabilities.length">
-        <h3 class="text-2xl font-semibold text-violet-700 mb-6">Chained Vulnerabilities</h3>
-        <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
-          <table class="min-w-full bg-white shadow-xl text-base rounded-xl">
-            <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
-              <tr>
-                <th class="w-32 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Type</th>
-                <th class="w-40 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Severity</th>
-                <th class="px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Description</th>
-                <th class="px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Impact</th>
-                <th class="px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Remediation</th>
-                <th class="px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Comments</th>
-                <th class="px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let vuln of vulnReport.chained_vulnerabilities"
-                class="border-t border-blue-100 hover:bg-blue-50 transition">
-                <td class="px-6 py-4 align-top font-medium">{{ vuln.type }}</td>
-                <td class="px-6 py-4 align-top">
-                  <span class="inline-block px-3 py-1 rounded-full text-xm border font-medium" [ngClass]="{
-              'bg-red-50 text-red-600 border-red-300': vuln.severity === 'CRITICAL' || vuln.severity === 'HIGH',
-              'bg-yellow-50 text-yellow-700 border-yellow-300': vuln.severity === 'MEDIUM',
-              'bg-green-50 text-green-700 border-green-300': vuln.severity === 'LOW'
-            }">
-                    {{ vuln.severity | titlecase }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 align-top">{{ vuln.description }}</td>
-                <td class="px-6 py-4 align-top">{{ vuln.impact }}</td>
-                <td class="px-6 py-4 align-top">{{ vuln.remediation }}</td>
-                <td class="px-6 py-4 align-top">
-                  <select
-                    class="block w-full px-2 py-1 border border-gray-300 rounded text-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-300 text-sm"
-                    aria-label="Chained vulnerability status" (change)="onStatusChange(vuln, $event)"
-                    [(ngModel)]="vuln.status">
-                    <option value="" disabled selected>Options</option>
-                    <option value="notstarted">Not Started</option>
-                    <option value="needinvestigation">Need Investigation</option>
-                    <option value="notapplicable">Not Applicable</option>
-                    <option value="mitigated">Mitigated</option>
-                  </select>
-                </td>
-                <td class="px-6 py-4 align-top">
-                  <div class="flex items-center border rounded px-2 py-1">
-                    <textarea
-                      class="flex-1 bg-transparent outline-none text-sm resize-none overflow-y-auto textareaStyle"
-                      placeholder="Comment" rows="1"></textarea>
-                    <button class="ml-2 text-gray-500 hover:text-violet-600" title="Submit Comment"
-                      aria-label="Submit Comment" (click)="submitComment(vuln)">
-                      <i class="fas fa-arrow-right"></i>
+
+      <div class="mb-12">
+        <h3
+          class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-violet-700 to-blue-700 bg-clip-text text-transparent mb-8">
+          Vulnerabilities</h3>
+        <div
+          class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden hover:shadow-2xl transition-all duration-300">
+          <div class="overflow-x-auto">
+            <table class="min-w-full">
+              <thead class="bg-gradient-to-r from-blue-100 via-indigo-100 to-violet-200">
+                <tr>
+                  <th
+                    class="px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer hover:bg-blue-200 transition-colors duration-200"
+                    (click)="sortBy('Type')">
+                    <div class="flex items-center">
+                      Type
+                      <span class="inline-flex ml-2 flex-col">
+                        <i class="fas fa-sort-up text-blue-400 -mb-1"
+                          [ngClass]="{'text-violet-700':sortColumn === 'Type' && sortDirection === 'asc'}"></i>
+                        <i class="fas fa-sort-down text-blue-400"
+                          [ngClass]="{'text-violet-700':sortColumn === 'Type' && sortDirection === 'desc'}"></i>
+                      </span>
+                    </div>
+                  </th>
+                  <th
+                    class="w-32 sm:w-40 px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer hover:bg-blue-200 transition-colors duration-200"
+                    (click)="sortBy('Severity')">
+                    <div class="flex items-center">
+                      Severity
+                      <span class="inline-flex ml-2 flex-col">
+                        <i class="fas fa-sort-up text-blue-400 -mb-1"
+                          [ngClass]="{'text-violet-700':sortColumn === 'Severity' && sortDirection === 'asc'}"></i>
+                        <i class="fas fa-sort-down text-blue-400"
+                          [ngClass]="{'text-violet-700':sortColumn === 'Severity' && sortDirection === 'desc'}"></i>
+                      </span>
+                    </div>
+                  </th>
+                  <th class="w-48 sm:w-56 px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider">
+                    Description</th>
+                  <th class="w-48 sm:w-56 px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider">
+                    Impact</th>
+                  <th class="w-48 sm:w-56 px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th class="px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider">Comments</th>
+                  <th class="px-4 sm:px-6 py-5 text-left font-bold text-blue-900 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr *ngFor="let vuln of sastReport"
+                  class="hover:bg-gradient-to-r hover:from-blue-25 hover:to-violet-25 transition-all duration-200 group">
+                  <td class="px-4 sm:px-6 py-6 align-top font-semibold text-gray-900">{{ vuln.Type }}</td>
+                  <td class="px-4 sm:px-6 py-6 align-top">
+                    <span
+                      class="inline-block px-4 py-2 rounded-full text-xs sm:text-sm border-2 font-bold shadow-sm transition-all duration-200 hover:shadow-md"
+                      [ngClass]="{
+                'bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-red-300 hover:shadow-red-100': vuln.Severity === 'CRITICAL' || vuln.Severity === 'HIGH',
+                'bg-gradient-to-r from-yellow-50 to-amber-50 text-yellow-700 border-yellow-300 hover:shadow-yellow-100': vuln.Severity === 'MEDIUM',
+                'bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-green-300 hover:shadow-green-100': vuln.Severity === 'LOW'
+              }">
+                      {{ vuln.Severity | titlecase }}
+                    </span>
+                  </td>
+                  <td class="px-4 sm:px-6 py-6 align-top text-gray-700 leading-relaxed">{{ vuln.Description }}</td>
+                  <td class="px-4 sm:px-6 py-6 align-top text-gray-700 leading-relaxed">{{ vuln.Impact }}</td>
+                  <td class="px-4 sm:px-6 py-6 align-top">
+                    <select #statusSelect
+                      class="block w-full px-3 py-2 border-2 border-gray-200 rounded-xl text-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-violet-400 text-sm font-medium shadow-sm hover:shadow-md transition-all duration-200"
+                      aria-label="Vulnerability status" [ngModel]="vuln.Status || 'Not_Started'"
+                      (ngModelChange)="vuln.Status = $event; onStatusChange(vuln, $event)">
+
+                      <option value="Not_Started">Not Started</option>
+                      <option value="Need Investigation">Need Investigation</option>
+                      <option value="Not Applicable">Not Applicable</option>
+                      <option value="Mitigated">Mitigated</option>
+                    </select>
+                  </td>
+
+
+                  <td class="px-4 sm:px-6 py-6 align-top">
+                    <div
+                      class="flex items-center border-2 border-gray-200 rounded-xl px-3 py-2 shadow-sm hover:shadow-md focus-within:ring-2 focus-within:ring-violet-400 focus-within:border-violet-400 transition-all duration-200">
+                      <textarea
+                        class="flex-1 bg-transparent outline-none text-sm resize-none overflow-y-auto textareaStyle placeholder-gray-400"
+                        placeholder="Add comment..." rows="1" [(ngModel)]="vuln.Comment"
+                        (input)="autoGrow($event)"></textarea>
+                      <button
+                        class="ml-3 p-1 text-gray-400 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-all duration-200"
+                        title="Submit Comment" aria-label="Submit Comment" (click)="submitComment(vuln) ">
+                        <i class="fas fa-arrow-right text-sm"></i>
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-4 sm:px-6 py-6 align-top">
+                    <button
+                      class="px-4 py-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:-translate-y-0.5  bg-purple-500"
+                      (click)="openModal(vuln)">
+                      View Code
                     </button>
-                  </div>
-                </td>
-                <td class="px-6 py-4 align-top">
-                  <button class="px-4 py-2 bg-violet-600 text-white rounded hover:bg-violet-800 transition"
-                    (click)="openModal(vuln)">
-                    View Code
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div> -->
+      </div>
     </div>
   </div>
 </div>
 
-<!-- Modal -->
-<div *ngIf="showModal && modalData" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-  <div class="bg-white rounded-lg shadow-2xl max-w-xl w-full p-6 relative">
-    <button class="absolute top-2 right-4 text-3xl text-gray-400 hover:text-red-500" (click)="closeModal()"
-      aria-label="Close">&times;</button>
-    <h3 class="text-xl font-bold mb-4 text-violet-700">Vulnerability Code Details</h3>
-    <div class="mb-3">
-      <span class="font-medium">Location:</span>
-      <pre class="pt-2 px-2 text-sm overflow-x-auto"><b>File:</b>{{ modalData.File_Path }}</pre>
-      <pre class="px-2 text-sm overflow-x-auto"><b>Lines:</b>{{ modalData.Start_Line }}-{{ modalData.End_Line }}</pre>
+<!-- Enhanced Modal -->
+<div *ngIf="showModal && modalData"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+  <div
+    class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden relative animate-in duration-300">
+    <div class="bg-gradient-to-r from-violet-600 to-purple-600 px-8 py-6 relative">
+      <button
+        class="absolute top-4 right-6 text-white/80 hover:text-white text-3xl font-bold transition-colors duration-200"
+        (click)="closeModal()" aria-label="Close">&times;</button>
+      <h3 class="text-2xl font-bold text-black pr-12">Vulnerability Code Details</h3>
     </div>
-    <div class="mb-3">
-      <span class="font-medium">Proof of Concept:</span>
-      <pre class="p-2 text-sm whitespace-pre-wrap break-words">{{ modalData.POC }}</pre>
+
+    <div class="px-8 pb-8 overflow-y-auto max-h-[calc(90vh-140px)] space-y-6">
+      <div class="bg-blue-50 rounded-xl p-6 border-l-4 border-blue-400">
+        <span class="block font-bold text-lg text-gray-800 mb-3">Location</span>
+        <div class="space-y-2">
+          <div class="bg-white rounded-lg p-3 shadow-sm">
+            <span class="font-semibold text-gray-700">File:</span>
+            <code class="ml-2 text-sm bg-gray-100 px-2 py-1 rounded">{{ modalData.File_Path }}</code>
+          </div>
+          <div class="bg-white rounded-lg p-3 shadow-sm">
+            <span class="font-semibold text-gray-700">Lines:</span>
+            <code
+              class="ml-2 text-sm bg-gray-100 px-2 py-1 rounded">Start Line: {{ modalData.Start_Line }} - End Line: {{ modalData.End_Line }}</code>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="modalData.POC && modalData.POC !== 'N/A'">
+        <div class="bg-amber-50 rounded-xl p-6 border-l-4 border-amber-400">
+          <span class="block font-bold text-lg text-gray-800 mb-3">Proof of Concept</span>
+          <pre
+            class="bg-white rounded-lg p-4 text-sm whitespace-pre-wrap break-words shadow-sm border">{{ modalData.POC }}</pre>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="modalData.Remediation && modalData.Remediation !== 'N/A'">
+        <div class="bg-sky-50 rounded-xl p-6 border-l-4 border-sky-400">
+          <span class="block font-bold text-lg text-gray-800 mb-3">Remediation</span>
+          <pre
+            class="bg-white rounded-lg p-4 text-sm whitespace-pre-wrap break-words shadow-sm border">{{ modalData.Remediation }}</pre>
+        </div>
+      </ng-container>
+      <div class="bg-red-50 rounded-xl p-6 border-l-4 border-red-400">
+        <span class="block font-bold text-lg text-gray-800 mb-3">Context (Code Location)</span>
+        <pre
+          class="bg-gray-900 text-green-400 rounded-lg p-4 text-sm whitespace-pre-wrap break-words shadow-sm font-mono overflow-x-auto">{{ modalData.Original_Code }}</pre>
+      </div>
+
+      <div class="bg-green-50 rounded-xl p-6 border-l-4 border-green-400">
+        <span class="block font-bold text-lg text-gray-800 mb-3">Secure Code Example</span>
+        <pre
+          class="bg-gray-900 text-green-400 rounded-lg p-4 text-sm whitespace-pre-wrap break-words shadow-sm font-mono overflow-x-auto">{{ modalData.Secure_Code }}</pre>
+      </div>
+
+      <div *ngIf="modalData.References && modalData.References.length"
+        class="bg-purple-50 rounded-xl p-6 border-l-4 border-purple-400">
+        <span class="block font-bold text-lg text-gray-800 mb-3">References</span>
+        <ul class="space-y-2">
+          <li *ngFor="let ref of modalData.References">
+            <a [href]="ref" target="_blank"
+              class="inline-flex items-center text-blue-600 hover:text-blue-800 underline font-medium transition-colors duration-200">
+              {{ ref }}
+              <i class="fas fa-external-link-alt ml-2 text-xs"></i>
+            </a>
+          </li>
+        </ul>
+      </div>
     </div>
-    <div class="mb-3">
-      <span class="font-medium">Context (Code Location):</span>
-      <pre class="bg-gray-100 rounded p-2 text-sm whitespace-pre-wrap break-words">{{ modalData.Original_Code }}</pre>
-    </div>
-    <div class="mb-3">
-      <span class="font-medium">Secure Code Example:</span>
-      <pre class="bg-gray-100 rounded p-2 text-sm whitespace-pre-wrap break-words">{{ modalData.Secure_Code }}</pre>
-    </div>
-    <div class="mb-3" *ngIf="modalData.References && modalData.References.length">
-      <span class="font-medium">References:</span>
-      <ul class="list-disc list-inside mt-1">
-        <li *ngFor="let ref of modalData.References">
-          <a [href]="ref" target="_blank" class="text-blue-700 underline">{{ ref }}</a>
-        </li>
-      </ul>
-    </div>
-    <div class="flex justify-end">
-      <button class="px-4 py-2 bg-violet-600 text-white rounded hover:bg-violet-800 transition"
-        (click)="closeModal()">Close</button>
-    </div>
+
+
   </div>
 </div>
