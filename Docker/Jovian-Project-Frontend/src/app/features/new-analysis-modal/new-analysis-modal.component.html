@@ -40,7 +40,7 @@
         <label for="sast" class="ml-2">SAST</label>
         <input type="checkbox" name="dast" id="dast" class="ml-4" [(ngModel)]="isDAST" (ngModelChange)="updateScanType()">
         <label for="dast" class="ml-2">DAST</label>
-        <input type="checkbox" name="sca" id="sca" class="ml-4" [(ngModel)]="isSCA" (ngModelChange)="updateScanType()">
+        <input type="checkbox" name="sca" id="sca" class="ml-4" [(ngModel)]="isSCA" (ngModelChange)="onSCACheckboxChange()">
         <label for="sca" class="ml-2">SCA</label>
       </div>
       <div *ngIf="isDAST" class="mt-2">
@@ -48,6 +48,17 @@
         <input id="dastUrlInput" type="text"
           class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
           placeholder="Enter website URL for DAST" [(ngModel)]="dastUrl" name="dastUrl" />
+      </div>
+      <div *ngIf="isSCA" class="mt-2">
+        <label class="block font-medium mb-1">SCA Checklist Input:</label>
+        <div class="flex flex-col gap-2">
+          <input type="file" accept=".txt" (change)="onSCAFileSelected($event)" class="border rounded px-3 py-2" />
+          <textarea rows="3" class="border rounded px-3 py-2" placeholder="Or paste text here" (input)="onSCAInputChange($event)"></textarea>
+        </div>
+        <div *ngIf="scaTextContent" class="mt-2 text-xs text-gray-600">
+          <b>Preview:</b>
+          <pre>{{ scaTextContent }}</pre>
+        </div>
       </div>
       <div *ngIf="error" class="text-red-500 text-sm">{{ error }}</div>
       <button type="submit"

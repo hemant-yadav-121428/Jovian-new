@@ -5,7 +5,7 @@ import { HomeComponent } from './features/home/home.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ShellComponent } from './layout/shell.component';
-import { DASTComponent } from './features/dast/dast.component';
+import { DastComponent } from './features/dast/dast.component';
 import { SCAComponent } from './features/sca/sca.component';
 import { ThreatModlingComponent } from './features/threat-modling/threat-modling.component';
 import { SASTComponent } from './features/sast/sast.component';
@@ -23,10 +23,11 @@ export const routes: Routes = [
             { path: 'settings', component: SettingsComponent, data: { sidebar: 'main' } },
             { path: 'profile', component: ProfileComponent, data: { sidebar: 'main' } },
 
-            { path: 'DAST/:id', component: DASTComponent, data: { sidebar: 'detail' } },
+            { path: 'DAST', component: DastComponent, data: { sidebar: 'detail' } },
+            { path: 'DAST/:id', component: DastComponent, data: { sidebar: 'detail' } },
             { path: 'SAST/:id', component: SASTComponent, data: { sidebar: 'detail' } },
             { path: 'threat-modeling/:id', component: ThreatModlingComponent, data: { sidebar: 'detail' } },
-            { path: 'SCA/:id', component: SCAComponent, data: { sidebar: 'detail' } },
+            { path: 'SCA', component: SCAComponent, data: { sidebar: 'detail' } },
         ]
     }
 ];

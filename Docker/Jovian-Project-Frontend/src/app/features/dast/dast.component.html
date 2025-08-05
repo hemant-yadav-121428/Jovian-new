@@ -1,43 +1,142 @@
-<!-- <div class="flex items-center h-full w-full justify-center">
-  <app-page-under-construction></app-page-under-construction>
-</div> -->
-<div class="px-4 py-6">
-  <h2 class="text-3xl font-extrabold text-violet-800 mb-4">DAST Vulnerability Report (Dummy Data)</h2>
-  <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
-    <table class="min-w-full bg-white shadow-xl text-base rounded-xl">
-      <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
-        <tr>
-          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Alert Name</th>
-          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Risk</th>
-          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Description</th>
-          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Solution</th>
-          <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Instances</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let alert of displayedAlerts">
-          <td class="px-3 py-4 align-top font-semibold">{{ alert.name }}</td>
-          <td class="px-3 py-4 align-top">
-            <span [ngClass]="{
-              'bg-red-50 text-red-600 border-red-300': alert.riskdesc && alert.riskdesc.toLowerCase().includes('high'),
-              'bg-yellow-50 text-yellow-700 border-yellow-300': alert.riskdesc && alert.riskdesc.toLowerCase().includes('medium'),
-              'bg-green-50 text-green-700 border-green-300': alert.riskdesc && alert.riskdesc.toLowerCase().includes('low')
-            }" class="px-2 py-1 rounded border">
+<div class="bg-gray-100 min-h-screen font-sans">
+  <div class="max-w-7xl mx-auto py-8">
+ 
+    <!-- Header -->
+    <header class="mb-8 p-6 bg-white rounded-2xl shadow-lg">
+      <h1 class="text-4xl font-extrabold text-violet-800 text-center mb-4">
+        DAST Scanning Report
+      </h1>
+      <div class="flex flex-col md:flex-row justify-center items-center text-center space-y-2 md:space-y-0 md:space-x-8 text-gray-600">
+        <div class="flex items-center">
+          <span class="font-semibold text-base md:text-lg">Site:</span>
+          <code class="ml-2 text-blue-700">{{ dastReport?.target }}</code>
+        </div>
+        <div class="flex items-center">
+          <span class="font-semibold text-base md:text-lg">Generated on:</span>
+          <span class="ml-2">{{ dastReport?.generatedOn }}</span>
+        </div>
+        <div class="flex items-center">
+          <span class="font-semibold text-base md:text-lg">ZAP Version:</span>
+          <span class="ml-2">{{ dastReport?.zapVersion }}</span> 
+        </div>
+      </div>
+    </header>
+
+    <!-- Executive Summary -->
+    <section class="mb-10 p-6 bg-white rounded-2xl shadow-lg">
+      <h2 class="text-2xl font-bold text-violet-800 border-b pb-3 mb-6">Executive Summary</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
+        <div class="lg:col-span-2 flex justify-center">
+          <div class="w-[220px] h-[220px]">
+            <canvas id="alertPieChart" class="w-full h-full"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-3">
+          <div class="overflow-x-auto border border-blue-200 rounded-xl">
+            <table class="min-w-full bg-white text-base">
+              <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
+                <tr>
+                  <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Risk Level</th>
+                  <th class="px-3 py-4 text-center font-bold text-blue-900 uppercase tracking-wider">Number of Alerts</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-red-100 text-red-700 border-red-300">High</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.high ?? 0 }}</td>
+                </tr> 
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-yellow-100 text-yellow-700 border-yellow-300">Medium</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.medium ?? 0 }}</td>
+                </tr>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-green-100 text-green-700 border-green-300">Low</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.low ?? 0 }}</td>
+                </tr>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-blue-100 text-blue-700 border-blue-300">Informational</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.informational ?? 0 }}</td>
+                </tr>
+                <tr class="border-t border-blue-100 hover:bg-blue-50 transition">
+                  <td class="px-3 py-4 text-left font-medium">
+                    <span class="inline-block px-3 py-1 rounded-full text-sm border font-medium bg-gray-200 text-gray-700 border-gray-300">False Positives</span>
+                  </td>
+                  <td class="px-3 py-4 text-center font-semibold text-gray-700">{{ dastReport?.summary?.falsePositives ?? 0 }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alert Details -->
+    <section>
+      <h2 class="text-2xl font-bold text-violet-800 border-b pb-3 mb-6">Alert Details</h2>
+      <div class="space-y-6">
+        <div *ngFor="let alert of dastReport?.alerts" class="bg-white rounded-2xl shadow-lg overflow-hidden">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center p-4">
+            <h3 class="text-lg font-bold mb-2 md:mb-0 text-gray-800">{{ alert.name }}</h3>
+            <span class="px-3 py-1 text-sm font-semibold rounded-full border" [ngClass]="getRiskBadgeClass(alert.riskdesc)">
               {{ alert.riskdesc }}
             </span>
-          </td>
-          <td class="px-3 py-4 align-top" [innerHTML]="alert.desc"></td>
-          <td class="px-3 py-4 align-top" [innerHTML]="alert.solution"></td>
-          <td class="px-3 py-4 align-top">
-            <ul>
-              <li *ngFor="let inst of alert.instances | slice:0:3">
-                <span class="block text-xs">{{ inst.uri }}</span>
-              </li>
-              <li *ngIf="alert.instances && alert.instances.length > 3">...and more</li>
-            </ul>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          </div>
+
+          <div class="p-6 space-y-4">
+            <div>
+              <h4 class="font-bold text-gray-700 mb-2">Description</h4>
+              <div class="text-gray-600" [innerHTML]="cleanHtml(alert.desc)"></div>
+            </div>
+
+            <div>
+              <h4 class="font-bold text-gray-700 mb-2">Solution</h4>
+              <div class="text-gray-600" [innerHTML]="cleanHtml(alert.solution)"></div>
+            </div>
+
+            <div *ngIf="alert.reference">
+              <h4 class="font-bold text-gray-700 mb-2">References</h4>
+              <ul class="list-disc list-inside text-blue-700">
+                <li *ngFor="let ref of extractReferences(alert.reference)">
+                  <a [href]="ref" target="_blank" class="hover:underline">{{ ref }}</a>
+                </li>
+              </ul>
+            </div>
+
+            <div class="mt-4">
+              <h4 class="font-bold text-gray-700 mb-2">Instances ({{ alert.instances.length }})</h4>
+              <div class="overflow-x-auto w-full border border-blue-200 rounded-xl">
+                <table class="min-w-full bg-white text-sm rounded-xl">
+                  <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
+                    <tr>
+                      <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">URI</th>
+                      <th class="w-24 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Method</th>
+                      <th class="px-3 py-4 text-left font-bold text-blue-900 uppercase tracking-wider">Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let instance of alert.instances" class="border-t border-blue-100 hover:bg-blue-50 transition">
+                      <td class="p-3 break-all"><code class="text-gray-700">{{ instance.uri }}</code></td>
+                      <td class="p-3">
+                        <span class="bg-gray-200 text-gray-800 text-xs font-mono font-bold px-2 py-1 rounded">{{ instance.method }}</span>
+                      </td>
+                      <td class="p-3 break-all"><code class="text-red-600">{{ instance.evidence }}</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div> 
+      </div>
+    </section>
+
   </div>
 </div>
