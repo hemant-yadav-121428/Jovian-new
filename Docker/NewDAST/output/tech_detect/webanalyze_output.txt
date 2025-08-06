@@ -1,4 +1,1 @@
 
-http://drupal-test.infinityfreeapp.com/?i=1 (0.8s):
-    OpenResty,  (Web servers)
-    Nginx,  (Web servers, Reverse proxies)

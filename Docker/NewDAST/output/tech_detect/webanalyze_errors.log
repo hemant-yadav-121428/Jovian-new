@@ -4,3 +4,5 @@
  :: crawl count       : 0
  :: search subdomains : true
  :: follow redirects  : false
+2025/08/06 09:20:32 warning: technologies.json is older than a week
+http://testphp.vulnweb.com/ error: Failed to retrieve: Get "http://testphp.vulnweb.com/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)

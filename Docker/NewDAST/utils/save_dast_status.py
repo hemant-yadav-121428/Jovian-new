@@ -8,11 +8,10 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils.mongo import mongoengine_connect
 from mongomodel import DASTScanStatus, Info, InfoStatusEnum
 
-def save_dast_status(json_path):
+def save_dast_status(json_path, scan_id):
     mongoengine_connect()
     with open(json_path, "r") as f:
         data = json.load(f)
-    scan_id = data.get("scan_id")
     scan_doc = DASTScanStatus(
         status=data.get("status"),
         target=data.get("target"),
@@ -27,11 +26,12 @@ def save_dast_status(json_path):
             info_doc.status = InfoStatusEnum.COMPLETED
             info_doc.save()
     print(f"Saved DAST scan status to MongoDB for target: {data.get('target')}")
+    
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python save_dast_status.py <status_json_path>")
+    if len(sys.argv) != 3:
+        print("Usage: python save_dast_status.py <status_json_path> <scan_id>")
         sys.exit(1)
-    save_dast_status(sys.argv[1])
+    save_dast_status(sys.argv[1], sys.argv[2])
 
 

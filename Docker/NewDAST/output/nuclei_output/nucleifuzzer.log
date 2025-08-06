@@ -7,7 +7,7 @@
       
                                      Made by Satya Prakash (0xKayala)
 [0m
-[92mCollecting URLs for http://drupal-test.infinityfreeapp.com/?i=1...[0m using ParamSpider
+[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using ParamSpider
 \u001b[36m
 
    
@@ -24,17 +24,16 @@
 
 
 [32m[+] Total number of retries:  0[31m
-[32m[+] Total unique urls found : 0[31m
-[32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_raw.txt.tmp[31m
+[32m[+] Total unique urls found : 914[31m
+[32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___testphp.vulnweb.com__raw.txt.tmp[31m
 
-[31m[!] Total execution time      : 6.761s[0m
-cat: /app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_raw.txt.tmp: No such file or directory
-[92mCollecting URLs for http://drupal-test.infinityfreeapp.com/?i=1...[0m using Waybackurls
-[92mCollecting URLs for http://drupal-test.infinityfreeapp.com/?i=1...[0m using Gauplus
-[92mCollecting URLs for http://drupal-test.infinityfreeapp.com/?i=1...[0m using Hakrawler
-[92mCollecting URLs for http://drupal-test.infinityfreeapp.com/?i=1...[0m using Katana
-[92mDeduplicating URLs from /app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_raw.txt...[0m
-[92mRunning Nuclei on URLs from /app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_validated.txt...[0m
+[31m[!] Total execution time      : 7.188s[0m
+[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Waybackurls
+[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Gauplus
+[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Hakrawler
+[92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Katana
+[92mDeduplicating URLs from /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__raw.txt...[0m
+[92mRunning Nuclei on URLs from /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__validated.txt...[0m
 
                      __     _
    ____  __  _______/ /__  (_)
@@ -44,6 +43,7 @@ cat: /app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_r
 
 		projectdiscovery.io
 
+[[34mINF[0m] Supplied input was automatically deduplicated (1 removed).
 [[31mWRN[0m] Found 8 templates with runtime error (use -validate flag for further examination)
 [[34mINF[0m] Current nuclei version: v3.4.7 ([92mlatest[0m)
 [[34mINF[0m] Current nuclei-templates version: v10.2.6 ([92mlatest[0m)
@@ -51,7 +51,6 @@ cat: /app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_r
 [[34mINF[0m] New templates added in latest release: 41
 [[34mINF[0m] Templates loaded for current scan: 254
 [[34mINF[0m] Executing 254 signed templates from projectdiscovery/nuclei-templates
-[[34mINF[0m] Targets loaded for current scan: 2
-[[34mINF[0m] Using Interactsh Server: oast.live
-[[34mINF[0m] Scan completed in 24.621775877s. 0 matches found.
-[91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___drupal-test.infinityfreeapp.com__i_1_nuclei_results.txt for results.[0m
+[[34mINF[0m] Targets loaded for current scan: 4
+[[34mINF[0m] Scan completed in 25.125674455s. 0 matches found.
+[91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__nuclei_results.txt for results.[0m
