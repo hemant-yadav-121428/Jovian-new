@@ -1,2 +1,4 @@
 venv
-output
+output/
+Docker\NewDAST\output
+Docker\NewDAST\output\zap_output
