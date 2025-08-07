@@ -1,7 +1,7 @@
 import traceback
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware  # Import CORSMiddleware
-from flask import jsonify
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import subprocess
 import os
@@ -9,7 +9,6 @@ import json
 import uuid
 import time
 import threading
-import asyncio
 from utils.config import Config
 from bson import json_util
 import mongomodel
@@ -20,10 +19,10 @@ app = FastAPI()
 # Add the CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/app/output")
@@ -84,26 +83,16 @@ def get_scan_status(info_id: str):
 
     return status
 
-
 @app.get("/scan/{info_id}")
 def get_scan_report(info_id: str):
     try:
-        try:
-            collection  = get_mongo_collection("dast_report")
-            data = collection.find_one({"info_id":info_id})
-            Config.logger.info(f"Data fetched successfuly")
-            if not data:
-                return jsonify({"error": "No report found for this info_id"}), 404
-            return jsonify(json.loads(json_util.dumps(data))), 200
-        except Exception as e:
-            Config.logger.error(f"Error fetching the file in Mongo: {str(e)}")
-            Config.logger.error(f"Stack trace: {traceback.format_exc()}")
-            raise
-        
+        collection = get_mongo_collection("dast_report")
+        data = collection.find_one({"info_id": info_id})
+        Config.logger.info("Data fetched successfully")
+        if not data:
+            return JSONResponse(content={"error": "No report found for this info_id"}, status_code=404)
+        return JSONResponse(content=json.loads(json_util.dumps(data)), status_code=200)
     except Exception as e:
-        Config.logger.error("Error in get_sast_by_info: %s", str(e))
-        return jsonify({"error": "Internal server error"}), 500
-    
-
-
-    
+        Config.logger.error(f"Error fetching the file in Mongo: {str(e)}")
+        Config.logger.error(f"Stack trace: {traceback.format_exc()}")
+        return JSONResponse(content={"error": "Internal server error"}, status_code=500)
