@@ -33,7 +33,6 @@ export class NewAnalysisModalComponent {
   dastUrl: string | null = null;
   scan_type: string[] = [];
   scaTextContent: string | null = null;
-
   myInputValue = "Choose File: eg package.json, pom.xml";
 
   constructor(
@@ -41,6 +40,25 @@ export class NewAnalysisModalComponent {
     private router: Router,
     private refreshService: RefreshService
   ) { }
+
+  toggleType(type: string) {
+    switch (type) {
+      case 'threat_modeling':
+        this.isThreatModling = !this.isThreatModling;
+        break;
+      case 'sast':
+        this.isSAST = !this.isSAST;
+        break;
+      case 'dast':
+        this.isDAST = !this.isDAST;
+        break;
+      case 'sca':
+        this.isSCA = !this.isSCA;
+        if (!this.isSCA) this.scaTextContent = null;
+        break;
+    }
+    this.updateScanType();
+  }
 
   updateScanType() {
     this.scan_type = [];
@@ -51,7 +69,7 @@ export class NewAnalysisModalComponent {
   }
 
   async startAnalysis() {
-    this.updateScanType(); // Always update scan_type before starting
+    this.updateScanType();
     if (this.isLoading) {
       this.showPopup('Analysis is already ongoing. Please wait.');
       return;
@@ -60,12 +78,11 @@ export class NewAnalysisModalComponent {
     this.isLoading = true;
     this.error = null;
 
-    if (!this.isThreatModling && !this.isSAST && !this.isDAST && !this.isSCA) {
+    if (this.scan_type.length === 0) {
       this.handleError('Please select at least one type of analysis.');
       return;
     }
 
-    // DAST validation
     if (this.isDAST && (!this.dastUrl || this.dastUrl.trim() === '')) {
       this.handleError('Please provide a Website URL for DAST.');
       return;
@@ -73,14 +90,12 @@ export class NewAnalysisModalComponent {
 
     try {
       if (this.tab === 'url') {
-        // If only DAST is selected, repoUrl is not required
         if (this.isDAST && this.scan_type.length === 1) {
           const payload: any = { actor_id: this.actorId, scan_type: this.scan_type, dast_url: this.dastUrl };
           await this.handleAnalysis(payload, 'url');
           return;
         }
 
-        // For other scan types, repoUrl is required
         if (!this.repoUrl || this.repoUrl.trim() === '') {
           this.handleError('Repository URL cannot be empty.');
           return;
@@ -98,7 +113,6 @@ export class NewAnalysisModalComponent {
 
         const payload: any = { file: this.selectedFile, actor_id: this.actorId, scan_type: this.scan_type };
         if (this.isDAST) payload.dast_url = this.dastUrl;
-        console.log('Payload:', payload);
         await this.handleAnalysis(payload, 'local');
 
       } else {
@@ -149,13 +163,6 @@ export class NewAnalysisModalComponent {
     }
   }
 
-  onSCACheckboxChange() {
-    this.updateScanType();
-    if (!this.isSCA) {
-      this.scaTextContent = null;
-    }
-  }
-
   onSCAFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
@@ -174,7 +181,6 @@ export class NewAnalysisModalComponent {
   }
 
   showPopup(message: string) {
-    alert(message); // Temporary placeholder for better toast/notification
+    alert(message);
   }
-
 }

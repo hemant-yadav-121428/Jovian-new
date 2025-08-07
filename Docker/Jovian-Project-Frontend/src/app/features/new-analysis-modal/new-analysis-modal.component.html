@@ -9,6 +9,7 @@
       </button>
     </div>
 
+    <!-- Tabs -->
     <div class="flex">
       <button class="flex-1 py-2" [ngClass]="{
           'border-b-2 border-blue-600 text-blue-700': tab === 'url',
@@ -25,50 +26,68 @@
     </div>
 
     <form class="p-6 space-y-4">
-      <!-- Show only if Threat Modeling or SAST is selected -->
-      <div *ngIf="(isThreatModling || isSAST)">
+
+      <!-- ✅ 2x2 Analysis Type Buttons -->
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
+          [ngClass]="{
+          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isThreatModling,
+          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isThreatModling
+        }" (click)="toggleType('threat_modeling')">
+          Threat Modeling
+        </button>
+
+        <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
+          [ngClass]="{
+          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isSAST,
+          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isSAST
+        }" (click)="toggleType('sast')">
+          SAST
+        </button>
+
+        <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
+          [ngClass]="{
+          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isDAST,
+          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isDAST
+        }" (click)="toggleType('dast')">
+          DAST
+        </button>
+
+        <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
+          [ngClass]="{
+          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isSCA,
+          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isSCA
+        }" (click)="toggleType('sca')">
+          SCA
+        </button>
+      </div>
+
+      <!-- ✅ Descriptions -->
+      <div class="text-sm text-gray-600 space-y-2 mt-2">
+        <p>✅ <strong>Threat Modeling</strong> — Identifies potential security threats before development to help prevent
+          them.</p>
+        <p>✅ <strong>SAST</strong> — Checks your source code for security issues before running the program.</p>
+        <p>✅ <strong>DAST</strong> — Tests your running application to find security flaws while it’s executing.</p>
+        <p>✅ <strong>SCA</strong> — Scans third-party libraries and open-source components for known vulnerabilities.
+        </p>
+      </div>
+
+      <!-- ✅ Repository URL input -->
+      <div *ngIf="(isThreatModling || isSAST) && tab === 'url'">
         <label class="block font-medium mb-1" for="repoUrlInput">Enter Repository URL:</label>
         <input id="repoUrlInput" type="text"
           class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
           placeholder="Enter repository URL" [(ngModel)]="repoUrl" name="repoUrl" required />
       </div>
 
-      <!-- Show if uploading zip -->
+      <!-- ✅ Local ZIP upload -->
       <div *ngIf="tab === 'local'">
         <label class="block font-medium mb-1" for="fileInput">Upload ZIP File:</label>
         <input id="fileInput" type="file" class="w-full border rounded px-3 py-2" (change)="onFileSelected($event)"
           title="Upload ZIP File" />
       </div>
 
-      <!-- Checkboxes -->
-      <div>
-
-        <!-- ✅ Always Visible Descriptions -->
-        <div class="text-sm text-gray-600 space-y-2 mt-2">
-          <p>✅ <strong>Threat Modeling</strong> — Identifies potential security threats before development to help prevent them.</p>
-          <p>✅ <strong>SAST</strong> — Checks your source code for security issues before running the program.</p>
-          <p>✅ <strong>DAST</strong> — Tests your running application to find security flaws while it’s executing.</p>
-          <p>✅ <strong>SCA</strong> — Scans third-party libraries and open-source components for known vulnerabilities.</p>
-        </div>
-
-        <br class="my-4"/>
-
-        <input type="checkbox" name="threat-modling" id="threat-modling" [(ngModel)]="isThreatModling" (ngModelChange)="updateScanType()">
-        <label for="threat-modling" class="ml-2">Threat Modeling</label>
-
-        <input type="checkbox" name="sast" id="sast" class="ml-4" [(ngModel)]="isSAST" (ngModelChange)="updateScanType()">
-        <label for="sast" class="ml-2">SAST</label>
-
-        <input type="checkbox" name="dast" id="dast" class="ml-4" [(ngModel)]="isDAST" (ngModelChange)="updateScanType()">
-        <label for="dast" class="ml-2">DAST</label>
-
-        <input type="checkbox" name="sca" id="sca" class="ml-4" [(ngModel)]="isSCA" (ngModelChange)="onSCACheckboxChange()">
-        <label for="sca" class="ml-2">SCA</label>
-      </div>
-
-      
-
-      <!-- ✅ Inputs for DAST -->
+      <!-- ✅ DAST Input -->
       <div *ngIf="isDAST" class="mt-2">
         <label for="dastUrlInput" class="block font-medium mb-1">Enter Website URL for DAST:</label>
         <input id="dastUrlInput" type="text"
@@ -76,23 +95,13 @@
           placeholder="Enter website URL for DAST" [(ngModel)]="dastUrl" name="dastUrl" />
       </div>
 
-      <!-- ✅ Inputs for SCA -->
+      <!-- ✅ SCA File and Textarea -->
       <div *ngIf="isSCA" class="mt-2">
         <label class="block font-medium mb-1" for="scaFileInput">SCA Dependency File:</label>
         <div class="flex flex-col gap-2">
-          <input
-            id="scaFileInput"
-            type="file"
-            (change)="onSCAFileSelected($event)"
-            class="border rounded px-3 py-2 "
-            [placeholder]="myInputValue"
-          />
-          <textarea
-            rows="3"
-            class="border rounded px-3 py-2"
-            placeholder="Paste the content of Dependency File"
-            (input)="onSCAInputChange($event)"
-          ></textarea>
+          <input id="scaFileInput" type="file" (change)="onSCAFileSelected($event)" class="border rounded px-3 py-2" />
+          <textarea rows="3" class="border rounded px-3 py-2" placeholder="Paste the content of Dependency File"
+            (input)="onSCAInputChange($event)"></textarea>
         </div>
       </div>
 

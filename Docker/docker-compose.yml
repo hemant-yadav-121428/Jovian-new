@@ -6,6 +6,8 @@ services:
       context: ./Jovian-Project-Backend-OpenRouter
     volumes:
       - ./Jovian-Project-Backend-OpenRouter:/app
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
     ports:
       - "5166:5166"
     env_file:
@@ -13,6 +15,7 @@ services:
     environment:
       - FLASK_ENV=development
       - FLASK_DEBUG=1
+      - TZ=Asia/Kolkata
     command: flask run --host=0.0.0.0 --port=5166
     depends_on:
       - db
@@ -26,10 +29,14 @@ services:
     volumes:
       - ./Jovian-Project-Frontend:/app
       - /app/node_modules
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
     working_dir: /app
     command: npm start -- --host 0.0.0.0 --poll=2000
     ports:
       - "4200:4200"
+    environment:
+      - TZ=Asia/Kolkata
     networks:
       - jovian-network
 
@@ -39,10 +46,13 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: temp
+      TZ: Asia/Kolkata
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - jovian-network
 
@@ -51,8 +61,12 @@ services:
     restart: always
     ports:
       - "27017:27017"
+    environment:
+      - TZ=Asia/Kolkata
     volumes:
       - mongo_data:/data/db
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - jovian-network
 
@@ -64,8 +78,12 @@ services:
     environment:
       ME_CONFIG_MONGODB_SERVER: mongo
       ME_CONFIG_MONGODB_PORT: 27017
+      TZ: Asia/Kolkata
     depends_on:
       - mongo
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - jovian-network
 
@@ -78,8 +96,12 @@ services:
     volumes:
       - ./NewDAST/output:/app/output
       - ./NewDAST/config:/app/config
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
     env_file:
       - ./NewDAST/.env
+    environment:
+      - TZ=Asia/Kolkata
     networks:
       - jovian-network
     depends_on:
