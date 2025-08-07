@@ -69,19 +69,6 @@ class AIClient:
             {"role": "user", "content": prompt}
         ]
 
-        # Use GPT-4 tokenizer (DeepSeek is similar)
-        tokenizer = tiktoken.encoding_for_model("gpt-4")
-        input_token_count = sum(len(tokenizer.encode(msg["content"])) for msg in messages)
-
-        print(f"Input tokens: {input_token_count}")
-
-        # Calculate available tokens for output
-        available_output_tokens = max(0, TOTAL_TOKEN_LIMIT - input_token_count)
-
-        # Cap it if you want a maximum (optional)
-        output_token_cap = max(available_output_tokens, 4000)
-
-        print(f"Output tokens: {output_token_cap}")
 
         response = self.client.chat.completions.create(
             model=model or self.openrouter_default_model,
@@ -103,56 +90,59 @@ class AIClient:
         Returns:
             str: The system prompt
         """
-        return """You are a security expert performing code analysis.
-                Analyze the provided code for security vulnerabilities, focusing on:
-                1. OWASP Top 10 vulnerabilities
-                2. SANS Top 25 vulnerabilities
-                3. Language-specific security issues
-                4. Security best practices
-
-                IMPORTANT: Respond with ONLY the raw JSON data, without any markdown formatting or code blocks.
-                Your response should be a valid Python dictionary that can be evaluated using json.loads().
-                Do not include ```json or other markdown markers.
-
-                The response must follow this structure:
-                {
-                    "vulnerabilities": [
-                        {
-                            "id": "unique_id",
-                            "type": "VULNERABILITY_TYPE_NAME_WITH_UNDERSCORES eg. FORMAT_STRING, INSECURE_DIRECT_OBJECT_REFERENCE",
-                            "severity": "SEVERITY_LEVEL(CRITICAL/HIGH/MEDIUM/LOW/INFO)",
-                            "confidence": 0.0-1.0,
-                            "location": {
-                                "file_path": "file name",
-                                "start_line": line_number,
-                                "end_line": line_number,
-                                "start_col": column_number,
-                                "end_col": column_number,
-                                "context": "code_snippet"
-                            },
-                            "description": "Detailed description of the vulnerability",
-                            "impact": "Potential impact of exploitation",
-                            "remediation": "How to fix the vulnerability",
-                            "cwe_id": "CWE_ID",
-                            "owasp_category": "OWASP CATEGORY (Format example: A10:2021 - Server-Side Request Forgery (SSRF))",
-                            "cvss_score": "CVSS_SCORE",
-                            "references": ["REFERENCE_URL_1", "REFERENCE_URL_2"],
-                            "proof_of_concept": "POC_CODE",
-                            "secure_code_example": "SECURE_CODE_EXAMPLE",
-                            "prerequisites": ["List of prerequisites for exploitation"],
-                            "attacker_skill_level": "HIGH/MEDIUM/LOW",
-                            "public_exploit": "URL or N/A"
-                        }
-                    ],
-                    "summary": {
-                        "overall_risk": "CRITICAL/HIGH/MEDIUM/LOW",
-                        "most_critical_finding": "id with description",
-                        "mitigation_priorities": ["id1", "id2", ...]
-                    }
-                }
-
-                Note: All fields must be present, use "N/A" if not applicable. Provide explicit code snippets and line numbers for each finding. Data flow and taint analysis should be step-by-step with references to code lines. If a vulnerability matches a predefined type, use that type.
-                """
+        return (
+            "You are a security expert performing code analysis.\n"
+            "Analyze the provided code for security vulnerabilities, focusing on:\n"
+            "1. OWASP Top 10 vulnerabilities\n"
+            "2. SANS Top 25 vulnerabilities\n"
+            "3. Language-specific security issues\n"
+            "4. Security best practices\n\n"
+            "IMPORTANT:\n"
+            "- Respond ONLY with a valid JSON object, never markdown, code blocks, or explanations.\n"
+            "- Your response MUST be a valid Python dictionary that can be parsed by json.loads().\n"
+            "- DO NOT include ```json, ``` or any other formatting markers.\n"
+            "- DO NOT include any text before or after the JSON object.\n"
+            "- Ensure all required fields are present in every vulnerability object; use \"N/A\" if not applicable.\n"
+            "- Validate your output before sending to ensure it is valid JSON and matches the required structure.\n\n"
+            "The response must follow this structure:\n"
+            "{\n"
+            "    \"vulnerabilities\": [\n"
+            "        {\n"
+            "            \"id\": \"unique_id\",\n"
+            "            \"type\": \"VULNERABILITY_TYPE_NAME_WITH_UNDERSCORES eg. FORMAT_STRING, INSECURE_DIRECT_OBJECT_REFERENCE\",\n"
+            "            \"severity\": \"SEVERITY_LEVEL(CRITICAL/HIGH/MEDIUM/LOW/INFO)\",\n"
+            "            \"confidence\": 0.0-1.0,\n"
+            "            \"location\": {\n"
+            "                \"file_path\": \"file name\",\n"
+            "                \"start_line\": line_number,\n"
+            "                \"end_line\": line_number,\n"
+            "                \"start_col\": column_number,\n"
+            "                \"end_col\": column_number,\n"
+            "                \"context\": \"code_snippet\"\n"
+            "            },\n"
+            "            \"description\": \"Detailed description of the vulnerability\",\n"
+            "            \"impact\": \"Potential impact of exploitation\",\n"
+            "            \"remediation\": \"How to fix the vulnerability\",\n"
+            "            \"cwe_id\": \"CWE_ID\",\n"
+            "            \"owasp_category\": \"OWASP CATEGORY (Format example: A10:2021 - Server-Side Request Forgery (SSRF))\",\n"
+            "            \"cvss_score\": \"CVSS_SCORE\",\n"
+            "            \"references\": [\"REFERENCE_URL_1\", \"REFERENCE_URL_2\"],\n"
+            "            \"proof_of_concept\": \"POC_CODE\",\n"
+            "            \"secure_code_example\": \"SECURE_CODE_EXAMPLE\",\n"
+            "            \"prerequisites\": [\"List of prerequisites for exploitation\"],\n"
+            "            \"attacker_skill_level\": \"HIGH/MEDIUM/LOW\",\n"
+            "            \"public_exploit\": \"URL or N/A\"\n"
+            "        }\n"
+            "    ],\n"
+            "    \"summary\": {\n"
+            "        \"overall_risk\": \"CRITICAL/HIGH/MEDIUM/LOW\",\n"
+            "        \"most_critical_finding\": \"id with description\",\n"
+            "        \"mitigation_priorities\": [\"id1\", \"id2\", ...]\n"
+            "    }\n"
+            "}\n\n"
+            "Note: All fields must be present, use \"N/A\" if not applicable. Provide explicit code snippets and line numbers for each finding. Data flow and taint analysis should be step-by-step with references to code lines. If a vulnerability matches a predefined type, use that type.\n"
+            "Double-check that your output is valid JSON and matches the required structure before sending."
+        )
 
     def _validate_response(self, response: Dict[str, Any]) -> bool:
         """
