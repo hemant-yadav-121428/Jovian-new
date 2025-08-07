@@ -30,19 +30,19 @@ banner() {
 
 # Validate URL argument
 TARGET="$1"
-SCAN_ID="$2"
+INFO_ID="$2"
 
 if [ -z "$TARGET" ]; then
   echo "[!] Error: No target URL passed as argument" >&2
   exit 1
 fi
 
-if [ -z "$SCAN_ID" ]; then
+if [ -z "$INFO_ID" ]; then
   echo "[!] Error: No scan ID passed as argument" >&2
   exit 1
 fi
 
-STATUS_FILE="$SCAN_STATUS_DIR/${SCAN_ID}.json"
+STATUS_FILE="$SCAN_STATUS_DIR/${INFO_ID}.json"
 
 # Write initial status
 echo "{\"status\": \"running\", \"target\": \"$TARGET\"}" > "$STATUS_FILE"
@@ -141,7 +141,7 @@ fi
 echo "{\"status\": \"completed\", \"target\": \"$TARGET\", \"results\": $RESULTS}" > "$STATUS_FILE"
 
 # Store result in MongoDB using Python utility
-python3 /app/utils/save_dast_status.py "$STATUS_FILE" "$SCAN_ID"
+python3 /app/utils/save_dast_status.py "$STATUS_FILE" "$INFO_ID"
 
 banner "DAST Completed Successfully"
 exit 0

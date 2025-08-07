@@ -67,6 +67,8 @@ def select_relevant_files(client, file_paths: List[str], codebase_path: Path) ->
             }
         )
         response_text = response.choices[0].message.content
+        Config.logger.info(f"Model response: {response}")
+
         if not response_text.strip():
             Config.logger.error("Model returned empty response for file selection")
             raise ValueError("Model returned empty response for file selection")

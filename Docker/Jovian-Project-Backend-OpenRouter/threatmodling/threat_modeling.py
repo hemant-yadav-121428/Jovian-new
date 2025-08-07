@@ -91,7 +91,7 @@ class ThreatModeling:
             )
             raw_output = response.choices[0].message.content.strip()
 
-            Config.logger.info(f"🔍 RAW RESPONSE FROM OPENROUTER:\n{raw_output}")
+            Config.logger.info(f"🔍 RAW RESPONSE FROM OPENROUTER:\n{response}")
 
             # Clean response if it's wrapped in markdown (```json ... ```)
             json_match = re.search(r'```json\n(.*?)\n```', raw_output, re.DOTALL)

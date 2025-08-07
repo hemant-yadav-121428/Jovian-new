@@ -61,6 +61,8 @@ def generate_yaml(client, summaries: Dict[str, str]) -> str:
             }
         )
         yaml_content = response.choices[0].message.content
+        Config.logger.info(f"Model response: {response}")
+
         if not yaml_content.strip():
             Config.logger.error("Model returned empty YAML content")
             raise ValueError("Model returned empty YAML content")

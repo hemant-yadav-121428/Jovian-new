@@ -61,6 +61,7 @@ def process_file_contents(client, file_paths: Set[str], codebase_path: Path) -> 
                 }
             )
             summary = response.choices[0].message.content
+            Config.logger.info(f"Summary generated for {file_path}: {response}")
             if not summary.strip():
                 Config.logger.warning(f"No summary generated for {file_path}")
                 continue

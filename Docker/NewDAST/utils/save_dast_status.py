@@ -2,7 +2,7 @@ import sys
 import json
 from datetime import datetime
 import os
-from uuid import uuid4
+import uuid
 
 # Ensure the app root is in sys.path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,10 +13,9 @@ def save_dast_status(json_path, info_id):
     mongoengine_connect()
     with open(json_path, "r") as f:
         data = json.load(f)
-        id = uuid4()
     scan_doc = DASTScanStatus(
-        id = id,
-        info_id = info_id,
+        id=str(uuid.uuid4()),
+        info_id=Info.objects(id=str(info_id)).first(),
         status=data.get("status"),
         target=data.get("target"),
         results=data.get("results"),

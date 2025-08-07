@@ -74,6 +74,8 @@ def validate_and_save_yaml(client, yaml_content: str) -> None:
             }
         )
         corrected_yaml = response.choices[0].message.content
+        Config.logger.info(f"Model response: {response}")
+
         if not corrected_yaml.strip():
             Config.logger.error("Model returned empty corrected YAML")
             raise ValueError("Model returned empty corrected YAML")
@@ -116,7 +118,7 @@ def validate_and_save_yaml(client, yaml_content: str) -> None:
                     }
                 )
                 corrected_yaml = response.choices[0].message.content
-                Config.logger.info(f"Corrected YAML content: {corrected_yaml}")
+                Config.logger.info(f"Corrected YAML content: {response}")
                 
                 # Save final corrected response
                 with open("output/corrected_yaml_response.yaml", "a", encoding="utf-8") as f:

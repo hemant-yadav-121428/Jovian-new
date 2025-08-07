@@ -7,14 +7,6 @@ from mongoengine import (
 from enum import Enum
 
 
-class DASTScanStatus(Document):
-    meta = {'collection': 'dast_report'}
-    id = StringField(primary_key=True)
-    info_id = StringField(required=True)
-    status = StringField()
-    target = StringField()
-    results = DictField()           # Stores raw JSON/dictionary
-    created_on = DateTimeField()
 
 class ActorStatusEnum(Enum):
     ENABLE = "enable"
@@ -66,3 +58,11 @@ class InfoScan(Document):
     dast_info_id = ReferenceField(Info)
     sca_info_id = ReferenceField(Info)
 
+class DASTScanStatus(Document):
+    meta = {'collection': 'dast_report'}
+    id = StringField(primary_key=True)
+    info_id = ReferenceField(Info, required=True)
+    status = StringField()
+    target = StringField()
+    results = DictField()           # Stores raw JSON/dictionary
+    created_on = DateTimeField()

@@ -182,7 +182,7 @@ class AIClient:
         """
         try:
             content = response.choices[0].message.content
-            Config.logger.debug(f"Raw OpenRouter response: {content}")
+            Config.logger.debug(f"Raw OpenRouter response: {response}")
             content = content.strip()
             # Remove markdown code fences if present
             if content.startswith("```json"):
