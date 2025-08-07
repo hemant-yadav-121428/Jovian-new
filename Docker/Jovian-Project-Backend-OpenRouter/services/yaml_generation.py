@@ -113,19 +113,7 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
         Config.logger.error(f"Pipeline failed: {str(e)}")
         _set_info_status_failed(str(info_id))
         raise
-    finally:
-        # Delete folder extracted_repo
-        import shutil
-        base_dir = Path(os.path.abspath(__file__)).parent.parent
-        extracted_repo_dir = os.path.join(base_dir, "extracted_repo")
-        try:
-            if os.path.exists(extracted_repo_dir):
-                shutil.rmtree(extracted_repo_dir)
-                Config.logger.info(f"Deleted directory: {extracted_repo_dir}")
-            else:
-                Config.logger.info(f"Directory does not exist: {extracted_repo_dir}")
-        except Exception as e:
-            Config.logger.error(f"Failed to delete directory {extracted_repo_dir}: {e}")
+    
 
 def _set_info_status_failed(info_id):
     try:

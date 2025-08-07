@@ -89,7 +89,7 @@ def get_scan_status(info_id: str):
 def get_scan_report(info_id: str):
     try:
         try:
-            collection  = get_mongo_collection("sast_report")
+            collection  = get_mongo_collection("dast_report")
             data = collection.find_one({"info_id":info_id})
             Config.logger.info(f"Data fetched successfuly")
             if not data:

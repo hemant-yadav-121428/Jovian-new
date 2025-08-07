@@ -36,7 +36,7 @@ Successfully installed uro-1.0.2
 [32m[+] Total unique urls found : 15[31m
 [32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___zero.webappsecurity.com_raw.txt.tmp[31m
 
-[31m[!] Total execution time      : 3.997s[0m
+[31m[!] Total execution time      : 10.622s[0m
 [92mCollecting URLs for http://zero.webappsecurity.com...[0m using Waybackurls
 [92mCollecting URLs for http://zero.webappsecurity.com...[0m using Gauplus
 [92mCollecting URLs for http://zero.webappsecurity.com...[0m using Hakrawler
@@ -68,7 +68,7 @@ Nuclei Templates v10.2.6 Changelog
 [[34mINF[0m] New templates added in latest release: 41
 [[34mINF[0m] Templates loaded for current scan: 254
 [[34mINF[0m] Executing 254 signed templates from projectdiscovery/nuclei-templates
-[[34mINF[0m] Targets loaded for current scan: 54
-[[34mINF[0m] Using Interactsh Server: oast.live
-[[34mINF[0m] Scan completed in 52.176522399s. 0 matches found.
+[[34mINF[0m] Targets loaded for current scan: 58
+[[34mINF[0m] Using Interactsh Server: oast.site
+[[34mINF[0m] Scan completed in 1m. 0 matches found.
 [91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___zero.webappsecurity.com_nuclei_results.txt for results.[0m

@@ -41,19 +41,6 @@ def save_vulnerability_report(info_id: str, actor_id: str, reports_array: list) 
         raise
 
 
-def cleanup_extracted_repo():
-    try:
-        base_dir = Path(os.path.abspath(__file__)).parent.parent
-        extracted_repo_dir = os.path.join(base_dir, "extracted_repo")
-        if os.path.exists(extracted_repo_dir):
-            shutil.rmtree(extracted_repo_dir)
-            Config.logger.info(f"Deleted directory: {extracted_repo_dir}")
-        else:
-            Config.logger.info(f"Directory does not exist: {extracted_repo_dir}")
-    except Exception as e:
-        Config.logger.error(f"Failed to delete directory extracted_repo: {e}")
-
-
 def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str, info_scan_id: str):
     """
     Analyze multiple files for security vulnerabilities.
@@ -116,8 +103,6 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
                 "error": str(file_exc)
             })
 
-    # Cleanup temporary repo
-    cleanup_extracted_repo()
 
     # Save report to Mongo
     try:

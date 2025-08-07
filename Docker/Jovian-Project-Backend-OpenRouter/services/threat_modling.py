@@ -39,19 +39,6 @@ def update_info_status(info_id: str, status: InfoStatusEnum) -> None:
         Config.logger.error(f"Failed to update Info status to '{status}': {str(e)}")
 
 
-def cleanup_directory(relative_path: str) -> None:
-    """Deletes a directory if it exists."""
-    try:
-        base_dir = Path(os.path.abspath(__file__)).parent.parent
-        dir_path = os.path.join(base_dir, relative_path)
-        if os.path.exists(dir_path):
-            shutil.rmtree(dir_path)
-            Config.logger.info(f"Deleted directory: {dir_path}")
-        else:
-            Config.logger.info(f"Directory does not exist: {dir_path}")
-    except Exception as e:
-        Config.logger.error(f"Failed to delete directory {relative_path}: {e}")
-
 
 def save_threat_report_to_db(threat_analysis_json: str, info_id: str, actor_id: str) -> Union[bool, Tuple[bool, str]]:
     """
@@ -188,6 +175,3 @@ def main(yaml_file: str, info_id: str = None, actor_id: str = None, debug: bool 
         update_info_status(info_id, InfoStatusEnum.FAILED)
         return {"success": False, "message": f"Unexpected error: {str(e)}"}
 
-    finally:
-        cleanup_directory("output")
-        cleanup_directory("reports")
