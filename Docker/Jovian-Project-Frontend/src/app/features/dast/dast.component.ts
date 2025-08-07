@@ -81,7 +81,7 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
   expandedAlerts: Set<number> = new Set();
   private animationId: number | null = null;
 
-  constructor(private sanitizer: DomSanitizer, private http: HttpClient) {}
+  constructor(private sanitizer: DomSanitizer, private http: HttpClient) { }
 
   ngOnInit() {
     this.loadDastData();
@@ -96,7 +96,7 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
   loadDastData() {
     this.loading = true;
     this.error = null;
-    
+
     const scanId = localStorage.getItem('currentDASTId');
     if (!scanId) {
       this.error = 'No DAST scan ID found in local storage';
@@ -104,7 +104,7 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.http.get<any>(`http://localhost:8000/scan/${scanId}/status`).subscribe({
+    this.http.get<any>(`http://localhost:8000/scan/${scanId}`).subscribe({
       next: (response) => {
         try {
           this.dastReport = this.transformDummyData(this.processDummyData(response));
@@ -132,7 +132,7 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
   processDummyData(apiResponse: any): DummyData {
     // Handle the API response structure
     const jsonData = apiResponse;
-    
+
     // Extract data from the API response
     const zapData = jsonData.results?.zap || {};
     const siteData = zapData.site?.[0] || {};
@@ -209,22 +209,22 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
     ].filter(item => item.value > 0);
 
     const total = data.reduce((sum, item) => sum + item.value, 0);
-    
+
     if (total === 0) {
       // Enhanced empty state
       const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
       gradient.addColorStop(0, '#f9fafb');
       gradient.addColorStop(1, '#f3f4f6');
-      
+
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
       ctx.fill();
-      
+
       ctx.strokeStyle = '#e5e7eb';
       ctx.lineWidth = 3;
       ctx.stroke();
-      
+
       ctx.fillStyle = '#6b7280';
       ctx.font = 'bold 18px sans-serif';
       ctx.textAlign = 'center';
@@ -253,82 +253,82 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
     const animate = () => {
       const elapsed = Date.now() - startTime;
       animationProgress = Math.min(elapsed / animationDuration, 1);
-      
+
       // Enhanced easing function
       const easeOut = 1 - Math.pow(1 - animationProgress, 4);
-      
+
       // Clear canvas
       ctx.clearRect(0, 0, size, size);
-      
+
       // Draw segments with enhanced effects
       segments.forEach((segment, index) => {
         const segmentProgress = Math.max(0, Math.min(1, (easeOut - index * 0.08) * 1.3));
-        
+
         if (segmentProgress > 0) {
           const currentEndAngle = segment.startAngle +
             (segment.endAngle - segment.startAngle) * segmentProgress;
-          
+
           // Create gradient for segment
           const gradient = ctx.createRadialGradient(centerX, centerY, radius * 0.3, centerX, centerY, radius);
           gradient.addColorStop(0, segment.color);
           gradient.addColorStop(1, segment.gradientColor || segment.color);
-          
+
           // Draw segment with gradient
           ctx.fillStyle = gradient;
           ctx.strokeStyle = segment.borderColor;
           ctx.lineWidth = 3;
-          
+
           // Add subtle shadow
           ctx.shadowColor = 'rgba(0, 0, 0, 0.15)';
           ctx.shadowBlur = 8;
           ctx.shadowOffsetX = 2;
           ctx.shadowOffsetY = 2;
-          
+
           ctx.beginPath();
           ctx.moveTo(centerX, centerY);
           ctx.arc(centerX, centerY, radius, segment.startAngle, currentEndAngle);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          
+
           // Draw percentage labels with better positioning
           if (segmentProgress > 0.8 && segment.value > 0) {
             const labelAngle = (segment.startAngle + currentEndAngle) / 2;
             const labelRadius = radius * 0.75;
             const labelX = centerX + Math.cos(labelAngle) * labelRadius;
             const labelY = centerY + Math.sin(labelAngle) * labelRadius;
-            
+
             const percentage = Math.round((segment.value / total) * 100);
-            
+
             ctx.shadowColor = 'transparent';
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 13px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            
+
             if (percentage >= 3) { // Only show percentage if segment is large enough
               // Draw white background for text
               ctx.beginPath();
               ctx.arc(labelX, labelY, 16, 0, 2 * Math.PI);
               ctx.fill();
-              
+
               ctx.fillStyle = segment.borderColor;
               ctx.fillText(`${percentage}%`, labelX, labelY);
             }
           }
         }
       });
-      
+
       // Draw enhanced center circle for donut effect
       ctx.shadowColor = 'rgba(0, 0, 0, 0.1)';
       ctx.shadowBlur = 10;
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = 2;
-      
+
       const centerGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius * 0.45);
       centerGradient.addColorStop(0, '#ffffff');
       centerGradient.addColorStop(1, '#f8fafc');
-      
+
       ctx.fillStyle = centerGradient;
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 3;
@@ -336,7 +336,7 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
       ctx.arc(centerX, centerY, radius * 0.45, 0, 2 * Math.PI);
       ctx.fill();
       ctx.stroke();
-      
+
       // Draw total count in center with enhanced styling
       ctx.shadowColor = 'transparent';
       ctx.fillStyle = '#1e293b';
@@ -344,11 +344,11 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(total.toString(), centerX, centerY - 8);
-      
+
       ctx.font = 'bold 14px sans-serif';
       ctx.fillStyle = '#64748b';
       ctx.fillText('Total Alerts', centerX, centerY + 12);
-      
+
       if (animationProgress < 1) {
         this.animationId = requestAnimationFrame(animate);
       }
@@ -388,20 +388,20 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const summary = this.dastReport?.summary;
     if (!summary) return 0;
-    
+
     // Weighted risk levels
     const highWeight = 10;
     const mediumWeight = 5;
     const lowWeight = 2;
-    
+
     const weightedTotal = (summary.high * highWeight) + (summary.medium * mediumWeight) + (summary.low * lowWeight);
     const maxPossibleWeight = total * highWeight;
-    
+
     // A simpler and more robust scoring calculation
-    const securityScore = maxPossibleWeight > 0 
-      ? Math.round(100 - (weightedTotal / maxPossibleWeight) * 100) 
+    const securityScore = maxPossibleWeight > 0
+      ? Math.round(100 - (weightedTotal / maxPossibleWeight) * 100)
       : 100;
-    
+
     return Math.max(0, securityScore);
   }
 

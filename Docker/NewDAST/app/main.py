@@ -1,5 +1,7 @@
+import traceback
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware  # Import CORSMiddleware
+from flask import jsonify
 from pydantic import BaseModel
 import subprocess
 import os
@@ -8,7 +10,10 @@ import uuid
 import time
 import threading
 import asyncio
-import mongoengine , mongomodel
+from utils.config import Config
+from bson import json_util
+import mongomodel
+from utils.mongo import get_mongo_collection
 
 app = FastAPI()
 
@@ -30,10 +35,10 @@ SCAN_TIMEOUT_SECONDS = 1800  # 30 minutes
 
 class ScanRequest(BaseModel):
     url: str
-    scan_id: str = None  # Optional for backward compatibility
+    info_id: str = None 
 
-def stream_logs(process, scan_id):
-    log_file_path = os.path.join(OUTPUT_DIR, f"{scan_id}.log")
+def stream_logs(process, info_id):
+    log_file_path = os.path.join(OUTPUT_DIR, f"{info_id}.log")
     with open(log_file_path, "a") as log_file:
         for line in iter(process.stdout.readline, b''):
             decoded_line = line.decode()
@@ -43,26 +48,26 @@ def stream_logs(process, scan_id):
 @app.post("/scan")
 def start_scan(request: ScanRequest):
     target_url = request.url.strip()
-    scan_id = request.scan_id or str(uuid.uuid4())
-    status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
+    info_id = request.info_id 
+    status_file = os.path.join(SCAN_STATUS_DIR, f"{info_id}.json")
 
-    print(f"Starting DAST scan for URL: {target_url} with scan ID: {scan_id}")
+    print(f"Starting DAST scan for URL: {target_url} with info ID: {info_id}")
 
     with open(status_file, "w") as f:
         json.dump({"status": "running", "target": target_url, "start_time": time.time()}, f)
 
     process = subprocess.Popen(
-        ["bash", DAST_SCRIPT, target_url, scan_id],
+        ["bash", DAST_SCRIPT, target_url, info_id],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT
     )
-    threading.Thread(target=stream_logs, args=(process, scan_id), daemon=True).start()
+    threading.Thread(target=stream_logs, args=(process, info_id), daemon=True).start()
 
-    return {"scan_id": scan_id, "status": "started"}
+    return {"info_id": info_id, "status": "started"}
 
-@app.get("/scan/{scan_id}/status")
-def get_scan_status(scan_id: str):
-    status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
+@app.get("/scan/{info_id}/status")
+def get_scan_status(info_id: str):
+    status_file = os.path.join(SCAN_STATUS_DIR, f"{info_id}.json")
     if not os.path.exists(status_file):
         raise HTTPException(status_code=404, detail="Scan ID not found")
 
@@ -80,26 +85,25 @@ def get_scan_status(scan_id: str):
     return status
 
 
-@app.get("/scan/{scan_id}")
-def get_scan_status(scan_id: str):
+@app.get("/scan/{info_id}")
+def get_scan_report(info_id: str):
+    try:
+        try:
+            collection  = get_mongo_collection("dast_scan_status")
+            data = collection.find_one({"info_id":info_id})
+            Config.logger.info(f"Data fetched successfuly")
+            if not data:
+                return jsonify({"error": "No report found for this info_id"}), 404
+            return jsonify(json.loads(json_util.dumps(data))), 200
+        except Exception as e:
+            Config.logger.error(f"Error fetching the file in Mongo: {str(e)}")
+            Config.logger.error(f"Stack trace: {traceback.format_exc()}")
+            raise
+        
+    except Exception as e:
+        Config.logger.error("Error in get_sast_by_info: %s", str(e))
+        return jsonify({"error": "Internal server error"}), 500
     
 
-# @app.websocket("/ws/scan-status/{scan_id}")
-# async def websocket_scan_status(websocket: WebSocket, scan_id: str):
-#     await websocket.accept()
-#     status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
-#     try:
-#         while True:
-#             if os.path.exists(status_file):
-#                 with open(status_file, "r") as f:
-#                     status = json.load(f)
-#                 await websocket.send_json(status)
-#                 if status.get("status") != "running":
-#                     break
-#             await asyncio.sleep(2)
-#     except WebSocketDisconnect:
-#         print(f"WebSocket disconnected for scan {scan_id}")
-#     except Exception as e:
-#         print(f"Error: {e}")
-#     finally:
-#         await websocket.close()
+
+    

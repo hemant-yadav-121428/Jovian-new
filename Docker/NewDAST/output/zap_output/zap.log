@@ -1,9 +1,9 @@
 Found Java version 17.0.15
 Available memory: 7681 MB
 Using JVM args: -Xmx1920m
-603 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /root/.ZAP/config.xml
-725 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/session
-726 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/dirbuster
-727 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/fuzzers
-728 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/plugin
+411 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /root/.ZAP/config.xml
+518 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/session
+519 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/dirbuster
+520 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/fuzzers
+521 [main] INFO  org.parosproxy.paros.Constant - Creating directory /root/.ZAP/plugin
 Writing results to /app/output/zap_output/zap_alerts.json
