@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware  # Import CORSMiddleware
 from pydantic import BaseModel
 import subprocess
 import os
@@ -7,8 +8,18 @@ import uuid
 import time
 import threading
 import asyncio
+import mongoengine , mongomodel
 
 app = FastAPI()
+
+# Add the CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods
+    allow_headers=["*"],  # Allows all headers
+)
 
 OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/app/output")
 SCAN_STATUS_DIR = os.path.join(OUTPUT_DIR, "scan_status")
@@ -17,11 +28,9 @@ DAST_SCRIPT = "./dast.sh"
 
 SCAN_TIMEOUT_SECONDS = 1800  # 30 minutes
 
-
 class ScanRequest(BaseModel):
     url: str
     scan_id: str = None  # Optional for backward compatibility
-
 
 def stream_logs(process, scan_id):
     log_file_path = os.path.join(OUTPUT_DIR, f"{scan_id}.log")
@@ -30,11 +39,6 @@ def stream_logs(process, scan_id):
             decoded_line = line.decode()
             print(decoded_line, end='')
             log_file.write(decoded_line)
-
-
-
-
-
 
 @app.post("/scan")
 def start_scan(request: ScanRequest):
@@ -56,7 +60,6 @@ def start_scan(request: ScanRequest):
 
     return {"scan_id": scan_id, "status": "started"}
 
-
 @app.get("/scan/{scan_id}/status")
 def get_scan_status(scan_id: str):
     status_file = os.path.join(SCAN_STATUS_DIR, f"{scan_id}.json")
@@ -76,6 +79,10 @@ def get_scan_status(scan_id: str):
 
     return status
 
+
+@app.get("/scan/{scan_id}")
+def get_scan_status(scan_id: str):
+    
 
 # @app.websocket("/ws/scan-status/{scan_id}")
 # async def websocket_scan_status(websocket: WebSocket, scan_id: str):

@@ -7,6 +7,15 @@
       
                                      Made by Satya Prakash (0xKayala)
 [0m
+Collecting uro
+  Downloading uro-1.0.2.tar.gz (10 kB)
+  Preparing metadata (setup.py): started
+  Preparing metadata (setup.py): finished with status 'done'
+Installing collected packages: uro
+  DEPRECATION: uro is being installed using the legacy 'setup.py install' method, because it does not have a 'pyproject.toml' and the 'wheel' package is not installed. pip 23.1 will enforce this behaviour change. A possible replacement is to enable the '--use-pep517' option. Discussion can be found at https://github.com/pypa/pip/issues/8559
+  Running setup.py install for uro: started
+  Running setup.py install for uro: finished with status 'done'
+Successfully installed uro-1.0.2
 [92mCollecting URLs for http://testphp.vulnweb.com/...[0m using ParamSpider
 \u001b[36m
 
@@ -24,10 +33,10 @@
 
 
 [32m[+] Total number of retries:  0[31m
-[32m[+] Total unique urls found : 914[31m
+[32m[+] Total unique urls found : 892[31m
 [32m[+] Output is saved here :[31m [36m/app/output/nucleifuzzer.json/http___testphp.vulnweb.com__raw.txt.tmp[31m
 
-[31m[!] Total execution time      : 7.188s[0m
+[31m[!] Total execution time      : 9.146s[0m
 [92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Waybackurls
 [92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Gauplus
 [92mCollecting URLs for http://testphp.vulnweb.com/...[0m using Hakrawler
@@ -43,6 +52,15 @@
 
 		projectdiscovery.io
 
+[[34mINF[0m] Your current nuclei-templates  are outdated. Latest is v10.2.6
+[[34mINF[0m] Successfully updated nuclei-templates (v10.2.6) to /root/nuclei-templates. GoodLuck!
+
+Nuclei Templates v10.2.6 Changelog
++-------+-------+----------+---------+
+| TOTAL | ADDED | MODIFIED | REMOVED |
++-------+-------+----------+---------+
+|  2158 |     7 |     2151 |       0 |
++-------+-------+----------+---------+
 [[34mINF[0m] Supplied input was automatically deduplicated (1 removed).
 [[31mWRN[0m] Found 8 templates with runtime error (use -validate flag for further examination)
 [[34mINF[0m] Current nuclei version: v3.4.7 ([92mlatest[0m)
@@ -52,5 +70,5 @@
 [[34mINF[0m] Templates loaded for current scan: 254
 [[34mINF[0m] Executing 254 signed templates from projectdiscovery/nuclei-templates
 [[34mINF[0m] Targets loaded for current scan: 4
-[[34mINF[0m] Scan completed in 25.125674455s. 0 matches found.
+[[34mINF[0m] Scan completed in 24.86251249s. 0 matches found.
 [91mNucleiFuzzing is completed! Check /app/output/nucleifuzzer.json/http___testphp.vulnweb.com__nuclei_results.txt for results.[0m

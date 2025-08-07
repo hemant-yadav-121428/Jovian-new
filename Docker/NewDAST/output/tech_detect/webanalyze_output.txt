@@ -1,1 +1,6 @@
 
+http://testphp.vulnweb.com/ (0.6s):
+    PHP, 5.6.40 (Programming languages)
+    DreamWeaver,  (Editors)
+    Ubuntu,  (Operating systems)
+    Nginx, 1.19.0 (Web servers, Reverse proxies)
