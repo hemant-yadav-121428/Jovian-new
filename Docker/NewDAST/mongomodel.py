@@ -8,9 +8,9 @@ from enum import Enum
 
 
 class DASTScanStatus(Document):
-    meta = {'collection': 'dast_scan_status'}
+    meta = {'collection': 'dast_report'}
     id = StringField(primary_key=True)
-    info_id = StringField(required=True)
+    info_id = StringField(primary_key=True)
     status = StringField()
     target = StringField()
     results = DictField()           # Stores raw JSON/dictionary
