@@ -5,3 +5,4 @@ python-multipart
 pymongo
 mongoengine
 python-dotenv
+flask

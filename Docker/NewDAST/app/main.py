@@ -1,5 +1,5 @@
 import traceback
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware  # Import CORSMiddleware
 from flask import jsonify
 from pydantic import BaseModel

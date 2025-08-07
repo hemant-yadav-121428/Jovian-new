@@ -145,8 +145,7 @@ def main(yaml_file: str, info_id: str = None, actor_id: str = None, debug: bool 
         service_name = service_info.get('Description', {}).get('Name', 'Report')
         Config.set_output_file(service_name)
 
-        if info_id:
-            update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
+        
 
         if info_id is None:
             info_id = str(uuid.uuid4())

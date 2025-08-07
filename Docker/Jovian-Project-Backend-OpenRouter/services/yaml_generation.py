@@ -17,6 +17,18 @@ from utils.config import Config
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
+def update_info_status(info_id: str, status: InfoStatusEnum) -> None:
+    """Update the status of Info document in MongoDB."""
+    try:
+        info = Info.objects(id=str(info_id)).first()
+        if info:
+            info.status = status
+            info.save()
+            Config.logger.info(f"Updated Info {info_id} status to '{status}'")
+    except Exception as e:
+        Config.logger.error(f"Failed to update Info status to '{status}': {str(e)}")
+
+
 def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
     """Main function to run the YAML generator pipeline."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -50,6 +62,7 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
     info.save()
     Config.logger.info(f"Created Info entry with status 'Not_Started': {info.to_json()}")
 
+
     # --- Immediately update InfoScan.tm_info_id ---
     if info_scan_id:
         info_scan = InfoScan.objects(id=info_scan_id).first()
@@ -57,6 +70,12 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
             info_scan.tm_info_id = info
             info_scan.save()
             Config.logger.info(f"Updated InfoScan {info_scan_id} tm_info_id with Info {info_id}")
+        
+    if not info_id:
+        update_info_status(info_id, InfoStatusEnum.FAILED)
+        return
+
+    update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
 
     # Initialize OpenAI client with OpenRouter API
     client = OpenAI(
