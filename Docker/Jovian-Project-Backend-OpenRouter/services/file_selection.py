@@ -1,4 +1,5 @@
 import os
+import shutil
 from typing import Tuple, Union
 import requests
 import zipfile
@@ -40,22 +41,35 @@ def save_zip(zip_file_content, actor_id=None):
 def extract_zip(zip_path, actor_id=None):
     """Extract zip and run main pipeline on extracted folder, then delete the zip."""
     extract_dir = Path("extracted_repo")
+
+    # If the directory exists, delete it
+    if extract_dir.exists() and extract_dir.is_dir():
+        shutil.rmtree(extract_dir)
+
+    # Create a fresh directory
+    extract_dir.mkdir(parents=True, exist_ok=True)
+
+    # Extract the zip file
     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
         zip_ref.extractall(extract_dir)
     Config.logger.info(f"Extracted zip to {extract_dir}")
+
     # Delete the zip file after extraction
     try:
         os.remove(zip_path)
         Config.logger.info(f"Deleted zip file: {zip_path}")
     except Exception as e:
         Config.logger.error(f"Failed to delete zip file {zip_path}: {e}")
-    # Find the top-level directory in the zip
+
+    # Find the top-level directory in the extracted folder
     extracted_dirs = [d for d in extract_dir.iterdir() if d.is_dir()]
     if extracted_dirs:
         codebase_path = extracted_dirs[0]
     else:
         codebase_path = extract_dir
+
     return main(codebase_path, actor_id=actor_id)
+
 
 def main(codebase_path, actor_id=None):
     """Main function to run the YAML generator pipeline."""
@@ -110,27 +124,3 @@ def _set_info_status_failed(info_id):
             Config.logger.info(f"Set Info {info_id} status to 'Failed'")
     except Exception as e:
         Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")
-
-def save_actorinfo(info_id: str, actor_id: str) -> Union[bool, Tuple[bool, str]]:
-    """
-    Saves actor information to MongoDB.
-    Args:
-        info_id (str): The info ID.
-        actor_id (str): The actor ID.
-    """
-    try:
-        info_ref = Info.objects(id=str(info_id)).first()
-        info_actor = InfoActor(
-            id=str(uuid.uuid4()),
-            info_id=info_ref,
-            actor_id=actor_id,
-            is_updated=False,
-            updated_on=datetime.now(),
-            comment='Please provide comment'
-        )
-        Config.logger.info(f"Inserting new InfoActor: {info_actor}")
-        info_actor.save()
-        return True
-    except Exception as e:
-        Config.logger.error(f"Unexpected Error saving InfoActor: {str(e)}")
-        return False, f"Unexpected Error saving InfoActor: {str(e)}"

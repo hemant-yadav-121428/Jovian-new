@@ -3,6 +3,7 @@ import re
 import os
 from datetime import datetime
 from utils.config import Config
+from services.model_lock import model_lock
 from openai import OpenAI
 
 class ThreatModeling:
@@ -79,16 +80,17 @@ class ThreatModeling:
         """
 
         try:
-            response = self.client.chat.completions.create(
-                model="deepseek/deepseek-chat-v3-0324:free",
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=1500,
-                temperature=self.temperature,
-                extra_headers={
-                    "HTTP-Referer": "your-site-url",  # Optional
-                    "X-Title": "your-site-name"       # Optional
-                }
-            )
+            with model_lock:
+                response = self.client.chat.completions.create(
+                    model="deepseek/deepseek-chat-v3-0324:free",
+                    messages=[{"role": "user", "content": prompt}],
+                    max_tokens=1500,
+                    temperature=self.temperature,
+                    extra_headers={
+                        "HTTP-Referer": "your-site-url",  # Optional
+                        "X-Title": "your-site-name"       # Optional
+                    }
+                )
             raw_output = response.choices[0].message.content.strip()
 
             Config.logger.info(f"🔍 RAW RESPONSE FROM OPENROUTER:\n{response}")

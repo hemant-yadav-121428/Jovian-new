@@ -1,3 +1,4 @@
+from datetime import datetime
 import traceback
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,9 +13,12 @@ import threading
 from utils.config import Config
 from bson import json_util
 import mongomodel
-from utils.mongo import get_mongo_collection
+from utils.mongo import get_mongo_collection, mongoengine_connect
+
 
 app = FastAPI()
+mongoengine_connect()
+
 
 # Add the CORS middleware
 app.add_middleware(
@@ -34,7 +38,7 @@ SCAN_TIMEOUT_SECONDS = 1800  # 30 minutes
 
 class ScanRequest(BaseModel):
     url: str
-    info_id: str = None 
+    info_scan_id: str = None 
 
 def stream_logs(process, info_id):
     log_file_path = os.path.join(OUTPUT_DIR, f"{info_id}.log")
@@ -44,19 +48,58 @@ def stream_logs(process, info_id):
             print(decoded_line, end='')
             log_file.write(decoded_line)
 
+
+def update_info_status(info_id: str, status: mongomodel.InfoStatusEnum):
+    """Update Info.status in MongoDB."""
+    try:
+        info = mongomodel.Info.objects(id=str(info_id)).first()
+        if info:
+            info.status = status
+            info.save()
+            Config.logger.info(f"Updated Info {info_id} status to '{status}'")
+    except Exception as e:
+        Config.logger.error(f"Failed to update Info status to '{status}': {str(e)}")
+
 @app.post("/scan")
 def start_scan(request: ScanRequest):
-    target_url = request.url.strip()
-    info_id = request.info_id 
+    dast_url = request.url.strip()
+    info_scan_id = request.info_scan_id
+    info_id = str(uuid.uuid4())
     status_file = os.path.join(SCAN_STATUS_DIR, f"{info_id}.json")
 
-    print(f"Starting DAST scan for URL: {target_url} with info ID: {info_id}")
+        # --- Create Info entry here ---\
+    info = mongomodel.Info(
+        id=info_id,
+        name=dast_url,
+        repo_name=dast_url,
+        scan_date=datetime.utcnow(),
+        is_updated=False,
+        is_deleted=False,
+        status=mongomodel.InfoStatusEnum.NOT_STARTED
+    )
+    info.save()
+    Config.logger.info(f"Created Info entry with status 'Not_Started': {info.to_json()}")
+
+    # --- Immediately update InfoScan.dast_info_id ---
+    info_scan = mongomodel.InfoScan.objects(id=info_scan_id).first()
+    if info_scan:
+        info_scan.dast_info_id = info
+        info_scan.save()
+        Config.logger.info(f"Updated InfoScan {info_scan_id} dast_info_id with Info {info_id}")
+
+    if not info_id:
+        update_info_status(info_id, mongomodel.InfoStatusEnum.FAILED)
+        return
+
+    update_info_status(info_id, mongomodel.InfoStatusEnum.IN_PROGRESS)
+
+    print(f"Starting DAST scan for URL: {dast_url} with info ID: {info_id}")
 
     with open(status_file, "w") as f:
-        json.dump({"status": "running", "target": target_url, "start_time": time.time()}, f)
+        json.dump({"status": "running", "target": dast_url, "start_time": time.time()}, f)
 
     process = subprocess.Popen(
-        ["bash", DAST_SCRIPT, target_url, info_id],
+        ["bash", DAST_SCRIPT, dast_url, info_id],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT
     )

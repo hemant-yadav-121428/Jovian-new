@@ -2,7 +2,7 @@ from utils.config import Config
 import os
 from typing import List, Set
 from pathlib import Path
-
+from services.model_lock import model_lock
 def load_prompt(template_path: str) -> str:
     """
     Load a prompt template from a file.
@@ -23,6 +23,8 @@ def load_prompt(template_path: str) -> str:
         Config.logger.error(f"Prompt file {template_path} not found")
         raise
 
+
+
 def select_relevant_files(client, file_paths: List[str], codebase_path: Path) -> Set[str]:
     """
     Select relevant files from the codebase using the model.
@@ -38,12 +40,11 @@ def select_relevant_files(client, file_paths: List[str], codebase_path: Path) ->
     Raises:
         ValueError: If model response is invalid or file selection fails.
     """
-    # Load file selection prompt
+    # --- Step 1: Load file selection prompt ---
     base_dir = os.path.dirname(os.path.abspath(__file__))
     prompt_path = os.path.join(base_dir, "config", "file_selection_prompt.txt")
     prompt_template = load_prompt(prompt_path)
-    
-    # Format file paths into a string
+
     file_list = "\n".join(file_paths)
     try:
         prompt = prompt_template.format(file_list=file_list)
@@ -51,36 +52,51 @@ def select_relevant_files(client, file_paths: List[str], codebase_path: Path) ->
         Config.logger.error(f"Prompt formatting failed: missing placeholder {e}")
         raise ValueError(f"Prompt formatting failed: missing placeholder {e}")
 
-    # Log client configuration for debugging
     Config.logger.info("Using OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
-    # Send to model for file selection using conversational task
+    # --- Step 2: Send to model ---
     try:
         Config.logger.info("Selecting relevant files with model")
-        response = client.chat.completions.create(
-            model="deepseek/deepseek-chat-v3-0324:free",
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=2000,
-            extra_headers={
-                "HTTP-Referer": "your-site-url",  # Optional: replace with your site URL
-                "X-Title": "your-site-name"       # Optional: replace with your site name
-            }
-        )
-        response_text = response.choices[0].message.content
-        Config.logger.info(f"Model response: {response}")
+        with model_lock:
+            response = client.chat.completions.create(
+                model="deepseek/deepseek-chat-v3-0324:free",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=2000,
+                extra_headers={
+                    "HTTP-Referer": "your-site-url",
+                    "X-Title": "your-site-name"
+                }
+            )
 
-        if not response_text.strip():
-            Config.logger.error("Model returned empty response for file selection")
+        # Convert to dict for safe parsing
+        resp_dict = response if isinstance(response, dict) else response.model_dump()
+        Config.logger.debug(f"Raw model response: {resp_dict}")
+
+        # --- Step 3: Validate response structure ---
+        if "error" in resp_dict:
+            raise ValueError(f"Model API returned error: {resp_dict['error']}")
+        choices = resp_dict.get("choices")
+        if not choices or not choices[0].get("message") or not choices[0]["message"].get("content"):
+            raise ValueError("Model API returned no choices or empty content")
+
+        response_text = choices[0]["message"]["content"].strip()
+        if not response_text:
             raise ValueError("Model returned empty response for file selection")
 
-        # Parse response (expecting newline-separated file paths)
-        selected_files = {line.strip() for line in response_text.splitlines() if line.strip() in file_paths}
+        # --- Step 4: Parse response ---
+        selected_files = {
+            line.strip()
+            for line in response_text.splitlines()
+            if line.strip() in file_paths
+        }
+
         if not selected_files:
             Config.logger.warning("No valid files selected by model")
         else:
             Config.logger.info(f"Selected {len(selected_files)} files: {selected_files}")
+
         return selected_files
 
     except Exception as e:
-        Config.logger.error(f"Model inference failed for file selection: {str(e)}")
-        raise ValueError(f"Model inference failed for file selection: {str(e)}")
+        Config.logger.error(f"Model inference failed for file selection: {e}")
+        raise ValueError(f"Model inference failed for file selection: {e}")

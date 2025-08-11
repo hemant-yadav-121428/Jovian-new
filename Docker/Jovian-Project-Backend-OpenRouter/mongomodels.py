@@ -63,7 +63,7 @@ class InfoScan(Document):
     meta = {'collection': 'info_scan'}
     id = StringField(primary_key=True)
     date = DateTimeField()
-    actor_id = ReferenceField(Actor, required=True)
+    actor_id = ReferenceField(Actor)
     sast_info_id = ReferenceField(Info)
     tm_info_id = ReferenceField(Info)
     dast_info_id = ReferenceField(Info)

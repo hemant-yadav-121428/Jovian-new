@@ -2,6 +2,7 @@ from utils.config import Config
 import os
 from typing import Dict, Set
 from pathlib import Path
+from services.model_lock import model_lock
 
 def load_prompt(template_path: str) -> str:
     """
@@ -45,29 +46,55 @@ def process_file_contents(client, file_paths: Set[str], codebase_path: Path) -> 
 
     for file_path in file_paths:
         try:
-            # Resolve full path
+            # Read file
             full_path = codebase_path / file_path
             with open(full_path, 'r', encoding='utf-8') as file:
                 content = file.read()
-            prompt = prompt_template.format(file_content=content, file_path=file_path)
-            Config.logger.info(f"Processing file: {file_path}")
-            response = client.chat.completions.create(
-                model="deepseek/deepseek-chat-v3-0324:free",
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=1000,
-                extra_headers={
-                    "HTTP-Referer": "your-site-url",  # Optional: replace with your site URL
-                    "X-Title": "your-site-name"       # Optional: replace with your site name
-                }
-            )
-            summary = response.choices[0].message.content
-            Config.logger.info(f"Summary generated for {file_path}: {response}")
-            if not summary.strip():
-                Config.logger.warning(f"No summary generated for {file_path}")
+
+            # Format prompt
+            try:
+                prompt = prompt_template.format(file_content=content, file_path=file_path)
+            except KeyError as e:
+                Config.logger.error(f"Prompt formatting failed for {file_path}: missing placeholder {e}")
                 continue
+
+            Config.logger.info(f"Processing file: {file_path}")
+
+            # Model call
+            with model_lock:
+                response = client.chat.completions.create(
+                    model="deepseek/deepseek-chat-v3-0324:free",
+                    messages=[{"role": "user", "content": prompt}],
+                    max_tokens=1000,
+                    extra_headers={
+                        "HTTP-Referer": "your-site-url",
+                        "X-Title": "your-site-name"
+                    }
+                )
+
+            # Convert to dict if needed
+            resp_dict = response if isinstance(response, dict) else response.model_dump()
+            Config.logger.debug(f"Raw model response for {file_path}: {resp_dict}")
+
+            # Validate response
+            if "error" in resp_dict:
+                Config.logger.warning(f"Model API returned error for {file_path}: {resp_dict['error']}")
+                continue
+            choices = resp_dict.get("choices")
+            if not choices or not choices[0].get("message") or not choices[0]["message"].get("content"):
+                Config.logger.warning(f"Model returned no valid content for {file_path}")
+                continue
+
+            summary = choices[0]["message"]["content"].strip()
+            if not summary:
+                Config.logger.warning(f"Model returned empty summary for {file_path}")
+                continue
+
             summaries[file_path] = summary
+            Config.logger.info(f"Summary generated for {file_path}")
+
         except Exception as e:
-            Config.logger.error(f"Failed to process {file_path}: {str(e)}")
+            Config.logger.error(f"Failed to process {file_path}: {e}")
             continue
 
     return summaries

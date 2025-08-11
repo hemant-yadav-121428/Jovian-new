@@ -1,6 +1,7 @@
 from utils.config import Config
 import yaml
 import os
+from services.model_lock import model_lock 
 
 def load_prompt(template_path: str) -> str:
     """
@@ -21,6 +22,12 @@ def load_prompt(template_path: str) -> str:
     except FileNotFoundError:
         Config.logger.error(f"Prompt file {template_path} not found")
         raise
+import os
+import yaml
+from utils.config import Config
+from threading import Lock
+
+model_lock = Lock()  # Ensure thread safety for model calls
 
 def validate_and_save_yaml(client, yaml_content: str) -> None:
     """
@@ -33,21 +40,23 @@ def validate_and_save_yaml(client, yaml_content: str) -> None:
     Raises:
         ValueError: If validation or saving fails.
     """
-    # Strip Markdown markers from input YAML
+    # --- Step 1: Clean incoming YAML content ---
     yaml_content = yaml_content.strip()
     if yaml_content.startswith("```yaml"):
-        yaml_content = yaml_content.replace("```yaml", "", 1).strip()
+        yaml_content = yaml_content[len("```yaml"):].strip()
+    elif yaml_content.startswith("```"):
+        yaml_content = yaml_content[len("```"):].strip()
     if yaml_content.endswith("```"):
         yaml_content = yaml_content.rsplit("```", 1)[0].strip()
+
     Config.logger.info(f"Cleaned input YAML content: {yaml_content}")
 
+    # --- Step 2: Load prompt template ---
     base_dir = os.path.dirname(os.path.abspath(__file__))
     prompt_path = os.path.join(base_dir, "config", "correction_prompt.txt")
     prompt_template = load_prompt(prompt_path)
 
-
-    errors = ""  # Placeholder for errors; will be populated if parsing fails
-    
+    errors = ""
     try:
         yaml.safe_load(yaml_content)
     except yaml.YAMLError as e:
@@ -62,39 +71,48 @@ def validate_and_save_yaml(client, yaml_content: str) -> None:
 
     Config.logger.info("Using OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
+    # --- Step 3: Ask model to validate/correct YAML ---
     try:
         Config.logger.info("Validating YAML with model")
-        response = client.chat.completions.create(
-            model="deepseek/deepseek-chat-v3-0324:free",
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=4000,
-            extra_headers={
-                "HTTP-Referer": "your-site-url",  # Optional: replace with your site URL
-                "X-Title": "your-site-name"       # Optional: replace with your site name
-            }
-        )
-        corrected_yaml = response.choices[0].message.content
-        Config.logger.info(f"Model response: {response}")
+        with model_lock:
+            response = client.chat.completions.create(
+                model="deepseek/deepseek-chat-v3-0324:free",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=4000,
+                extra_headers={
+                    "HTTP-Referer": "your-site-url",
+                    "X-Title": "your-site-name"
+                }
+            )
 
-        if not corrected_yaml.strip():
-            Config.logger.error("Model returned empty corrected YAML")
+        resp_dict = response if isinstance(response, dict) else response.model_dump()
+        Config.logger.debug(f"Raw model response: {resp_dict}")
+
+        if "error" in resp_dict:
+            raise ValueError(f"Model API returned error: {resp_dict['error']}")
+
+        choices = resp_dict.get("choices")
+        if not choices or not choices[0].get("message") or not choices[0]["message"].get("content"):
+            raise ValueError("Model API returned no choices or empty content")
+
+        corrected_yaml = choices[0]["message"]["content"].strip()
+
+        if not corrected_yaml:
             raise ValueError("Model returned empty corrected YAML")
 
-        # Save raw corrected response
         os.makedirs("output", exist_ok=True)
         with open("output/corrected_yaml_response.yaml", "w", encoding="utf-8") as f:
             f.write(corrected_yaml)
-        Config.logger.info("Saved corrected YAML model response to output/corrected_yaml_response.yaml")
 
-        # Strip Markdown code block markers
-        corrected_yaml = corrected_yaml.strip()
-        if corrected_yaml.startswith("```yaml") or corrected_yaml.startswith("```"):
-            corrected_yaml = corrected_yaml.lstrip("```yaml").lstrip("```").strip()
+        # --- Step 4: Clean corrected YAML from model ---
+        if corrected_yaml.startswith("```yaml"):
+            corrected_yaml = corrected_yaml[len("```yaml"):].strip()
+        elif corrected_yaml.startswith("```"):
+            corrected_yaml = corrected_yaml[len("```"):].strip()
         if corrected_yaml.endswith("```"):
             corrected_yaml = corrected_yaml.rsplit("```", 1)[0].strip()
-        Config.logger.info(f"Processed YAML content: {corrected_yaml}")
 
-        # Generic validation: check for non-empty project name
+        # --- Step 5: Check for generic project name ---
         try:
             parsed_yaml = yaml.safe_load(corrected_yaml)
             project_name = parsed_yaml.get("Description", {}).get("Name", "")
@@ -108,40 +126,42 @@ def validate_and_save_yaml(client, yaml_content: str) -> None:
                     "Avoid generic terms like 'Example System'. "
                     "Return only the corrected YAML:\n" + corrected_yaml
                 )
-                response = client.chat.completions.create(
-                    model="deepseek/deepseek-chat-v3-0324:free",
-                    messages=[{"role": "user", "content": correction_prompt}],
-                    max_tokens=4000,
-                    extra_headers={
-                        "HTTP-Referer": "your-site-url",  # Optional: replace with your site URL
-                        "X-Title": "your-site-name"       # Optional: replace with your site name
-                    }
-                )
-                corrected_yaml = response.choices[0].message.content
-                Config.logger.info(f"Corrected YAML content: {response}")
-                
-                # Save final corrected response
-                with open("output/corrected_yaml_response.yaml", "a", encoding="utf-8") as f:
-                    f.write("\n---\n" + corrected_yaml)
-                Config.logger.info("Appended final corrected YAML to output/corrected_yaml_response.yaml")
+                with model_lock:
+                    resp2 = client.chat.completions.create(
+                        model="deepseek/deepseek-chat-v3-0324:free",
+                        messages=[{"role": "user", "content": correction_prompt}],
+                        max_tokens=4000,
+                        extra_headers={
+                            "HTTP-Referer": "your-site-url",
+                            "X-Title": "your-site-name"
+                        }
+                    )
+                resp2_dict = resp2 if isinstance(resp2, dict) else resp2.model_dump()
+                if "error" in resp2_dict:
+                    raise ValueError(f"Correction model call returned error: {resp2_dict['error']}")
+                choices2 = resp2_dict.get("choices")
+                if choices2 and choices2[0].get("message") and choices2[0]["message"].get("content"):
+                    corrected_yaml = choices2[0]["message"]["content"].strip()
+                    with open("output/corrected_yaml_response.yaml", "a", encoding="utf-8") as f:
+                        f.write("\n---\n" + corrected_yaml)
         except yaml.YAMLError:
-            pass  # Handled below
+            pass  # Will handle later if still invalid
 
-        # Validate YAML syntax
+        # --- Step 6: Final YAML syntax validation ---
         try:
             yaml.safe_load(corrected_yaml)
         except yaml.YAMLError as e:
-            Config.logger.warning(f"YAML validation failed: {str(e)}. Saving raw yaml_content as fallback")
-            with open("output/architecture.yaml", "w") as f:
+            Config.logger.warning(f"YAML validation failed: {e}. Saving raw yaml_content as fallback")
+            with open("output/architecture.yaml", "w", encoding="utf-8") as f:
                 f.write(yaml_content)
             Config.logger.info("Raw YAML saved to output/architecture.yaml as fallback")
             return
 
-        # Save to file
-        with open("output/architecture.yaml", "w") as f:
+        # --- Step 7: Save final validated YAML ---
+        with open("output/architecture.yaml", "w", encoding="utf-8") as f:
             f.write(corrected_yaml)
         Config.logger.info("YAML validated and saved to output/architecture.yaml")
 
     except Exception as e:
-        Config.logger.error(f"Failed to validate or save YAML: {str(e)}")
-        raise ValueError(f"Failed to validate or save YAML: {str(e)}")
+        Config.logger.error(f"Failed to validate or save YAML: {e}")
+        raise ValueError(f"Failed to validate or save YAML: {e}")

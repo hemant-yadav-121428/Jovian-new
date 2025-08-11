@@ -6,11 +6,11 @@ import requests
 from services.file_selection import download_github_repo
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
+# from services.sca import sca_main  # ✅ Assume this exists
 from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
-from datetime import datetime, timedelta, timezone
+import datetime 
 
 pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
-IST = timezone(timedelta(hours=5, minutes=30))
 
 
 @pipeline_bp.route('/analysis/all', methods=['POST'])
@@ -22,17 +22,15 @@ def api():
     actor_id = data.get('actor_id')
     scan_type = data.get('scan_type', [])
     dast_url = data.get('dast_url')
+    sca_content = data.get('sca_content')  # ✅ NEW for SCA
 
-    # Time and ID setup
-    now_utc = datetime.now(timezone.utc)
-    date = now_utc.astimezone(IST) + timedelta(hours=5, minutes=30) if os.path.exists("/.dockerenv") else now_utc.astimezone(IST)
 
     info_scan_id = str(uuid4())
     actor_ref = Actor.objects(id=actor_id).first()
 
     info_scan = InfoScan(
         id=info_scan_id,
-        date=date,
+        date=datetime.datetime.utcnow(),
         actor_id=actor_ref,
         sast_info_id=None,
         tm_info_id=None,
@@ -42,89 +40,64 @@ def api():
     info_scan.save()
 
     try:
-        # Handle DAST-only shortcut path
-        if scan_type == ['dast']:
-            info_id = str(uuid4())
-            info_doc = Info(
-                id=info_id,
-                name=dast_url,
-                repo_name=dast_url,
-                scan_date=datetime.utcnow(),
-                is_updated=False,
-                is_deleted=False,
-                updated_on=None,
-                deleted_on=None,
-                status=InfoStatusEnum.NOT_STARTED
-            )
-            info_doc.save()
+        repo_data = {}
+        if 'sast' in scan_type or 'threat_modeling' in scan_type:
+            # ✅ Only download repo if needed
+            repo_data = download_github_repo(repo_URL, actor_id=actor_id)
 
-            info_scan.dast_info_id = info_doc
-            info_scan.save()
-
-            def run_dast_only():
-                try:
-                    info_doc.status = InfoStatusEnum.IN_PROGRESS
-                    info_doc.save()
-                    print("Running DAST scan with URL:", dast_url)
-                    resp = requests.post('http://dast:8000/scan', json={"url": dast_url, "info_id": info_id})
-                    if resp.status_code != 200:
-                        return ("dast", None)
-                    return ("dast", info_id)
-                except Exception as e:
-                    print("DAST scan error:", e)
-                    return ("dast", None)
-
-            scan_name, info_id = run_dast_only()
-            return jsonify({
-                "message": "DAST scan executed",
-                "info_scan_id": info_scan_id,
-                "results": {scan_name: info_id}
-            }), 200
-
-        # Run other scans concurrently
-        repo_data = download_github_repo(repo_URL, actor_id=actor_id)
+        # ✅ Define scan runners
+        def run_sast():
+            analyze_files(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id)
+            return ('sast', info_scan_id)
 
         def run_threat_modeling():
             yaml_main(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id)
             return ('threat_modeling', info_scan_id)
 
-        def run_sast():
-            analyze_files(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id)
-            return ('sast', info_scan_id)
-
         def run_dast():
+            try:
+                print("Running DAST scan with URL:", dast_url)
+                resp = requests.post('http://dast:8000/scan', json={"url": dast_url, "info_scan_id": info_scan_id})
+                if resp.status_code != 200:
+                    return ("dast", None)
+
+                return ("dast", info_scan_id)
+            except Exception as e:
+                print("DAST scan error:", e)
+                return ("dast", None)
+
+        def run_sca():
             try:
                 info_id = str(uuid4())
                 info_doc = Info(
                     id=info_id,
-                    name=dast_url,
-                    repo_name=dast_url,
+                    name="sca-analysis",
+                    repo_name="sca-input",
                     scan_date=datetime.utcnow(),
                     is_updated=False,
                     is_deleted=False,
                     updated_on=None,
                     deleted_on=None,
-                    status=InfoStatusEnum.NOT_STARTED
+                    status=InfoStatusEnum.IN_PROGRESS
                 )
                 info_doc.save()
 
-                info_doc.status = InfoStatusEnum.IN_PROGRESS
+                # ✅ Run SCA (implement this service)
+                # sca_main(sca_content, actor_id, info_scan_id, info_id)
+
+                info_doc.status = InfoStatusEnum.COMPLETED
                 info_doc.save()
-
-                print("Running DAST scan with URL:", dast_url)
-                resp = requests.post('http://dast:8000/scan', json={"url": dast_url, "info_id": info_id})
-                if resp.status_code != 200:
-                    return ("dast", None)
-
-                return ("dast", info_id)
+                return ("sca", info_id)
             except Exception as e:
-                print("DAST scan error:", e)
-                return ("dast", None)
+                print("SCA scan error:", e)
+                return ("sca", None)
 
+        # ✅ Dynamic scan map
         scan_map = {
-            'threat_modeling': run_threat_modeling,
             'sast': run_sast,
+            'threat_modeling': run_threat_modeling,
             'dast': run_dast,
+            'sca': run_sca
         }
 
         futures = {}
@@ -146,6 +119,8 @@ def api():
                         info_scan.sast_info_id = info_ref
                     elif scan_name == 'dast':
                         info_scan.dast_info_id = info_ref
+                    elif scan_name == 'sca':
+                        info_scan.sca_info_id = info_ref
 
         info_scan.save()
 
@@ -156,7 +131,7 @@ def api():
         }), 200
 
     except Exception as e:
-        print(f"Pipeline execution failed: {e}")
+        print(f"[ERROR] Pipeline execution failed: {e}")
         return jsonify({
             "message": "Pipeline execution failed",
             "info_scan_id": info_scan_id,
@@ -164,7 +139,7 @@ def api():
         }), 500
 
     finally:
-        # Always cleanup folders at the end, regardless of success or failure
+        # ✅ Cleanup after everything
         try:
             import shutil
             base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))

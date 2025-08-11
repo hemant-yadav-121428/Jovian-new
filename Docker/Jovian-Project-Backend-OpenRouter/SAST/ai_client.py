@@ -2,10 +2,9 @@ import os
 import json
 from typing import Any, Dict, Optional
 from utils.config import Config
-from openai import OpenAI  # Use OpenAI client for OpenRouter
+from openai import OpenAI
 from dotenv import load_dotenv
-import tiktoken
-
+from services.model_lock import model_lock
 
 class AIClient:
     def __init__(self) -> None:
@@ -69,17 +68,17 @@ class AIClient:
             {"role": "user", "content": prompt}
         ]
 
-
-        response = self.client.chat.completions.create(
-            model=model or self.openrouter_default_model,
-            messages=messages,
-            max_tokens=4000,
-            temperature=0.1,
-            extra_headers={
-                "HTTP-Referer": "your-site-url",  # Optional
-                "X-Title": "your-site-name"       # Optional
-            }
-        )
+        with model_lock:
+            response = self.client.chat.completions.create(
+                model=model or self.openrouter_default_model,
+                messages=messages,
+                max_tokens=4000,
+                temperature=0.1,
+                extra_headers={
+                    "HTTP-Referer": "your-site-url",  # Optional
+                    "X-Title": "your-site-name"       # Optional
+                }
+            )
 
         return self._parse_openrouter_response(response)
 

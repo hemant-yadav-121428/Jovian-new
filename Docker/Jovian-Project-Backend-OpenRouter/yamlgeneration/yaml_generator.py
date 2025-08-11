@@ -1,5 +1,6 @@
 from utils.config import Config
 from typing import Dict
+from services.model_lock import model_lock
 import os
 
 def load_prompt(template_path: str) -> str:
@@ -51,20 +52,35 @@ def generate_yaml(client, summaries: Dict[str, str]) -> str:
 
     try:
         Config.logger.info("Generating YAML with model")
-        response = client.chat.completions.create(
-            model="deepseek/deepseek-chat-v3-0324:free",
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=4000,
-            extra_headers={
-                "HTTP-Referer": "your-site-url",  # Optional: replace with your site URL
-                "X-Title": "your-site-name"       # Optional: replace with your site name
-            }
-        )
-        yaml_content = response.choices[0].message.content
-        Config.logger.info(f"Model response: {response}")
+        with model_lock:
+            response = client.chat.completions.create(
+                model="deepseek/deepseek-chat-v3-0324:free",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=4000,
+                extra_headers={
+                    "HTTP-Referer": "your-site-url",
+                    "X-Title": "your-site-name"
+                }
+            )
+
+        # Convert response to dict if needed
+        resp_dict = response if isinstance(response, dict) else response.model_dump()
+
+        # Debug log raw response
+        Config.logger.debug(f"Raw model response: {resp_dict}")
+
+        # Handle error responses
+        if "error" in resp_dict:
+            raise ValueError(f"Model API returned error: {resp_dict['error']}")
+
+        # Ensure choices exist
+        choices = resp_dict.get("choices")
+        if not choices or "message" not in choices[0] or "content" not in choices[0]["message"]:
+            raise ValueError("Model API returned no choices or empty content")
+
+        yaml_content = choices[0]["message"]["content"]
 
         if not yaml_content.strip():
-            Config.logger.error("Model returned empty YAML content")
             raise ValueError("Model returned empty YAML content")
 
         # Strip Markdown code block markers
@@ -73,22 +89,13 @@ def generate_yaml(client, summaries: Dict[str, str]) -> str:
             yaml_content = yaml_content.replace("```yaml", "", 1).strip()
         if yaml_content.endswith("```"):
             yaml_content = yaml_content.rsplit("```", 1)[0].strip()
-        Config.logger.info(f"Cleaned YAML content: {yaml_content}")
 
-        # Save raw model response
         os.makedirs("output", exist_ok=True)
         with open("output/raw_yaml_response.yaml", "w", encoding="utf-8") as f:
             f.write(yaml_content)
-        Config.logger.info("Saved raw YAML model response to output/raw_yaml_response.yaml")
-        
-        # Check for generic YAML
-        if "Example System" in yaml_content:
-            Config.logger.warning("Generic YAML detected; saving summaries as fallback")
-            indented_summaries = summary_text.replace('\n', '\n    ')
-            fallback_yaml = f"Description:\n  Summaries:\n    {indented_summaries}"
-            return fallback_yaml
-        
+
         return yaml_content
+
     except Exception as e:
-        Config.logger.error(f"Failed to generate YAML: {str(e)}")
-        raise ValueError(f"Failed to generate YAML: {str(e)}")
+        Config.logger.error(f"Failed to generate YAML: {e}")
+        raise ValueError(f"Failed to generate YAML: {e}")

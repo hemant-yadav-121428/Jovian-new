@@ -89,36 +89,42 @@ export class NewAnalysisModalComponent {
     }
 
     try {
+      let payload: any = {
+        actor_id: this.actorId,
+        scan_type: this.scan_type
+      };
+
+      if (this.isDAST) {
+        payload.dast_url = this.dastUrl;
+      }
+
+      if (this.isSCA && this.scaTextContent) {
+        payload.sca_content = this.scaTextContent;
+      }
+
+      // ✅ Modified this block to only require repo URL if needed
       if (this.tab === 'url') {
-        if (this.isDAST && this.scan_type.length === 1) {
-          const payload: any = { actor_id: this.actorId, scan_type: this.scan_type, dast_url: this.dastUrl };
-          await this.handleAnalysis(payload, 'url');
+        const requiresRepo = this.scan_type.some(type => type !== 'dast');
+        if (requiresRepo && (!this.repoUrl || this.repoUrl.trim() === '')) {
+          this.handleError('Repository URL cannot be empty for selected scan types.');
           return;
         }
-
-        if (!this.repoUrl || this.repoUrl.trim() === '') {
-          this.handleError('Repository URL cannot be empty.');
-          return;
+        if (this.repoUrl && this.repoUrl.trim() !== '') {
+          payload.repo_URL = this.repoUrl;
         }
 
-        const payload: any = { repo_URL: this.repoUrl, actor_id: this.actorId, scan_type: this.scan_type };
-        if (this.isDAST) payload.dast_url = this.dastUrl;
         await this.handleAnalysis(payload, 'url');
-
       } else if (this.tab === 'local' && this.selectedFile) {
         if (!this.selectedFile.name.endsWith('.zip')) {
           this.handleError('Please upload a valid ZIP file.');
           return;
         }
+        payload.file = this.selectedFile;
 
-        const payload: any = { file: this.selectedFile, actor_id: this.actorId, scan_type: this.scan_type };
-        if (this.isDAST) payload.dast_url = this.dastUrl;
         await this.handleAnalysis(payload, 'local');
-
       } else {
         this.handleError('Please provide a valid input.');
       }
-
     } catch (error) {
       this.handleError('An unexpected error occurred.');
       console.error(error);
