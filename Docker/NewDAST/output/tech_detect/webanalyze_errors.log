@@ -1,7 +1,0 @@
- :: webanalyze        : v0.3.9
- :: workers           : 4
- :: technologies      : technologies.json
- :: crawl count       : 0
- :: search subdomains : true
- :: follow redirects  : false
-2025/08/07 17:52:07 warning: technologies.json is older than a week
