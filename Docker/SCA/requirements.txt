@@ -1,6 +1,5 @@
 fastapi
-uvicorn[standard]
-motor
-pydantic
-python-multipart
-werkzeug
+uvicorn
+python-dotenv
+mongoengine
+pymongo
