@@ -76,9 +76,9 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('alertPieChart', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
   dastReport: DastReport | null = null;
-  loading: boolean = true;
+  loading = true;
   error: string | null = null;
-  expandedAlerts: Set<number> = new Set();
+  expandedAlerts = new Set<number>();
   private animationId: number | null = null;
 
   constructor(private sanitizer: DomSanitizer, private http: HttpClient) { }
@@ -91,6 +91,22 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.dastReport) {
       this.drawPieChart();
     }
+  }
+  getRiskLevel(riskdesc: string): string {
+    // Match text inside parentheses
+    const match = riskdesc.match(/\(([^)]+)\)/);
+    return match ? match[1] : riskdesc;
+  }
+
+  expanded = false;   // track toggle state
+
+  toggleExpand() {
+    this.expanded = !this.expanded;
+  }
+
+  needsToggle(text: string) {
+    // You can refine this logic if you want, e.g., check line length
+    return text && text.length > 200; // only show toggle if text is long
   }
 
   loadDastData() {
