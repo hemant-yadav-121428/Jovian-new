@@ -1,81 +1,86 @@
 import os
-import json
+import uuid
+import logging
 import subprocess
-from uuid import uuid4
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from utils.app_config import AppConfig
-from utils.mongo import mongoengine_connect
-from mongomodels import Info, InfoStatusEnum
-from save_sca_status import save_sca_status
+from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi.responses import JSONResponse
+from pymongo import MongoClient
+import json
 
-# FastAPI app initialization
-app = FastAPI(title="SCA Scanner API")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"], allow_credentials=True,
-    allow_methods=["*"], allow_headers=["*"],
-)
+# Logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("app")
 
-# Connect to MongoDB
-mongoengine_connect()
+app = FastAPI()
+
+# Env vars
+MONGO_HOST = os.getenv("MONGODB_HOST", "localhost")
+MONGO_PORT = os.getenv("MONGODB_PORT", "27017")
+MONGO_DB = os.getenv("MONGODB_DB", "security_scan")
+NVD_API_KEY = os.getenv("NVD_API_KEY")
+
+UPLOAD_DIR = "/uploads"
+REPORTS_DIR = "/reports"
+
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(REPORTS_DIR, exist_ok=True)
+
+# MongoDB connection
+mongo_uri = f"mongodb://{MONGO_HOST}:{MONGO_PORT}/{MONGO_DB}"
+
+client = MongoClient(mongo_uri)
+db = client[MONGO_DB]
+reports_collection = db["sca_reports"]   # renamed collection for clarity
 
 @app.post("/upload")
-async def upload_and_scan(file: UploadFile = File(...)):
-    # Step 1 – Save uploaded file
-    file_id = str(uuid4())
-    filename = f"{file_id}_{file.filename}"
-    filepath = os.path.join(AppConfig.UPLOAD_FOLDER, filename)
-    with open(filepath, "wb") as f:
-        f.write(await file.read())
-
-    # Step 2 – Create report directory
-    report_path = os.path.join(AppConfig.REPORT_FOLDER, file_id)
-    os.makedirs(report_path, exist_ok=True)
-
-    # Step 3 – Save Info doc in Mongo (status RUNNING)
-    info_doc = Info(id=file_id, target=filename, status=InfoStatusEnum.RUNNING)
-    info_doc.save()
-
-    # Step 4 – Run OWASP Dependency-Check automatically
-    cmd = [
-        AppConfig.DEP_CHECK_PATH,
-        "--nvdApiKey", AppConfig.NVD_API_KEY,
-        "--scan", filepath,
-        "--out", report_path,
-        "--format", "JSON"
-    ]
-    AppConfig.logger.info(f"Running Dependency-Check for {filename}")
+async def upload_file(file: UploadFile = File(...)):
     try:
+        file_id = str(uuid.uuid4())
+        save_path = os.path.join(UPLOAD_DIR, f"{file_id}_{file.filename}")
+        report_dir = os.path.join(REPORTS_DIR, file_id)
+        os.makedirs(report_dir, exist_ok=True)
+
+        # Save uploaded file
+        with open(save_path, "wb") as f:
+            content = await file.read()
+            f.write(content)
+
+        logger.info(f"File saved: {save_path}")
+
+        # Run Dependency-Check directly
+        cmd = [
+            "dependency-check",
+            "--nvdApiKey", NVD_API_KEY,
+            "--scan", save_path,
+            "--out", report_dir,
+            "--format", "JSON",
+        ]
+        logger.info(f"Running Dependency-Check: {' '.join(cmd)}")
         subprocess.run(cmd, check=True)
+
+        report_file = os.path.join(report_dir, "dependency-check-report.json")
+        if not os.path.exists(report_file):
+            raise HTTPException(status_code=500, detail="Report not generated")
+
+        with open(report_file, "r") as f:
+            report_json = json.load(f)
+
+        # Save to Mongo
+        reports_collection.insert_one({
+            "file_id": file_id,
+            "filename": file.filename,
+            "report": report_json
+        })
+
+        return JSONResponse(content={
+            "file_id": file_id,
+            "message": "Scan completed successfully",
+            "report_file": report_file
+        })
+
     except subprocess.CalledProcessError as e:
-        info_doc.status = InfoStatusEnum.FAILED
-        info_doc.save()
-        raise HTTPException(status_code=500, detail=f"Dependency-Check failed: {e}")
-
-    # Step 5 – Save results in Mongo
-    json_report_path = os.path.join(report_path, "dependency-check-report.json")
-    if os.path.exists(json_report_path):
-        save_sca_status(json_report_path, file_id)
-    else:
-        info_doc.status = InfoStatusEnum.FAILED
-        info_doc.save()
-        raise HTTPException(status_code=500, detail="Report not generated")
-
-    # Step 6 – Parse vulnerabilities for API response
-    with open(json_report_path) as f:
-        data = json.load(f)
-
-    vulnerabilities = []
-    for dependency in data.get('dependencies', []):
-        for vuln in dependency.get('vulnerabilities', []):
-            vulnerabilities.append({
-                'package': dependency.get('fileName'),
-                'name': vuln.get('name'),
-                'severity': vuln.get('severity'),
-                'description': vuln.get('description'),
-                'cwe': vuln.get('cwe'),
-                'cvssScore': vuln.get('cvssScore')
-            })
-
-    return {"file_id": file_id, "vulnerabilities": vulnerabilities}
+        logger.error(f"Dependency-Check failed: {e}")
+        raise HTTPException(status_code=500, detail="Dependency-Check failed")
+    except Exception as e:
+        logger.error(f"Error during scan: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

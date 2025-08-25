@@ -63,6 +63,8 @@ services:
     environment:
       ME_CONFIG_MONGODB_SERVER: mongo
       ME_CONFIG_MONGODB_PORT: 27017
+      ME_CONFIG_BASICAUTH_USERNAME:
+      ME_CONFIG_BASICAUTH_PASSWORD:
       TZ: Asia/Kolkata
     depends_on:
       - mongo
@@ -87,10 +89,36 @@ services:
       - ./NewDAST/.env
     environment:
       - TZ=Asia/Kolkata
+      - MONGODB_HOST=mongo
+      - MONGODB_PORT=27017
+      - MONGODB_DB=security_scan
     networks:
       - jovian-network
     depends_on:
       - mongo
+
+  sca:
+    build:
+      context: ./SCA
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      - MONGODB_HOST=mongo
+      - MONGODB_PORT=27017
+      - MONGODB_DB=security_scan
+      - NVD_API_KEY=${NVD_API_KEY}
+      - TZ=Asia/Kolkata
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sca_uploads:/uploads
+      - sca_reports:/reports
+      - sca_dependency_cache:/usr/share/dependency-check/data
+    depends_on:
+      - mongo
+    networks:
+      - jovian-network
+    restart: unless-stopped
 
 networks:
   jovian-network:
@@ -98,3 +126,6 @@ networks:
 
 volumes:
   mongo_data:
+  sca_dependency_cache:
+  sca_uploads:
+  sca_reports:
