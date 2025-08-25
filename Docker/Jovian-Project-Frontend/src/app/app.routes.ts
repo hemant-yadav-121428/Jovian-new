@@ -27,7 +27,7 @@ export const routes: Routes = [
             { path: 'DAST/:id', component: DastComponent, data: { sidebar: 'detail' } },
             { path: 'SAST/:id', component: SASTComponent, data: { sidebar: 'detail' } },
             { path: 'threat-modeling/:id', component: ThreatModlingComponent, data: { sidebar: 'detail' } },
-            { path: 'SCA', component: SCAComponent, data: { sidebar: 'detail' } },
+            { path: 'SCA/:id', component: SCAComponent, data: { sidebar: 'detail' } },
         ]
     }
 ];

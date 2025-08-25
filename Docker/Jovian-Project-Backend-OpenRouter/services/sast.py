@@ -85,7 +85,6 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
 
     update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
 
-    combined_report = {"files": []}
     analyzer = CodeAnalyzer()
     reports_array = []
     for file_path in selected_files:
@@ -113,4 +112,4 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
         update_info_status(info_id, InfoStatusEnum.FAILED)
         raise HTTPException(status_code=500, detail=str(e))
 
-    update_info_status(info_id, "Completed")
+    update_info_status(info_id, InfoStatusEnum.COMPLETED)

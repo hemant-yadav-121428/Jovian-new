@@ -3,7 +3,7 @@
     <app-toast [message]="message" [type]="type"></app-toast>
 
     <div class="flex justify-between items-center px-6 py-4">
-      <h2 class="text-xl font-medium">Start New Ana2xlsis</h2>
+      <h2 class="text-xl font-medium">Start New Analysis</h2>
       <button (click)="close.emit()" aria-label="Close" class="text-red-500 text-2xl hover:text-red-700">
         <i class="fas fa-times"></i>
       </button>
@@ -12,15 +12,15 @@
     <!-- Tabs -->
     <div class="flex">
       <button class="flex-1 py-2" [ngClass]="{
-          'border-b-2 border-blue-600 text-blue-700': tab === 'url',
-          'text-gray-700': tab !== 'url'
-        }" (click)="tab = 'url'">
+                'border-b-2 border-blue-600 text-blue-700': tab === 'url',
+                'text-gray-700': tab !== 'url'
+              }" (click)="tab = 'url'">
         By Repository URL
       </button>
       <button class="flex-1 py-2" [ngClass]="{
-          'border-b-2 border-blue-600 text-blue-700': tab === 'local',
-          'text-gray-700': tab !== 'local'
-        }" (click)="tab = 'local'">
+                'border-b-2 border-blue-600 text-blue-700': tab === 'local',
+                'text-gray-700': tab !== 'local'
+              }" (click)="tab = 'local'">
         By ZIP File
       </button>
     </div>
@@ -31,40 +31,41 @@
       <div class="grid grid-cols-4 gap-3">
         <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
           [ngClass]="{
-          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isThreatModling,
-          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isThreatModling
-        }" (click)="toggleType('threat_modeling')">
+                  'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isThreatModling,
+                  'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isThreatModling
+                }" (click)="toggleType('threat_modeling')">
           Threat Modeling
         </button>
 
         <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
           [ngClass]="{
-          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isSAST,
-          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isSAST
-        }" (click)="toggleType('sast')">
+                  'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isSAST,
+                  'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isSAST
+                }" (click)="toggleType('sast')">
           SAST
         </button>
 
         <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
           [ngClass]="{
-          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isDAST,
-          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isDAST
-        }" (click)="toggleType('dast')">
+                  'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isDAST,
+                  'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isDAST
+                }" (click)="toggleType('dast')">
           DAST
         </button>
 
         <button type="button" class="w-full py-3 px-4 border-2 rounded-xl text-center transition-all font-semibold"
           [ngClass]="{
-          'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isSCA,
-          'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isSCA
-        }" (click)="toggleType('sca')">
+                  'border-blue-700 bg-blue-50 text-blue-800 shadow-md': isSCA,
+                  'border-gray-500 bg-white text-gray-700 hover:bg-gray-100': !isSCA
+                }" (click)="toggleType('sca')">
           SCA
         </button>
       </div>
 
       <!-- ✅ Descriptions -->
       <div class="text-sm text-gray-600 space-y-2 mt-2">
-        <p>✅ <strong>Threat Modeling</strong> — Identifies potential security threats before development to help prevent them.</p>
+        <p>✅ <strong>Threat Modeling</strong> — Identifies potential security threats before development to help prevent
+          them.</p>
         <p>✅ <strong>SAST</strong> — Checks your source code for security issues before running the program.</p>
         <p>✅ <strong>DAST</strong> — Tests your running application to find security flaws while it’s executing.</p>
         <p>✅ <strong>SCA</strong> — Scans third-party libraries and open-source components for known vulnerabilities.
@@ -79,11 +80,12 @@
           placeholder="Enter repository URL" [(ngModel)]="repoUrl" name="repoUrl" required />
       </div>
 
-      <!-- ✅ Local ZIP upload -->
+      <!-- ✅ Local ZIP upload (for SAST/TM local code path) -->
       <div *ngIf="tab === 'local'">
         <label class="block font-medium mb-1" for="fileInput">Upload ZIP File:</label>
         <input id="fileInput" type="file" class="w-full border rounded px-3 py-2" (change)="onFileSelected($event)"
           title="Upload ZIP File" />
+        <div class="text-xs text-gray-500" *ngIf="selectedFile">Selected: {{ selectedFile?.name }}</div>
       </div>
 
       <!-- ✅ DAST Input -->
@@ -94,14 +96,11 @@
           placeholder="Enter website URL for DAST" [(ngModel)]="dastUrl" name="dastUrl" />
       </div>
 
-      <!-- ✅ SCA File and Textarea -->
+      <!-- ✅ SCA File (pass-through) -->
       <div *ngIf="isSCA" class="mt-2">
         <label class="block font-medium mb-1" for="scaFileInput">SCA Dependency File:</label>
-        <div class="flex flex-col gap-2">
-          <input id="scaFileInput" type="file" (change)="onSCAFileSelected($event)" class="border rounded px-3 py-2" />
-          <!-- <textarea rows="3" class="border rounded px-3 py-2" placeholder="Paste the content of Dependency File"
-            (input)="onSCAInputChange($event)"></textarea> -->
-        </div>
+        <input id="scaFileInput" type="file" (change)="onSCAFileSelected($event)" class="border rounded px-3 py-2" />
+        <div class="text-xs text-gray-500" *ngIf="scaFile">Selected: {{ scaFile?.name }}</div>
       </div>
 
       <div *ngIf="error" class="text-red-500 text-sm">{{ error }}</div>

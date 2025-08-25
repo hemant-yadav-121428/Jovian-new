@@ -1,11 +1,15 @@
+from datetime import datetime, timezone
 import os
 import uuid
 import logging
 import subprocess
-from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import JSONResponse
-from pymongo import MongoClient
 import json
+
+from fastapi import FastAPI, File, Form, UploadFile, HTTPException
+from fastapi.responses import JSONResponse
+
+from mongoengine import connect
+from mongomodel import Info, InfoScan, InfoStatusEnum
 
 # Logging
 logging.basicConfig(level=logging.INFO)
@@ -13,11 +17,11 @@ logger = logging.getLogger("app")
 
 app = FastAPI()
 
-# Env vars
+# ------------------ Env Vars ------------------
 MONGO_HOST = os.getenv("MONGODB_HOST", "localhost")
-MONGO_PORT = os.getenv("MONGODB_PORT", "27017")
-MONGO_DB = os.getenv("MONGODB_DB", "security_scan")
-NVD_API_KEY = os.getenv("NVD_API_KEY")
+MONGO_PORT = int(os.getenv("MONGODB_PORT", "27017"))
+MONGO_DB = os.getenv("MONGODB_DB", "Jovian")
+NVD_API_KEY = os.getenv("NVD_API_KEY", "***REMOVED***")
 
 UPLOAD_DIR = "/uploads"
 REPORTS_DIR = "/reports"
@@ -25,20 +29,59 @@ REPORTS_DIR = "/reports"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 os.makedirs(REPORTS_DIR, exist_ok=True)
 
-# MongoDB connection
-mongo_uri = f"mongodb://{MONGO_HOST}:{MONGO_PORT}/{MONGO_DB}"
+# ------------------ MongoEngine Connect ------------------
+connect(
+    db=MONGO_DB,
+    host=MONGO_HOST,
+    port=MONGO_PORT,
+    alias="default"
+)
 
-client = MongoClient(mongo_uri)
-db = client[MONGO_DB]
-reports_collection = db["sca_reports"]   # renamed collection for clarity
+# ------------------ Helpers ------------------
+def update_info_status(info_id: str, status: InfoStatusEnum):
+    """Update Info.status in MongoDB."""
+    try:
+        info = Info.objects(id=info_id).first()
+        if info:
+            info.status = status
+            info.save()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
+# ------------------ Routes ------------------
 @app.post("/upload")
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(
+    file: UploadFile = File(...),
+    info_scan_id: str = Form(...),
+    actor_id: str = Form(...)
+):
+    info_id = None
     try:
         file_id = str(uuid.uuid4())
         save_path = os.path.join(UPLOAD_DIR, f"{file_id}_{file.filename}")
         report_dir = os.path.join(REPORTS_DIR, file_id)
         os.makedirs(report_dir, exist_ok=True)
+
+        # --- Create Info entry ---
+        info_id = str(uuid.uuid4())
+        info = Info(
+            id=info_id,
+            name=file.filename,
+            repo_name=file.filename,
+            scan_date=datetime.now(timezone.utc),
+            is_updated=False,
+            is_deleted=False,
+            status=InfoStatusEnum.NOT_STARTED
+        )
+        info.save()
+
+        # --- Link Info to InfoScan ---
+        info_scan = InfoScan.objects(id=info_scan_id).first()
+        if info_scan:
+            info_scan.sast_info_id = info
+            info_scan.save()
+
+        update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
 
         # Save uploaded file
         with open(save_path, "wb") as f:
@@ -47,7 +90,7 @@ async def upload_file(file: UploadFile = File(...)):
 
         logger.info(f"File saved: {save_path}")
 
-        # Run Dependency-Check directly
+        # Run Dependency-Check
         cmd = [
             "dependency-check",
             "--nvdApiKey", NVD_API_KEY,
@@ -65,12 +108,13 @@ async def upload_file(file: UploadFile = File(...)):
         with open(report_file, "r") as f:
             report_json = json.load(f)
 
-        # Save to Mongo
-        reports_collection.insert_one({
-            "file_id": file_id,
-            "filename": file.filename,
-            "report": report_json
-        })
+        # --- Save report into Info itself ---
+        info.update(
+            set__status=InfoStatusEnum.COMPLETED,
+            set__sca_report=report_json,
+            set__actor_id=actor_id,
+            set__file_id=file_id,
+        )
 
         return JSONResponse(content={
             "file_id": file_id,
@@ -80,7 +124,29 @@ async def upload_file(file: UploadFile = File(...)):
 
     except subprocess.CalledProcessError as e:
         logger.error(f"Dependency-Check failed: {e}")
+        if info_id:
+            update_info_status(info_id, InfoStatusEnum.FAILED)
         raise HTTPException(status_code=500, detail="Dependency-Check failed")
+
     except Exception as e:
         logger.error(f"Error during scan: {e}")
+        if info_id:
+            update_info_status(info_id, InfoStatusEnum.FAILED)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/report/{info_id}")
+async def get_report(info_id: str):
+    try:
+        info = Info.objects(id=info_id).first()
+        if not info:
+            raise HTTPException(status_code=404, detail="Report not found")
+        return JSONResponse(content={
+            "info_id": info.id,
+            "filename": info.name,
+            "status": info.status,
+            "report": getattr(info, "sca_report", None)
+        })
+    except Exception as e:
+        logger.error(f"Error fetching report: {e}")
         raise HTTPException(status_code=500, detail=str(e))

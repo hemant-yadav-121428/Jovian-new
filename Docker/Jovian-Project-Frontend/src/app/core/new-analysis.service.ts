@@ -3,20 +3,19 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.prod';
 
-
-
 @Injectable()
 export class NewAnalysisService {
   constructor(private http: HttpClient) { }
 
   private apiBaseUrl = `${environment.apiUrl}/analysis`;
+
   /**
    * Unified scan analysis function for all scan types.
-   * @param payload - The payload containing repo_URL, actor_id, scan_type, etc.
-   * @returns Observable with the API response.
+   * Accepts FormData (for file pass-through) or plain JSON.
    */
-  analyzeScan(payload: any): Observable<any> {
+  analyzeScan(payload: any | FormData): Observable<any> {
     const url = `${this.apiBaseUrl}/all`;
+    // HttpClient will automatically set correct headers for FormData.
     return this.http.post(url, payload);
   }
 }

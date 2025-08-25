@@ -63,8 +63,6 @@ services:
     environment:
       ME_CONFIG_MONGODB_SERVER: mongo
       ME_CONFIG_MONGODB_PORT: 27017
-      ME_CONFIG_BASICAUTH_USERNAME:
-      ME_CONFIG_BASICAUTH_PASSWORD:
       TZ: Asia/Kolkata
     depends_on:
       - mongo
@@ -106,8 +104,8 @@ services:
     environment:
       - MONGODB_HOST=mongo
       - MONGODB_PORT=27017
-      - MONGODB_DB=security_scan
-      - NVD_API_KEY=${NVD_API_KEY}
+      - MONGODB_DB=Jovian
+      - NVD_API_KEY=***REMOVED***
       - TZ=Asia/Kolkata
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

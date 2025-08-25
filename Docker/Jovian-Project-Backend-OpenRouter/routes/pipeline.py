@@ -1,29 +1,49 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
+import json
 from uuid import uuid4
 from flask import Blueprint, request, jsonify
 import requests
 from services.file_selection import download_github_repo
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
-# from services.sca import sca_main  # ✅ Assume this exists
 from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
-import datetime 
+import datetime
+from werkzeug.datastructures import FileStorage
 
 pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
 
-
 @pipeline_bp.route('/analysis/all', methods=['POST'])
 def api():
-    data = request.json
-    print("Received data:", data)
+    # Accept both JSON and multipart/form-data
+    content_type = request.headers.get('Content-Type', '')
+    is_multipart = content_type.startswith('multipart/form-data')
 
-    repo_URL = data.get('repo_URL')
-    actor_id = data.get('actor_id')
-    scan_type = data.get('scan_type', [])
-    dast_url = data.get('dast_url')
-    sca_content = data.get('sca_content')  # ✅ NEW for SCA
+    if is_multipart:
+        form = request.form.to_dict()
+        files = request.files
+        # Parse fields
+        repo_URL = form.get('repo_URL')
+        actor_id = form.get('actor_id')
+        dast_url = form.get('dast_url')
+        try:
+            scan_type = json.loads(form.get('scan_type', '[]'))
+        except Exception:
+            scan_type = []
+        # Files
+        repo_zip_file: FileStorage | None = files.get('file')      # optional local repo zip (existing field name)
+        sca_file: FileStorage | None = files.get('sca_file')       # ✅ SCA file pass-through
+    else:
+        data = request.json or {}
+        repo_URL = data.get('repo_URL')
+        actor_id = data.get('actor_id')
+        scan_type = data.get('scan_type', [])
+        dast_url = data.get('dast_url')
+        repo_zip_file = None
+        sca_file = None  # JSON mode can't carry raw file
+        # NOTE: If you strictly need SCA, send multipart with sca_file
 
+    print("Received scan_type:", scan_type)
 
     info_scan_id = str(uuid4())
     actor_ref = Actor.objects(id=actor_id).first()
@@ -41,11 +61,12 @@ def api():
 
     try:
         repo_data = {}
-        if 'sast' in scan_type or 'threat_modeling' in scan_type:
-            # ✅ Only download repo if needed
+        if ('sast' in scan_type or 'threat_modeling' in scan_type):
+            # You may want to support local ZIP here using repo_zip_file if provided.
+            # Current flow: download repo from URL when needed.
             repo_data = download_github_repo(repo_URL, actor_id=actor_id)
 
-        # ✅ Define scan runners
+        # --- Scan runners ---
         def run_sast():
             analyze_files(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id)
             return ('sast', info_scan_id)
@@ -57,10 +78,14 @@ def api():
         def run_dast():
             try:
                 print("Running DAST scan with URL:", dast_url)
-                resp = requests.post('http://dast:8000/scan', json={"url": dast_url, "info_scan_id": info_scan_id})
+                resp = requests.post(
+                    'http://dast:8000/scan',
+                    json={"url": dast_url, "info_scan_id": info_scan_id},
+                    timeout=120
+                )
                 if resp.status_code != 200:
+                    print("DAST scan failed:", resp.text)
                     return ("dast", None)
-
                 return ("dast", info_scan_id)
             except Exception as e:
                 print("DAST scan error:", e)
@@ -68,31 +93,43 @@ def api():
 
         def run_sca():
             try:
-                info_id = str(uuid4())
-                info_doc = Info(
-                    id=info_id,
-                    name="sca-analysis",
-                    repo_name="sca-input",
-                    scan_date=datetime.utcnow(),
-                    is_updated=False,
-                    is_deleted=False,
-                    updated_on=None,
-                    deleted_on=None,
-                    status=InfoStatusEnum.IN_PROGRESS
+                if not sca_file:
+                    print("SCA file not provided in multipart form-data.")
+                    return ("sca", None)
+
+                print(f"Running SCA scan... Forwarding file: {sca_file.filename}")
+
+                
+
+                # Forward the file as-is to the SCA service
+                files_payload = {
+                    "file": (
+                        sca_file.filename or "dependency-file",
+                        sca_file.stream,                       # pass the underlying stream
+                        sca_file.mimetype or "application/octet-stream"
+                    )
+                }
+                data_payload = {
+                    "info_scan_id": info_scan_id,
+                    "actor_id": actor_id
+                }
+
+                resp = requests.post(
+                    "http://sca:9000/upload",
+                    files=files_payload,
+                    data=data_payload,
+                    timeout=600
                 )
-                info_doc.save()
 
-                # ✅ Run SCA (implement this service)
-                # sca_main(sca_content, actor_id, info_scan_id, info_id)
+                if resp.status_code != 200:
+                    return ("sca", None)
 
-                info_doc.status = InfoStatusEnum.COMPLETED
-                info_doc.save()
                 return ("sca", info_id)
             except Exception as e:
                 print("SCA scan error:", e)
                 return ("sca", None)
 
-        # ✅ Dynamic scan map
+        # Dynamic scan map
         scan_map = {
             'sast': run_sast,
             'threat_modeling': run_threat_modeling,
@@ -139,12 +176,11 @@ def api():
         }), 500
 
     finally:
-        # ✅ Cleanup after everything
+        # Cleanup after everything
         try:
             import shutil
             base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
             folders_to_clean = ["extracted_repo", "output", "reports"]
-
             for folder in folders_to_clean:
                 path = os.path.join(base_dir, folder)
                 if os.path.exists(path):
