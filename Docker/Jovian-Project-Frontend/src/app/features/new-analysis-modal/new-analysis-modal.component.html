@@ -85,7 +85,7 @@
         <label class="block font-medium mb-1" for="fileInput">Upload ZIP File:</label>
         <input id="fileInput" type="file" class="w-full border rounded px-3 py-2" (change)="onFileSelected($event)"
           title="Upload ZIP File" />
-        <div class="text-xs text-gray-500" *ngIf="selectedFile">Selected: {{ selectedFile?.name }}</div>
+        <div class="text-xs text-gray-500" *ngIf="selectedFile">Selected: {{ selectedFile.name }}</div>
       </div>
 
       <!-- ✅ DAST Input -->
@@ -100,7 +100,7 @@
       <div *ngIf="isSCA" class="mt-2">
         <label class="block font-medium mb-1" for="scaFileInput">SCA Dependency File:</label>
         <input id="scaFileInput" type="file" (change)="onSCAFileSelected($event)" class="border rounded px-3 py-2" />
-        <div class="text-xs text-gray-500" *ngIf="scaFile">Selected: {{ scaFile?.name }}</div>
+        <div class="text-xs text-gray-500" *ngIf="scaFile">Selected: {{ scaFile.name }}</div>
       </div>
 
       <div *ngIf="error" class="text-red-500 text-sm">{{ error }}</div>

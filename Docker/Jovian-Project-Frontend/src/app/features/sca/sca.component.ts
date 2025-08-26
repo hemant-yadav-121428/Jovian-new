@@ -1,9 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ScaService } from '../../core/sca.service';
+import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
+
 
 @Component({
   selector: 'app-sca',
   templateUrl: './sca.component.html',
+  imports: [TitleCasePipe, NgClass, DatePipe, NgFor, NgIf],
   styleUrls: ['./sca.component.css']
 })
 export class SCAComponent implements OnInit {

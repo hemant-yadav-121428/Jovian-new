@@ -9,7 +9,7 @@ from fastapi import FastAPI, File, Form, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
 
 from mongoengine import connect
-from mongomodel import Info, InfoScan, InfoStatusEnum
+from mongomodel import Info, InfoScan, InfoStatusEnum, SCAResult
 
 # Logging
 logging.basicConfig(level=logging.INFO)
@@ -39,7 +39,6 @@ connect(
 
 # ------------------ Helpers ------------------
 def update_info_status(info_id: str, status: InfoStatusEnum):
-    """Update Info.status in MongoDB."""
     try:
         info = Info.objects(id=info_id).first()
         if info:
@@ -53,7 +52,7 @@ def update_info_status(info_id: str, status: InfoStatusEnum):
 async def upload_file(
     file: UploadFile = File(...),
     info_scan_id: str = Form(...),
-    actor_id: str = Form(...)
+    actor_id: str = Form(...),
 ):
     info_id = None
     try:
@@ -78,7 +77,7 @@ async def upload_file(
         # --- Link Info to InfoScan ---
         info_scan = InfoScan.objects(id=info_scan_id).first()
         if info_scan:
-            info_scan.sast_info_id = info
+            info_scan.sca_info_id = info
             info_scan.save()
 
         update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
@@ -108,18 +107,24 @@ async def upload_file(
         with open(report_file, "r") as f:
             report_json = json.load(f)
 
-        # --- Save report into Info itself ---
-        info.update(
-            set__status=InfoStatusEnum.COMPLETED,
-            set__sca_report=report_json,
-            set__actor_id=actor_id,
-            set__file_id=file_id,
+        # --- Save scan result into SCAResult collection ---
+        sca_result = SCAResult(
+            id=str(uuid.uuid4()),
+            info_id=info,
+            actor_id=actor_id,
+            file_id=file_id,
+            results=report_json,
+            created_on=datetime.utcnow()
         )
+        sca_result.save()
+
+        # Mark Info as completed
+        info.update(set__status=InfoStatusEnum.COMPLETED)
 
         return JSONResponse(content={
             "file_id": file_id,
             "message": "Scan completed successfully",
-            "report_file": report_file
+            "report_id": sca_result.id
         })
 
     except subprocess.CalledProcessError as e:
@@ -140,12 +145,17 @@ async def get_report(info_id: str):
     try:
         info = Info.objects(id=info_id).first()
         if not info:
-            raise HTTPException(status_code=404, detail="Report not found")
+            raise HTTPException(status_code=404, detail="Info not found")
+
+        sca_result = SCAResult.objects(info_id=info).first()
+        if not sca_result:
+            raise HTTPException(status_code=404, detail="SCA Report not found")
+
         return JSONResponse(content={
             "info_id": info.id,
             "filename": info.name,
-            "status": info.status,
-            "report": getattr(info, "sca_report", None)
+            "status": info.status.value if info.status else None,
+            "report": sca_result.results
         })
     except Exception as e:
         logger.error(f"Error fetching report: {e}")

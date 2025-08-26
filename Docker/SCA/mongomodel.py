@@ -1,5 +1,6 @@
 
 
+from datetime import datetime
 from mongoengine import (
     Document, DictField, StringField, EmailField, DateTimeField, BooleanField,
     ReferenceField, EnumField
@@ -66,3 +67,12 @@ class DASTScanStatus(Document):
     target = StringField()
     results = DictField()           # Stores raw JSON/dictionary
     created_on = DateTimeField()
+
+class SCAResult(Document):
+    meta = {'collection': 'sca_report'}
+    id = StringField(primary_key=True)
+    info_id = ReferenceField(Info, required=True)   # Link to Info
+    actor_id = StringField()                        # Who triggered scan
+    file_id = StringField()                         # Uploaded file reference
+    results = DictField()                           # Full Dependency-Check JSON
+    created_on = DateTimeField(default=datetime.utcnow)
