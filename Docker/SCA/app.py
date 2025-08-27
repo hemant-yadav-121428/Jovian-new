@@ -11,11 +11,21 @@ from fastapi.responses import JSONResponse
 from mongoengine import connect
 from mongomodel import Info, InfoScan, InfoStatusEnum, SCAResult
 
+from fastapi.middleware.cors import CORSMiddleware
+
 # Logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("app")
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # or restrict ["http://localhost:4200"] for Angular
+    allow_credentials=True,
+    allow_methods=["*"],  # important → allows OPTIONS
+    allow_headers=["*"],
+)
 
 # ------------------ Env Vars ------------------
 MONGO_HOST = os.getenv("MONGODB_HOST", "localhost")

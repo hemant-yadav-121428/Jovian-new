@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { ScaService } from '../../core/sca.service';
+import { HttpClient } from '@angular/common/http';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
-
 
 @Component({
   selector: 'app-sca',
@@ -19,21 +18,41 @@ export class SCAComponent implements OnInit {
   showModal: boolean = false;
   modalData: any = null;
 
-  constructor(private scaService: ScaService) { }
+  loading: boolean = false;
+  error: string | null = null;
+
+  constructor(private http: HttpClient) { }
 
   ngOnInit(): void {
-    const fileId = 'replace-with-your-file-id'; // TODO: pass dynamically
+    this.loading = true;
+    const info_id = localStorage.getItem('currentSCAId');  // 🔑 auto-pick from localStorage
+    console.log(`🔑 Loaded scaId from localStorage: ${info_id}`);
 
-    this.scaService.getReportById(fileId).subscribe({
-      next: (report) => {
-        console.log('✅ Backend report received:', report);
-        this.scaReport = report;
+
+    if (info_id) {
+      this.fetchScaReport(info_id);
+    } else {
+      this.error = 'No project selected.';
+      this.loading = false;
+    }
+  }
+
+  /** Fetch report directly from backend API (like curl) */
+  fetchScaReport(info_id: string): void {
+    const url = `http://localhost:9000/report/${info_id}`;
+
+    this.http.get(url, { headers: { accept: 'application/json' } }).subscribe({
+      next: (data: any) => {
+        console.log(`✅ SCA report for scaId=${info_id}:`, data);
+        this.scaReport = data['report'];
         this.flatVulnerabilities = this.flattenVulnerabilities();
         this.updateReviewCount();
+        this.loading = false;
       },
       error: (err) => {
         console.error('❌ Backend fetch failed, using hardcoded data', err);
-        this.loadHardcodedReport();
+        // this.loadHardcodedReport();
+        this.loading = false;
       }
     });
   }
@@ -56,23 +75,6 @@ export class SCAComponent implements OnInit {
               description: 'Lodash versions before 4.17.21 are vulnerable...',
               references: [
                 { url: 'https://nvd.nist.gov/vuln/detail/CVE-2020-8203', name: 'NVD Link' }
-              ]
-            }
-          ]
-        },
-        {
-          fileName: 'jquery-3.4.1.js',
-          filePath: '/node_modules/jquery/jquery.js',
-          sha1: 'def789sha1',
-          sha256: 'uvw000sha256',
-          vulnerabilities: [
-            {
-              name: 'CVE-2019-11358',
-              severity: 'MEDIUM',
-              cwes: ['CWE-79'],
-              description: 'jQuery versions before 3.5.0 are vulnerable...',
-              references: [
-                { url: 'https://nvd.nist.gov/vuln/detail/CVE-2019-11358' }
               ]
             }
           ]
@@ -111,18 +113,15 @@ export class SCAComponent implements OnInit {
     }));
   }
 
-  /** Toggle review status */
   toggleReview(vuln: any): void {
     vuln.reviewed = !vuln.reviewed;
     this.updateReviewCount();
   }
 
-  /** Count reviewed vulns */
   updateReviewCount(): void {
     this.reviewedCount = this.flatVulnerabilities.filter(v => v.reviewed).length;
   }
 
-  /** Sorting */
   sortBy(field: string): void {
     if (this.sortField === field) {
       this.sortAsc = !this.sortAsc;
@@ -137,7 +136,6 @@ export class SCAComponent implements OnInit {
     });
   }
 
-  /** Modal control */
   openModal(vuln: any): void {
     this.modalData = vuln;
     this.showModal = true;
@@ -147,7 +145,6 @@ export class SCAComponent implements OnInit {
     this.modalData = null;
   }
 
-  /** Severity badge colors */
   getSeverityClass(sev: string): string {
     switch ((sev || '').toUpperCase()) {
       case 'CRITICAL': return 'bg-red-600 text-white';
