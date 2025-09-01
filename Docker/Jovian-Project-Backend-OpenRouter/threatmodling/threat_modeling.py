@@ -1,32 +1,48 @@
 import json
 import re
 import os
+import time
 from datetime import datetime
 from utils.config import Config
 from services.model_lock import model_lock
 from openai import OpenAI
+
+# ==============================
+# 🔹 MODEL CONSTANTS (comment/uncomment to switch)
+# ==============================
+
+# CLAUDE_3_5_SONNET = "anthropic/claude-3.5-sonnet"
+GPT_4O = "openai/gpt-4o-mini"   # ✅ Active (Uncommented)
+# MISTRAL_LARGE = "mistralai/mistral-large"
+# CLAUDE_3_HAIKU = "anthropic/claude-3-haiku"
+
 
 class ThreatModeling:
     """
     A class to perform AI-based threat modeling using OpenRouter (OpenAI API compatible) and the STRIDE methodology.
     """
 
-    def __init__(self, service_description: str, temperature: float = 0.2):
+    def __init__(self, service_description: str, temperature: float = 0.2, max_retries: int = 3, retry_delay: int = 2):
         """
         Initializes the ThreatModeling class.
 
         Args:
             service_description (str): Description of the service to analyze.
             temperature (float, optional): Temperature setting for randomness in AI responses.
+            max_retries (int, optional): Maximum number of retries for API calls.
+            retry_delay (int, optional): Seconds to wait before retrying.
         """
         self.service_description = service_description
         self.temperature = temperature
+        self.max_retries = max_retries
+        self.retry_delay = retry_delay
 
-        # Initialize OpenAI client for OpenRouter here
+        # Initialize OpenAI client for OpenRouter
         api_key = os.environ.get("OPENROUTER_API_KEY")
         if not api_key:
             Config.logger.error("OPENROUTER_API_KEY not set in environment variables")
             raise ValueError("OPENROUTER_API_KEY not set in environment variables")
+
         self.client = OpenAI(
             base_url="https://openrouter.ai/api/v1",
             api_key=api_key,
@@ -39,10 +55,8 @@ class ThreatModeling:
         Returns:
             Tuple[bool, str]: Success status and the generated JSON report or an error message.
         """
-        # Define the current date
         current_date = datetime.now().strftime("%Y-%m-%d")
 
-        # Keep the original prompt from your code
         prompt = f"""
         Your task is to perform threat modeling using the STRIDE methodology for the given application. You will strictly follow the steps to generate a response.
 
@@ -79,35 +93,40 @@ class ThreatModeling:
         {json.dumps(self.service_description, indent=2)}
         """
 
-        try:
-            with model_lock:
-                response = self.client.chat.completions.create(
-                    model="deepseek/deepseek-chat-v3-0324:free",
-                    messages=[{"role": "user", "content": prompt}],
-                    max_tokens=1500,
-                    temperature=self.temperature,
-                    extra_headers={
-                        "HTTP-Referer": "your-site-url",  # Optional
-                        "X-Title": "your-site-name"       # Optional
-                    }
-                )
-            raw_output = response.choices[0].message.content.strip()
-
-            Config.logger.info(f"🔍 RAW RESPONSE FROM OPENROUTER:\n{response}")
-
-            # Clean response if it's wrapped in markdown (```json ... ```)
-            json_match = re.search(r'```json\n(.*?)\n```', raw_output, re.DOTALL)
-            if json_match:
-                raw_output = json_match.group(1).strip()
-
-            # Validate JSON format
+        # Retry logic
+        for attempt in range(1, self.max_retries + 1):
             try:
-                formatted_json = json.dumps(json.loads(raw_output), indent=4)
-                return True, formatted_json
-            except json.JSONDecodeError:
-                Config.logger.error("❌ Invalid JSON format received from OpenRouter.")
-                return False, "Error: Invalid JSON format from AI response."
+                with model_lock:
+                    response = self.client.chat.completions.create(
+                        model=GPT_4O,  # 🔹 Active model
+                        messages=[{"role": "user", "content": prompt}],
+                        max_tokens=1500,
+                        temperature=self.temperature,
+                        extra_headers={
+                            "HTTP-Referer": "your-site-url",  # Optional
+                            "X-Title": "your-site-name"       # Optional
+                        }
+                    )
 
-        except Exception as e:
-            Config.logger.error(f"❌ Error connecting to OpenRouter: {str(e)}")
-            return False, f"Error: Could not connect to OpenRouter server."
+                raw_output = response.choices[0].message.content.strip()
+                Config.logger.info(f"🔍 RAW RESPONSE FROM OPENROUTER (Attempt {attempt}):\n{response}")
+
+                # Clean markdown wrapping
+                json_match = re.search(r'```json\n(.*?)\n```', raw_output, re.DOTALL)
+                if json_match:
+                    raw_output = json_match.group(1).strip()
+
+                # Validate JSON
+                try:
+                    formatted_json = json.dumps(json.loads(raw_output), indent=4)
+                    return True, formatted_json
+                except json.JSONDecodeError:
+                    Config.logger.error("❌ Invalid JSON format received from OpenRouter.")
+                    return False, "Error: Invalid JSON format from AI response."
+
+            except Exception as e:
+                Config.logger.error(f"❌ Attempt {attempt} - Error connecting to OpenRouter: {str(e)}")
+                if attempt < self.max_retries:
+                    time.sleep(self.retry_delay)
+                else:
+                    return False, f"Error: Could not connect to OpenRouter after {self.max_retries} attempts."
