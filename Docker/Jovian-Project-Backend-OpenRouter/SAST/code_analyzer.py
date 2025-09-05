@@ -262,55 +262,37 @@ class CodeAnalyzer:
         )
 
     def _generate_security_prompt(self, parsed_code: Dict[str, Any]) -> str:
-        """
-        Generate a prompt for security analysis
-        """
-        return f"""Perform a comprehensive security analysis of this {parsed_code['language']} code. Follow this methodology:
-    1. Identify vulnerabilities from these categories:
-        - OWASP Top 10 2023
-        - SANS/CWE Top 25
-        - Language-specific security pitfalls
-        - Framework-specific misconfigurations
-
-    2. For each finding, include (all fields required, use "N/A" if not applicable):
-        - Unique vulnerability ID (eg. VULN_001,VULN_002,VULN_003)
-        - Vulnerability type (use exact CWE/OWASP names eg. FORMAT_STRING,INSECURE_DIRECT_OBJECT_REFERENCE)
-        - CVSS 3.1 vector string and numeric score
-        - Data flow analysis (step-by-step taint trace, with code line references)
-        - Taint propagation path (explicit, with code snippets)
-        - Secure alternative implementation
-        - Severity level
-        - Location in code (file name, start/end line, code snippet)
-        - Description of the issue
-        - Potential impact
-        - Exploitability prerequisites and required attacker skill level
-        - Confidence score (0-1)
-        - Links to relevant CVEs or public exploits (if any)
-        - Proof of concept
-        - Recommended fixes with secure code example
-
-    3. Code Context:
-        - Imports: {parsed_code.get('imports', [])}
-        - Functions: {[f['name'] for f in parsed_code.get('functions', [])]}
-        - Classes: {[c['name'] for c in parsed_code.get('classes', [])]}
-        - File type: {parsed_code['file_type']}
-
-    4. Analysis Requirements:
-        - Validate user input sources
-        - Check data sanitization flows
-        - Verify proper authz checks
-        - Confirm secure defaults
-        - Ensure error handling doesn't leak secrets
-
-    5. At the end, provide a summary section:
-        - Overall risk assessment
-        - Most critical finding
-        - Suggested mitigation priorities
-
-    {parsed_code['content']}
-
-    Format response as JSON matching the Vulnerability model structure. All fields must be present.
-"""
+        return (
+            "You are a security analysis assistant. "
+            "Analyze the following code and return a JSON array named 'vulnerabilities'. "
+            "Each vulnerability must be a JSON object with ONLY these keys and types:\n"
+            "{\n"
+            "  \"type\": str,  # Must match one of the VulnerabilityType enum values\n"
+            "  \"severity\": str,  # Must match one of the VulnerabilitySeverity enum values\n"
+            "  \"location\": {\n"
+            "    \"file_path\": str,\n"
+            "    \"start_line\": int,\n"
+            "    \"end_line\": int,\n"
+            "    \"start_col\": int,\n"
+            "    \"end_col\": int,\n"
+            "    \"context\": str\n"
+            "  },\n"
+            "  \"description\": str,\n"
+            "  \"impact\": str,\n"
+            "  \"remediation\": str,\n"
+            "  \"cwe_id\": str,\n"
+            "  \"owasp_category\": str,\n"
+            "  \"cvss_score\": float,\n"
+            "  \"references\": list,  # List of strings (URLs or CVE IDs)\n"
+            "  \"proof_of_concept\": str,\n"
+            "  \"secure_code_example\": str\n"
+            "}\n"
+            "If any value is unknown, use \"N/A\". For missing lists, use []. "
+            "Do not use any other keys. Do not use markdown, code fences, or extra text. "
+            "Return only valid JSON with the top-level key 'vulnerabilities'.\n\n"
+            "Code to analyze:\n"
+            f"{parsed_code['content']}\n"
+        )
 
     def _process_ai_response(self, analysis_result: Dict[str, Any]) -> List[Vulnerability]:
         """
@@ -791,7 +773,7 @@ class CodeAnalyzer:
         # Ensure result is between 0 and 1
         return round(min(1.0, max(0.0, likelihood)), 4)
 
-    def _calculate_prerequisites(self, chain: List[Vulnerability]) -> List[str]:
+    def _calculate_prerequisites(self, chain) -> List[str]:
         """
         Determine the prerequisites for exploiting the vulnerabilities in the chain.
 
