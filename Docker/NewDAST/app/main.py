@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import subprocess
 import os
+from mongoengine import connect
 import json
 import uuid
 import time
@@ -17,7 +18,19 @@ from utils.mongo import get_mongo_collection, mongoengine_connect
 
 
 app = FastAPI()
-mongoengine_connect()
+# mongoengine_connect()
+MONGO_HOST = os.getenv("MONGODB_HOST", "localhost")
+MONGO_PORT = int(os.getenv("MONGODB_PORT", "27017"))
+MONGO_DB = os.getenv("MONGODB_DB", "Jovian")
+
+
+# ------------------ MongoEngine Connect ------------------
+connect(
+    db=MONGO_DB,
+    host=MONGO_HOST,
+    port=MONGO_PORT,
+    alias="default"
+)
 
 
 # Add the CORS middleware

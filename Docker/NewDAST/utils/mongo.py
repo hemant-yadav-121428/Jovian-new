@@ -6,7 +6,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DB_NAME = os.getenv("MONGODB_DB", "Jovian")
-MONGO_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017/")
+MONGO_HOST = os.getenv("MONGODB_HOST", "mongo")
+MONGO_PORT = os.getenv("MONGODB_PORT", "27017")
+MONGO_URI = f"mongodb://{MONGO_HOST}:{MONGO_PORT}/"
 
 def get_mongo_collection(collection_name):
     client = MongoClient(MONGO_URI)

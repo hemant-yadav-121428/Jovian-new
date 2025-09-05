@@ -89,7 +89,7 @@ services:
       - TZ=Asia/Kolkata
       - MONGODB_HOST=mongo
       - MONGODB_PORT=27017
-      - MONGODB_DB=security_scan
+      - MONGODB_DB=Jovian
     networks:
       - jovian-network
     depends_on:

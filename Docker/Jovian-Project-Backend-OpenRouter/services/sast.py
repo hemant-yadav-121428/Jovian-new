@@ -25,11 +25,35 @@ def update_info_status(info_id: str, status: InfoStatusEnum):
 
 def save_vulnerability_report(info_id: str, actor_id: str, reports_array: list) -> str:
     try:
+        # Defensive: ensure info_id and actor_id exist as documents
+        info_doc = Info.objects(id=str(info_id)).first()
+        actor_doc = Actor.objects(id=str(actor_id)).first()
+        if not info_doc or not actor_doc:
+            raise ValueError("Invalid info_id or actor_id for SASTReport")
+
+        # Defensive: sanitize reports_array for unknown values
+        def sanitize_report(report):
+            # If it's a pydantic model, convert to dict
+            if hasattr(report, "model_dump"):
+                report = report.model_dump()
+            # Remove/replace unknown values
+            for key in report:
+                if report[key] in ["N/A", None, ""]:
+                    report[key] = "N/A"
+                # If it's a dict, recursively sanitize
+                if isinstance(report[key], dict):
+                    for k in report[key]:
+                        if report[key][k] in ["N/A", None, ""]:
+                            report[key][k] = "N/A"
+            return report
+
+        sanitized_reports = [sanitize_report(r) for r in reports_array]
+
         sast_report = SASTReport(
             id=str(uuid.uuid4()),
-            info_id=Info.objects(id=str(info_id)).first(),
-            actor_id=Actor.objects(id=str(actor_id)).first(),
-            reports=reports_array,
+            info_id=info_id,      # Pass string ID, not document
+            actor_id=actor_id,    # Pass string ID, not document
+            reports=sanitized_reports,
             created_on=datetime.now(timezone.utc)
         )
         sast_report.save()
