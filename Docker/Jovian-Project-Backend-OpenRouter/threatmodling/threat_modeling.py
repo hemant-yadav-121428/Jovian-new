@@ -12,7 +12,7 @@ from openai import OpenAI
 # ==============================
 
 # CLAUDE_3_5_SONNET = "anthropic/claude-3.5-sonnet"
-GPT_4O = "openai/gpt-4o-mini"   # ✅ Active (Uncommented)
+GPT_4O = "openai/gpt-4o-mini"   #  Active (Uncommented)
 # MISTRAL_LARGE = "mistralai/mistral-large"
 # CLAUDE_3_HAIKU = "anthropic/claude-3-haiku"
 

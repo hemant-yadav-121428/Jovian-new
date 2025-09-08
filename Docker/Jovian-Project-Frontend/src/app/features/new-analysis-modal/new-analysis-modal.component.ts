@@ -27,6 +27,8 @@ export class NewAnalysisModalComponent {
   // SCA file pass-through
   scaFile: File | null = null;
 
+  accessToken: string | null = null;
+
   isLoading = false;
   error: string | null = null;
   message: string | null = null;
@@ -130,6 +132,12 @@ export class NewAnalysisModalComponent {
       if (this.isSCA && this.scaFile) {
         formData.append('sca_file', this.scaFile);
       }
+
+      if (this.accessToken) {
+        formData.append('access_token', this.accessToken);
+      }
+      console.log('FormData entries:');
+      console.log(formData);
 
       await firstValueFrom(this.analysisService.analyzeScan(formData));
       this.type = 'success';
