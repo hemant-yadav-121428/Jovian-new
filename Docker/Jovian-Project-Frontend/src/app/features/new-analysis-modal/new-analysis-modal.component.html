@@ -78,6 +78,10 @@
         <input id="repoUrlInput" type="text"
           class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
           placeholder="Enter repository URL" [(ngModel)]="repoUrl" name="repoUrl" required />
+        <label class="block font-medium mb-1 mt-3" for="accessTokenInput">Access Token:</label>
+        <input id="accessTokenInput" type="text"
+          class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
+          placeholder="Enter access token (if required)" [(ngModel)]="accessToken" name="accessToken" />
       </div>
 
       <!-- ✅ Local ZIP upload (for SAST/TM local code path) -->

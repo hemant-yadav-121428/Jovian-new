@@ -4,7 +4,8 @@ import json
 from uuid import uuid4
 from flask import Blueprint, request, jsonify
 import requests
-from services.file_selection import download_github_repo
+# MODIFIED: Changed the import to the new generic download function
+from services.file_selection import download_git_repo
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
 from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
@@ -26,22 +27,24 @@ def api():
         repo_URL = form.get('repo_URL')
         actor_id = form.get('actor_id')
         dast_url = form.get('dast_url')
+        # Access token is now used for private GitHub/GitLab repos
+        access_token = form.get('access_token')
         try:
             scan_type = json.loads(form.get('scan_type', '[]'))
         except Exception:
             scan_type = []
         # Files
-        repo_zip_file: FileStorage | None = files.get('file')      # optional local repo zip (existing field name)
-        sca_file: FileStorage | None = files.get('sca_file')       # ✅ SCA file pass-through
+        repo_zip_file: FileStorage | None = files.get('file')
+        sca_file: FileStorage | None = files.get('sca_file')
     else:
         data = request.json or {}
         repo_URL = data.get('repo_URL')
         actor_id = data.get('actor_id')
         scan_type = data.get('scan_type', [])
         dast_url = data.get('dast_url')
+        access_token = data.get('access_token') # Also get token from JSON body
         repo_zip_file = None
-        sca_file = None  # JSON mode can't carry raw file
-        # NOTE: If you strictly need SCA, send multipart with sca_file
+        sca_file = None
 
     print("Received scan_type:", scan_type)
 
@@ -62,9 +65,15 @@ def api():
     try:
         repo_data = {}
         if ('sast' in scan_type or 'threat_modeling' in scan_type):
-            # You may want to support local ZIP here using repo_zip_file if provided.
-            # Current flow: download repo from URL when needed.
-            repo_data = download_github_repo(repo_URL, actor_id=actor_id)
+            if not repo_URL:
+                 raise ValueError("repo_URL is required for SAST or Threat Modeling scans.")
+            
+            # MODIFIED: Calling the new function to handle GitHub/GitLab and private repos
+            repo_data = download_git_repo(
+                repo_URL, 
+                access_token=access_token, 
+                actor_id=actor_id
+            )
 
         # --- Scan runners ---
         def run_sast():
@@ -99,13 +108,10 @@ def api():
 
                 print(f"Running SCA scan... Forwarding file: {sca_file.filename}")
 
-                
-
-                # Forward the file as-is to the SCA service
                 files_payload = {
                     "file": (
                         sca_file.filename or "dependency-file",
-                        sca_file.stream,                       # pass the underlying stream
+                        sca_file.stream,
                         sca_file.mimetype or "application/octet-stream"
                     )
                 }
@@ -122,9 +128,12 @@ def api():
                 )
 
                 if resp.status_code != 200:
+                    print(f"SCA service returned an error {resp.status_code}: {resp.text}")
                     return ("sca", None)
 
-                return ("sca", info_id)
+                # FIXED: The original code returned 'info_id', which was not defined here.
+                # Changed to 'info_scan_id' for consistency with other runner functions.
+                return ("sca", info_scan_id)
             except Exception as e:
                 print("SCA scan error:", e)
                 return ("sca", None)
