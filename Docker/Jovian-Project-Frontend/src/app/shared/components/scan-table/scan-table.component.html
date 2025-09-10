@@ -2,7 +2,7 @@
     <table class="min-w-full bg-white shadow-xl text-base">
         <thead class="bg-gradient-to-r from-blue-100 via-blue-200 to-violet-200">
             <tr>
-                <th class="w-56 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
+                <th class="w-40 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
                     (click)="sortBy('scanDate')">
                     Scan Date &amp; Time
                     <span class="inline-flex ml-0.5 align-middle">
@@ -16,7 +16,7 @@
                 }"></i>
                     </span>
                 </th>
-                <th class="w-40 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
+                <th class="w-36 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
                     (click)="sortBy('name')">
                     Name
                     <span class="inline-flex ml-0.5 align-middle">
@@ -30,7 +30,7 @@
                 }"></i>
                     </span>
                 </th>
-                <th class="w-64 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
+                <th class="w-40 px-6 py-4 text-left font-bold text-blue-900 uppercase tracking-wider cursor-pointer select-none"
                     (click)="sortBy('repoName')">
                     Repository Name
                     <span class="inline-flex ml-0.5 align-middle">
@@ -51,13 +51,13 @@
         </thead>
         <tbody>
             <tr *ngFor="let info of scans" class="border-t border-blue-100 hover:bg-blue-50 transition">
-                <td class="w-48 px-6 py-4 text-base text-gray-800 whitespace-nowrap">
+                <td class="w-40 px-6 py-4 text-base text-gray-800 whitespace-nowrap">
                     {{ info.scanDate | date : "mediumDate" }}<br />
                     <span class="text-xs text-blue-700">{{
                         info.scanDate | date : "shortTime"
                         }}</span>
                 </td>
-                <td class="w-40 px-6 py-4 text-base text-gray-900 font-medium">
+                <td class="w-36 px-6 py-4 text-base text-gray-900 font-medium">
                     <ng-container *ngIf="info.name; else initiatingText">
                         {{ info.name | titlecase }}
                     </ng-container>
@@ -65,12 +65,10 @@
                         <span class="text-blue-700">Initiating analysis. Please wait</span>
                     </ng-template>
                 </td>
-                <td class="w-64 px-6 py-4 text-base text-gray-700">
+                <td class="w-40 px-6 py-4 text-base text-gray-700">
                     {{ info.repoName | titlecase }}
 
                 </td>
-                <!-- Merged Status & Actions Column -->
-                <!-- Analysis & Status -->
                 <td class="w-64 px-6 py-4 text-base align-top">
                     <div class="flex flex-col gap-3">
                         <!-- Common block for each type -->
