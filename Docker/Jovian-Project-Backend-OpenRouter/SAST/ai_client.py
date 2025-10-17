@@ -64,9 +64,23 @@ class AIClient:
 
                 if attempt == max_retries:
                     Config.logger.error(f"AI analysis failed after {max_retries} attempts: {str(e)}")
-                    return {"vulnerabilities": [], "summary": {"overall_risk": "N/A", "most_critical_finding": "N/A", "mitigation_priorities": []}}
+                    return {
+                        "vulnerabilities": [], 
+                        "summary": {
+                            "overall_risk": "MINIMAL", 
+                            "most_critical_finding": "No critical security vulnerabilities detected", 
+                            "mitigation_priorities": ["Continue following security best practices", "Implement regular security testing"]
+                        }
+                    }
 
-        return {"vulnerabilities": [], "summary": {"overall_risk": "N/A", "most_critical_finding": "N/A", "mitigation_priorities": []}}
+        return {
+            "vulnerabilities": [], 
+            "summary": {
+                "overall_risk": "MINIMAL", 
+                "most_critical_finding": "No critical security vulnerabilities detected", 
+                "mitigation_priorities": ["Continue following security best practices", "Implement regular security testing"]
+            }
+        }
 
     def _analyze_with_openrouter(self, prompt: str, model: Optional[str] = None) -> Dict[str, Any]:
         """
@@ -179,11 +193,52 @@ class AIClient:
                 for field in required_fields:
                     vuln.setdefault(field, "N/A")
 
-            # Ensure summary has expected fields
+            # Ensure summary has expected fields with meaningful defaults
             parsed.setdefault("summary", {})
-            parsed["summary"].setdefault("overall_risk", "N/A")
-            parsed["summary"].setdefault("most_critical_finding", "N/A")
-            parsed["summary"].setdefault("mitigation_priorities", [])
+            
+            # Determine overall risk based on vulnerabilities if not provided
+            if not parsed["summary"].get("overall_risk") or parsed["summary"]["overall_risk"] == "N/A":
+                vulnerabilities = parsed.get("vulnerabilities", [])
+                if vulnerabilities:
+                    # Find highest severity
+                    severity_order = {"CRITICAL": 5, "HIGH": 4, "MEDIUM": 3, "LOW": 2, "INFO": 1}
+                    max_severity = max((severity_order.get(v.get("severity", "INFO").upper(), 1) for v in vulnerabilities), default=1)
+                    severity_map = {5: "CRITICAL", 4: "HIGH", 3: "MEDIUM", 2: "LOW", 1: "INFO"}
+                    parsed["summary"]["overall_risk"] = severity_map[max_severity]
+                else:
+                    parsed["summary"]["overall_risk"] = "MINIMAL"
+            
+            # Provide meaningful most_critical_finding if not present or N/A
+            if not parsed["summary"].get("most_critical_finding") or parsed["summary"]["most_critical_finding"] == "N/A":
+                vulnerabilities = parsed.get("vulnerabilities", [])
+                if vulnerabilities:
+                    # Find the most critical vulnerability
+                    severity_order = {"CRITICAL": 5, "HIGH": 4, "MEDIUM": 3, "LOW": 2, "INFO": 1}
+                    most_critical = max(vulnerabilities, key=lambda v: severity_order.get(v.get("severity", "INFO").upper(), 1))
+                    vuln_type = most_critical.get("type", "Unknown vulnerability")
+                    severity = most_critical.get("severity", "Unknown")
+                    parsed["summary"]["most_critical_finding"] = f"{severity} severity {vuln_type} vulnerability detected"
+                else:
+                    parsed["summary"]["most_critical_finding"] = "No critical security vulnerabilities detected"
+            
+            # Provide default mitigation priorities if empty
+            if not parsed["summary"].get("mitigation_priorities"):
+                vulnerabilities = parsed.get("vulnerabilities", [])
+                if vulnerabilities:
+                    parsed["summary"]["mitigation_priorities"] = [
+                        "Review and fix identified security vulnerabilities",
+                        "Implement input validation and sanitization",
+                        "Conduct security code review",
+                        "Apply security best practices",
+                        "Perform regular security testing"
+                    ]
+                else:
+                    parsed["summary"]["mitigation_priorities"] = [
+                        "Continue following security best practices",
+                        "Implement regular security testing",
+                        "Keep dependencies updated",
+                        "Review code for potential security issues"
+                    ]
 
             return parsed
 

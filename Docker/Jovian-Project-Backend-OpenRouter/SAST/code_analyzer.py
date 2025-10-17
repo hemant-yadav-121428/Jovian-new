@@ -12,8 +12,7 @@ from SAST.sast_models import (
     Vulnerability,
     VulnerabilityChain,
     VulnerabilityReport,
-    VulnerabilitySeverity,
-    VulnerabilityType
+    VulnerabilitySeverity
 )
 from SAST.ai_client import AIClient
 from SAST.code_parser import CodeParser
@@ -33,31 +32,32 @@ class CodeAnalyzer:
         self._repo_cache: Dict[str, str] = {}
 
         # Common attack chains based on vulnerability types
+        # Updated attack_chains to use plain strings instead of VulnerabilityType
         self.attack_chains = {
-            VulnerabilityType.SQL_INJECTION: [
-                VulnerabilityType.BROKEN_AUTHENTICATION,
-                VulnerabilityType.SENSITIVE_DATA_EXPOSURE,
-                VulnerabilityType.BROKEN_ACCESS_CONTROL
+            "SQL_INJECTION": [
+                "BROKEN_AUTHENTICATION",
+                "SENSITIVE_DATA_EXPOSURE",
+                "BROKEN_ACCESS_CONTROL"
             ],
-            VulnerabilityType.CROSS_SITE_SCRIPTING: [
-                VulnerabilityType.BROKEN_AUTHENTICATION,
-                VulnerabilityType.CSRF,
-                VulnerabilityType.SENSITIVE_DATA_EXPOSURE
+            "CROSS_SITE_SCRIPTING": [
+                "BROKEN_AUTHENTICATION",
+                "CSRF",
+                "SENSITIVE_DATA_EXPOSURE"
             ],
-            VulnerabilityType.BROKEN_AUTHENTICATION: [
-                VulnerabilityType.BROKEN_ACCESS_CONTROL,
-                VulnerabilityType.SENSITIVE_DATA_EXPOSURE,
-                VulnerabilityType.INSECURE_DIRECT_OBJECT_REFERENCE
+            "BROKEN_AUTHENTICATION": [
+                "BROKEN_ACCESS_CONTROL",
+                "SENSITIVE_DATA_EXPOSURE",
+                "INSECURE_DIRECT_OBJECT_REFERENCE"
             ],
-            VulnerabilityType.PATH_TRAVERSAL: [
-                VulnerabilityType.FILE_INCLUSION,
-                VulnerabilityType.REMOTE_CODE_EXECUTION,
-                VulnerabilityType.SENSITIVE_DATA_EXPOSURE
+            "PATH_TRAVERSAL": [
+                "FILE_INCLUSION",
+                "REMOTE_CODE_EXECUTION",
+                "SENSITIVE_DATA_EXPOSURE"
             ],
-            VulnerabilityType.INSECURE_DESERIALIZATION: [
-                VulnerabilityType.REMOTE_CODE_EXECUTION,
-                VulnerabilityType.OS_COMMAND_INJECTION,
-                VulnerabilityType.CODE_INJECTION
+            "INSECURE_DESERIALIZATION": [
+                "REMOTE_CODE_EXECUTION",
+                "OS_COMMAND_INJECTION",
+                "CODE_INJECTION"
             ]
         }
 
@@ -264,11 +264,11 @@ class CodeAnalyzer:
     def _generate_security_prompt(self, parsed_code: Dict[str, Any]) -> str:
         return (
             "You are a security analysis assistant. "
-            "Analyze the following code and return a JSON array named 'vulnerabilities'. "
+            "Analyze the following code and return a JSON object with 'vulnerabilities' and 'summary' sections. "
             "Each vulnerability must be a JSON object with ONLY these keys and types:\n"
             "{\n"
-            "  \"type\": str,  # Must match one of the VulnerabilityType enum values\n"
-            "  \"severity\": str,  # Must match one of the VulnerabilitySeverity enum values\n"
+            "  \"type\": str,  # Must be a valid vulnerability type string\n"
+            "  \"severity\": str,  # Must be one of: CRITICAL, HIGH, MEDIUM, LOW, INFO\n"
             "  \"location\": {\n"
             "    \"file_path\": str,\n"
             "    \"start_line\": int,\n"
@@ -286,10 +286,22 @@ class CodeAnalyzer:
             "  \"references\": list,  # List of strings (URLs or CVE IDs)\n"
             "  \"proof_of_concept\": str,\n"
             "  \"secure_code_example\": str\n"
-            "}\n"
-            "If any value is unknown, use \"N/A\". For missing lists, use []. "
-            "Do not use any other keys. Do not use markdown, code fences, or extra text. "
-            "Return only valid JSON with the top-level key 'vulnerabilities'.\n\n"
+            "}\n\n"
+            "The summary section must contain:\n"
+            "{\n"
+            "  \"overall_risk\": str,  # Must be one of: CRITICAL, HIGH, MEDIUM, LOW, MINIMAL - based on highest severity found\n"
+            "  \"most_critical_finding\": str,  # Specific description of the most severe vulnerability found, NOT 'N/A'\n"
+            "  \"mitigation_priorities\": list  # List of 3-5 specific actionable mitigation steps\n"
+            "}\n\n"
+            "CRITICAL REQUIREMENTS:\n"
+            "- If vulnerabilities are found, overall_risk must match the highest severity level found\n"
+            "- If no vulnerabilities are found, overall_risk must be 'MINIMAL'\n"
+            "- most_critical_finding must NEVER be 'N/A' - always provide a specific description\n"
+            "- If vulnerabilities exist, describe the most severe one specifically\n"
+            "- If no vulnerabilities exist, state 'No critical security vulnerabilities detected'\n"
+            "- mitigation_priorities must contain specific, actionable steps relevant to the code\n"
+            "- For missing vulnerability fields only, use \"N/A\". For summary fields, always provide meaningful content.\n\n"
+            "Return only valid JSON. Do not use markdown, code fences, or extra text.\n\n"
             "Code to analyze:\n"
             f"{parsed_code['content']}\n"
         )
@@ -348,30 +360,52 @@ class CodeAnalyzer:
                 severity = severity_mapping.get(severity_str, VulnerabilitySeverity.MEDIUM)
 
                 # Handle vulnerability type mapping
-                try:
-                    vuln_type = VulnerabilityType(vuln_data['type'])
-                except ValueError:
+                vuln_type = vuln_data['type']
+                if vuln_type not in ['INJECTION', 'SQL_INJECTION', 'OS_COMMAND_INJECTION', 'CODE_INJECTION', 
+                                   'HTTP_METHOD_INJECTION', 'CROSS_SITE_SCRIPTING', 'CROSS_SITE_REQUEST_FORGERY_(CSRF)', 
+                                   'PATH_TRAVERSAL', 'INSECURE_DESERIALIZATION', 'BROKEN_AUTHENTICATION', 
+                                   'SENSITIVE_DATA_EXPOSURE', 'XML_EXTERNAL_ENTITY', 'BROKEN_ACCESS_CONTROL', 
+                                   'SECURITY_MISCONFIGURATION', 'SECURE_RANDOMNESS', 'INSUFFICIENT_LOGGING', 
+                                   'WEAK_CRYPTOGRAPHY', 'USING_COMPONENTS_WITH_KNOWN_VULNERABILITIES', 'BUFFER_OVERFLOW', 
+                                   'FORMAT_STRING', 'INTEGER_OVERFLOW', 'RACE_CONDITION', 'HARDCODED_CREDENTIALS', 
+                                   'EXPOSED_SENSITIVE_INFORMATION', 'EXPOSED_SECRET', 'FILE_INCLUSION', 
+                                   'INSECURE_FILE_READ', 'EXPOSED_GITHUB_URL', 'IMPROPER_ERROR_HANDLING', 
+                                   'DEPENDENCY_VULNERABILITY', 'INSECURE_IMPORTS', 'UNSAFE_PROPERTY_ACCESS', 
+                                   'POTENTIAL_INSECURE_USE_OF_OPERATOR', 'TESTING_FLAGS_UNHANDLED', 
+                                   'INSUFFICIENT_INPUT_VALIDATION', 'DENIAL_OF_SERVICE', 
+                                   'REGULAR_EXPRESSION_DENIAL_OF_SERVICE', 'EXPOSED_FLASK_DEBUG', 
+                                   'SERVER_SIDE_REQUEST_FORGERY_(SSRF)', 'ENVIRONMENT_VARIABLE_INJECTION', 
+                                   'INSECURE_RANDOM_SEEDING', 'USE_OF_WEAK_HASHING_ALGORITHM', 'UNHANDLED_EXCEPTION', 
+                                   'REMOTE_CODE_EXECUTION_(RCE)', 'INSECURE_DIRECT_OBJECT_REFERENCE_(IDOR)', 
+                                   'MISSING_AUTHENTICATION', 'EXCESSIVE_DATA_EXPOSURE', 
+                                   'INFORMATION_EXPOSURE_THROUGH_QUERY_STRING', 'FAILURE_TO_RESTRICT_URL_ACCESS', 
+                                   'TYPE_COERCION_VULNERABILITY', 'ASSERTION_FAILURE_VULNERABILITY', 
+                                   'PYTHONIC_TYPE_CHECK_VIOLATION', 'UNVALIDATED_REDIRECTS_AND_FORWARDED_REQUESTS', 
+                                   'INSECURE_DATA_STORAGE', 'EXPOSED_SECURITY_HEADERS', 'EXPOSED_ADMIN_FUNCTIONALITIES', 
+                                   'INSECURE_ENVIRONMENT_VARIABLE_USAGE', 'INSECURE_HTTP_HEADERS', 'INJECTION_FLAW', 
+                                   'SECURE_COOKIE', 'INSECURE_CONFIGURATION_SETTING', 
+                                   'INFORMATION_EXPOSURE_THROUGH_ERROR_MESSAGES', 'UNKNOWN']:
                     # Map common variations to standard types
                     type_mapping = {
-                        'HARD_CODED_CREDENTIALS': VulnerabilityType.HARDCODED_CREDENTIALS,
-                        'HARDCODED_CREDENTIAL': VulnerabilityType.HARDCODED_CREDENTIALS,
-                        'WEAK_PASSWORD': VulnerabilityType.BROKEN_AUTHENTICATION,
-                        'WEAK_PASSWORDS': VulnerabilityType.BROKEN_AUTHENTICATION,
-                        'AUTH_BYPASS': VulnerabilityType.BROKEN_AUTHENTICATION,
-                        'INSECURE_CONFIGURATION': VulnerabilityType.SECURITY_MISCONFIGURATION,
-                        'MISCONFIGURATION': VulnerabilityType.SECURITY_MISCONFIGURATION,
-                        'XSS': VulnerabilityType.CROSS_SITE_SCRIPTING,
-                        'CROSS_SITE_SCRIPT': VulnerabilityType.CROSS_SITE_SCRIPTING,
-                        'SQL_INJECTION_VULNERABILITY': VulnerabilityType.SQL_INJECTION,
-                        'SQLI': VulnerabilityType.SQL_INJECTION,
-                        'RCE': VulnerabilityType.REMOTE_CODE_EXECUTION,
-                        'REMOTE_CODE_EXEC': VulnerabilityType.REMOTE_CODE_EXECUTION,
-                        'COMMAND_EXEC': VulnerabilityType.OS_COMMAND_INJECTION,
-                        'OS_COMMAND_EXEC': VulnerabilityType.OS_COMMAND_INJECTION,
-                        'PATH_TRAVERSAL_VULNERABILITY': VulnerabilityType.PATH_TRAVERSAL,
-                        'DIRECTORY_TRAVERSAL': VulnerabilityType.PATH_TRAVERSAL,
-                        'IDOR': VulnerabilityType.INSECURE_DIRECT_OBJECT_REFERENCE,
-                        'DIRECT_OBJECT_REFERENCE': VulnerabilityType.INSECURE_DIRECT_OBJECT_REFERENCE,
+                        'HARD_CODED_CREDENTIALS': 'HARDCODED_CREDENTIALS',
+                        'HARDCODED_CREDENTIAL': 'HARDCODED_CREDENTIALS',
+                        'WEAK_PASSWORD': 'BROKEN_AUTHENTICATION',
+                        'WEAK_PASSWORDS': 'BROKEN_AUTHENTICATION',
+                        'AUTH_BYPASS': 'BROKEN_AUTHENTICATION',
+                        'INSECURE_CONFIGURATION': 'SECURITY_MISCONFIGURATION',
+                        'MISCONFIGURATION': 'SECURITY_MISCONFIGURATION',
+                        'XSS': 'CROSS_SITE_SCRIPTING',
+                        'CROSS_SITE_SCRIPT': 'CROSS_SITE_SCRIPTING',
+                        'SQL_INJECTION_VULNERABILITY': 'SQL_INJECTION',
+                        'SQLI': 'SQL_INJECTION',
+                        'RCE': 'REMOTE_CODE_EXECUTION',
+                        'REMOTE_CODE_EXEC': 'REMOTE_CODE_EXECUTION',
+                        'COMMAND_EXEC': 'OS_COMMAND_INJECTION',
+                        'OS_COMMAND_EXEC': 'OS_COMMAND_INJECTION',
+                        'PATH_TRAVERSAL_VULNERABILITY': 'PATH_TRAVERSAL',
+                        'DIRECTORY_TRAVERSAL': 'PATH_TRAVERSAL',
+                        'IDOR': 'INSECURE_DIRECT_OBJECT_REFERENCE',
+                        'DIRECT_OBJECT_REFERENCE': 'INSECURE_DIRECT_OBJECT_REFERENCE',
                     }
 
                     original_type = vuln_data['type']
@@ -603,24 +637,24 @@ class CodeAnalyzer:
         # Define security contexts
         security_contexts = {
             'authentication': {
-                VulnerabilityType.BROKEN_AUTHENTICATION,
-                VulnerabilityType.HARDCODED_CREDENTIALS,
-                VulnerabilityType.SENSITIVE_DATA_EXPOSURE
+                'BROKEN_AUTHENTICATION',
+                'HARDCODED_CREDENTIALS',
+                'SENSITIVE_DATA_EXPOSURE'
             },
             'injection': {
-                VulnerabilityType.SQL_INJECTION,
-                VulnerabilityType.OS_COMMAND_INJECTION,
-                VulnerabilityType.CODE_INJECTION
+                'SQL_INJECTION',
+                'OS_COMMAND_INJECTION',
+                'CODE_INJECTION'
             },
             'access_control': {
-                VulnerabilityType.BROKEN_ACCESS_CONTROL,
-                VulnerabilityType.INSECURE_DIRECT_OBJECT_REFERENCE,
-                VulnerabilityType.CSRF
+                'BROKEN_ACCESS_CONTROL',
+                'INSECURE_DIRECT_OBJECT_REFERENCE_(IDOR)',
+                'CROSS_SITE_REQUEST_FORGERY_(CSRF)'
             },
             'data_exposure': {
-                VulnerabilityType.SENSITIVE_DATA_EXPOSURE,
-                VulnerabilityType.INFORMATION_EXPOSURE_THROUGH_QUERY_STRING,
-                VulnerabilityType.EXPOSED_SENSITIVE_INFORMATION
+                'SENSITIVE_DATA_EXPOSURE',
+                'INFORMATION_EXPOSURE_THROUGH_QUERY_STRING',
+                'EXPOSED_SENSITIVE_INFORMATION'
             }
         }
 
@@ -667,7 +701,7 @@ class CodeAnalyzer:
 
             # Create a detailed step description
             step = (
-                f"Step {i}: {vuln.type.value if isinstance(vuln.type, VulnerabilityType) else vuln.type} ({vuln.severity.value})\n"
+                f"Step {i}: {vuln.type} ({vuln.severity.value})\n"
                 f"   Location: {location}\n"
                 f"   Attack Vector: {vuln.description.split('.')[0]}\n"
                 f"   Potential Impact: {vuln.impact.split('.')[0]}"
@@ -797,12 +831,12 @@ class CodeAnalyzer:
         for vuln in chain:
             # Check vulnerability type specific prerequisites
             type_prereqs = {
-                VulnerabilityType.SQL_INJECTION: ['Database access', 'Input injection point'],
-                VulnerabilityType.CROSS_SITE_SCRIPTING: ['Active user session', 'Input reflection point'],
-                VulnerabilityType.CSRF: ['Active user session', 'Predictable form structure'],
-                VulnerabilityType.PATH_TRAVERSAL: ['File system access', 'Directory traversal point'],
-                VulnerabilityType.OS_COMMAND_INJECTION: ['Command execution context', 'Input injection point'],
-                VulnerabilityType.INSECURE_DESERIALIZATION: ['Serialized data input', 'Custom class definitions']
+                'SQL_INJECTION': ['Database access', 'Input injection point'],
+                'CROSS_SITE_SCRIPTING': ['Active user session', 'Input reflection point'],
+                'CROSS_SITE_REQUEST_FORGERY_(CSRF)': ['Active user session', 'Predictable form structure'],
+                'PATH_TRAVERSAL': ['File system access', 'Directory traversal point'],
+                'OS_COMMAND_INJECTION': ['Command execution context', 'Input injection point'],
+                'INSECURE_DESERIALIZATION': ['Serialized data input', 'Custom class definitions']
             }
 
             # Add type-specific prerequisites
