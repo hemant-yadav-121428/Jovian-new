@@ -9,8 +9,11 @@ from services.file_selection import download_git_repo
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
 from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
-import datetime
+from datetime import datetime, timedelta, timezone
 from werkzeug.datastructures import FileStorage
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 pipeline_bp = Blueprint('pipeline', __name__, url_prefix='/api')
 
@@ -53,7 +56,7 @@ def api():
 
     info_scan = InfoScan(
         id=info_scan_id,
-        date=datetime.datetime.utcnow(),
+        date=datetime.now(IST),
         actor_id=actor_ref,
         sast_info_id=None,
         tm_info_id=None,

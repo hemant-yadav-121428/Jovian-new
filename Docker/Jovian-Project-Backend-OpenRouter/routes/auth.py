@@ -4,8 +4,11 @@ from marshmallow import Schema, fields, ValidationError
 import bcrypt
 import uuid
 import jwt
-import datetime
+from datetime import datetime, timedelta, timezone
 from utils.config import Config
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/api')
@@ -40,7 +43,7 @@ def login():
                 'actorId': str(actor.id),
                 'iss': current_app.config['JWT_ISSUER'],
                 'aud': current_app.config['JWT_AUDIENCE'],
-                'exp': datetime.datetime.now() + datetime.timedelta(hours=1)
+                'exp': datetime.now(IST) + timedelta(hours=1)
             }
             token = jwt.encode(payload, current_app.config['JWT_SECRET'], algorithm='HS256')
             Config.logger.info("Actor logged in: %s", actor.email)
@@ -67,7 +70,7 @@ def register():
         return jsonify({"message": "Email already exists"}), 400
 
     actor_id = str(uuid.uuid4())
-    now = datetime.datetime.now()
+    now = datetime.now(IST)
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     actor = Actor(
         id=actor_id,

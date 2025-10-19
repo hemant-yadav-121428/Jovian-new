@@ -45,11 +45,7 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
     # --- Create Info entry here ---
     info_id = str(uuid.uuid4())
     project_name = codebase_path.name
-    now_utc = datetime.now(timezone.utc)
-    if os.path.exists("/.dockerenv"):
-        now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
-    else:
-        now_ist = now_utc.astimezone(IST)
+    now_ist = datetime.now(IST)
     info = Info(
         id=info_id,
         name=project_name,

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import traceback
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +15,9 @@ from utils.config import Config
 from bson import json_util
 import mongomodel
 from utils.mongo import get_mongo_collection, mongoengine_connect
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 app = FastAPI()
@@ -85,7 +88,7 @@ def start_scan(request: ScanRequest):
         id=info_id,
         name=dast_url,
         repo_name=dast_url,
-        scan_date=datetime.utcnow(),
+        scan_date=datetime.now(IST),
         is_updated=False,
         is_deleted=False,
         status=mongomodel.InfoStatusEnum.NOT_STARTED

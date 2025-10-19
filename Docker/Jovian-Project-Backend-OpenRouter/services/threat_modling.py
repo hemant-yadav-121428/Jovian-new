@@ -3,11 +3,14 @@ from flask import Flask
 import json
 import uuid
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Tuple, Union
 from PIL import Image
 import io
 import shutil
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 from utils.config import Config
 from mongomodels import Info, ThreatReport, ThreatItem, InfoStatusEnum, ThreatRiskEnum
@@ -68,7 +71,7 @@ def save_threat_report_to_db(threat_analysis_json: str, info_id: str, actor_id: 
                 threat_description=threat.get('description', ''),
                 categories=", ".join(threat.get('categories', [])),
                 remediation=threat.get('remediation', ''),
-                threat_date=datetime.now(),
+                threat_date=datetime.now(IST),
                 risk=risk_enum,  # Use Enum here
                 status=None,
                 comment=''
@@ -97,7 +100,7 @@ def save_threat_report_to_db(threat_analysis_json: str, info_id: str, actor_id: 
             id=str(uuid.uuid4()),
             info_id=Info.objects(id=str(info_id)).first(),
             actor_id=actor_id,
-            scan_date=datetime.now(),
+            scan_date=datetime.now(IST),
             threats=threat_items,
             flow_diagram=flow_diagram,
             sequence_diagram=sequence_diagram

@@ -1,10 +1,13 @@
 from utils.config import Config
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Set
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 from SAST.sast_models import (
@@ -80,7 +83,7 @@ class CodeAnalyzer:
                 file_name=filename,
                 vulnerabilities=[],
                 chained_vulnerabilities=[],
-                timestamp=datetime.now()
+                timestamp=datetime.now(IST)
             )
 
         # Validate filename
@@ -118,7 +121,7 @@ class CodeAnalyzer:
             file_name=filename,
             vulnerabilities=vulnerabilities,
             chained_vulnerabilities=chained_vulnerabilities,
-            timestamp=datetime.now()
+            timestamp=datetime.now(IST)
         )
 
         # Calculate summary statistics
@@ -258,7 +261,7 @@ class CodeAnalyzer:
             branch=branch,
             vulnerabilities=all_vulnerabilities,
             chained_vulnerabilities=chained_vulnerabilities,
-            timestamp=datetime.now()
+            timestamp=datetime.now(IST)
         )
 
     def _generate_security_prompt(self, parsed_code: Dict[str, Any]) -> str:

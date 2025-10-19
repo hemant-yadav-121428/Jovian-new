@@ -2,10 +2,13 @@ import json
 import re
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from utils.config import Config
 from services.model_lock import model_lock
 from openai import OpenAI
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 # ==============================
 # 🔹 MODEL CONSTANTS (comment/uncomment to switch)
@@ -55,7 +58,7 @@ class ThreatModeling:
         Returns:
             Tuple[bool, str]: Success status and the generated JSON report or an error message.
         """
-        current_date = datetime.now().strftime("%Y-%m-%d")
+        current_date = datetime.now(IST).strftime("%Y-%m-%d")
 
         prompt = f"""
         Your task is to perform threat modeling using the STRIDE methodology for the given application. You will strictly follow the steps to generate a response.

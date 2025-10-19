@@ -11,6 +11,9 @@ import shutil
 import uuid
 from datetime import datetime, timezone, timedelta
 
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
+
 def update_info_status(info_id: str, status: InfoStatusEnum):
     """Update Info.status in MongoDB."""
     try:
@@ -54,7 +57,7 @@ def save_vulnerability_report(info_id: str, actor_id: str, reports_array: list) 
             info_id=info_id,      # Pass string ID, not document
             actor_id=actor_id,    # Pass string ID, not document
             reports=sanitized_reports,
-            created_on=datetime.now(timezone.utc)
+            created_on=datetime.now(IST)
         )
         sast_report.save()
         Config.logger.info(f"Inserted SASTReport ID: {sast_report.id}")
@@ -78,12 +81,7 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
     # --- Create Info entry here ---
     info_id = str(uuid.uuid4())
     project_name = codebase_path.name
-    now_utc = datetime.now(timezone.utc)
-    IST = timezone(timedelta(hours=5, minutes=30))
-    if os.path.exists("/.dockerenv"):
-        now_ist = now_utc.astimezone(IST) + timedelta(minutes=20)
-    else:
-        now_ist = now_utc.astimezone(IST)
+    now_ist = datetime.now(IST)
     info = Info(
         id=info_id,
         name=project_name,
