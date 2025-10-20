@@ -2,8 +2,24 @@ from flask import Blueprint, request, jsonify
 from mongomodels import Info, InfoScan, ThreatReport
 from utils.auth import jwt_required
 from utils.config import Config
+from datetime import datetime, timedelta, timezone
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 info_bp = Blueprint('info', __name__, url_prefix='/api')
+
+def format_datetime_with_timezone(dt):
+    """Convert datetime to IST and return ISO format with timezone info"""
+    if dt is None:
+        return None
+    # If datetime is naive (no timezone), assume it's IST
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=IST)
+    else:
+        # If datetime has timezone (like UTC from MongoDB), convert to IST
+        dt = dt.astimezone(IST)
+    return dt.isoformat()
 
 @info_bp.route('/Infoes/by-actor/<actor_id>', methods=['GET'])
 @jwt_required
@@ -18,11 +34,11 @@ def get_infos_by_actor(actor_id):
                         "id": info_obj.id,
                         "name": info_obj.name,
                         "repo_name": info_obj.repo_name,
-                        "scan_date": info_obj.scan_date.isoformat() if info_obj.scan_date else None,
+                        "scan_date": format_datetime_with_timezone(info_obj.scan_date),
                         "is_updated": info_obj.is_updated,
                         "is_deleted": info_obj.is_deleted,
-                        "updated_on": info_obj.updated_on.isoformat() if info_obj.updated_on else None,
-                        "deleted_on": info_obj.deleted_on.isoformat() if info_obj.deleted_on else None,
+                        "updated_on": format_datetime_with_timezone(info_obj.updated_on),
+                        "deleted_on": format_datetime_with_timezone(info_obj.deleted_on),
                         "status": info_obj.status.value if info_obj.status else None
                     }
                     infos.append(dto)
@@ -49,7 +65,7 @@ def get_threat_details_by_info_id(info_id):
                 "threat_description": t.threat_description,
                 "categories": t.categories,
                 "remediation": t.remediation,
-                "threat_date": t.threat_date.isoformat() if t.threat_date else None,
+                "threat_date": format_datetime_with_timezone(t.threat_date),
                 "risk": t.risk.value if t.risk else None,
                 "status": t.status.value if t.status else None,
                 "comment": t.comment
@@ -67,7 +83,7 @@ def get_info_scans_by_actor(actor_id):
         for scan in info_scans:
             scan_dict = {
                 "id": scan.id,
-                "date": scan.date.isoformat() if scan.date else None,
+                "date": format_datetime_with_timezone(scan.date),
                 "actor_id": str(scan.actor_id.id) if scan.actor_id else None,
                 "sast_info_id": str(scan.sast_info_id.id) if scan.sast_info_id else None,
                 "tm_info_id": str(scan.tm_info_id.id) if scan.tm_info_id else None,

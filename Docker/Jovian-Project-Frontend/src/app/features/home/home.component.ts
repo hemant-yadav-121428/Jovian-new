@@ -66,14 +66,16 @@ export class HomeComponent implements OnInit {
               info.dast_info?.status ||
               info.sca_info?.status ||
               '';
-            const scanDate = info?.date;
+            const scanDate = new Date(info?.date);
+            scanDate.setHours(scanDate.getHours() + 5);
+            scanDate.setMinutes(scanDate.getMinutes() + 30);
 
             return {
               ...info,
               name,
               repoName,
               status,
-              scanDate: scanDate ? new Date(scanDate) : null,
+              scanDate: scanDate ? scanDate : null,
               id: info.id
             };
           });
@@ -100,16 +102,26 @@ export class HomeComponent implements OnInit {
   filterAndSortScans() {
     this.completedScans = this.infoList
       .filter(i => i.status?.toLowerCase() === 'completed')
-      .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
-
-
+      .sort((a, b) => {
+        const timeA = a.scanDate ? new Date(a.scanDate).getTime() : 0;
+        const timeB = b.scanDate ? new Date(b.scanDate).getTime() : 0;
+        return timeB - timeA;
+      });
 
     this.ongoingScans = this.infoList
       .filter(i => i.status?.toLowerCase() !== 'completed' && i.status?.toLowerCase() !== 'failed')
-      .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+      .sort((a, b) => {
+        const timeA = a.scanDate ? new Date(a.scanDate).getTime() : 0;
+        const timeB = b.scanDate ? new Date(b.scanDate).getTime() : 0;
+        return timeB - timeA;
+      });
     this.failedScans = this.infoList
       .filter(i => i.status?.toLowerCase() === 'failed')
-      .sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+      .sort((a, b) => {
+        const timeA = a.scanDate ? new Date(a.scanDate).getTime() : 0;
+        const timeB = b.scanDate ? new Date(b.scanDate).getTime() : 0;
+        return timeB - timeA;
+      });
   }
 
 
@@ -119,11 +131,23 @@ export class HomeComponent implements OnInit {
     this.loadData();
     // Always sort by scanDate (latest first) when toggling sections
     if (section === 'completed') {
-      this.completedScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+      this.completedScans.sort((a, b) => {
+        const timeA = a.scanDate ? new Date(a.scanDate).getTime() : 0;
+        const timeB = b.scanDate ? new Date(b.scanDate).getTime() : 0;
+        return timeB - timeA;
+      });
     } else if (section === 'inprogress') {
-      this.ongoingScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+      this.ongoingScans.sort((a, b) => {
+        const timeA = a.scanDate ? new Date(a.scanDate).getTime() : 0;
+        const timeB = b.scanDate ? new Date(b.scanDate).getTime() : 0;
+        return timeB - timeA;
+      });
     } else if (section === 'failed') {
-      this.failedScans.sort((a, b) => b.scanDate.getTime() - a.scanDate.getTime());
+      this.failedScans.sort((a, b) => {
+        const timeA = a.scanDate ? new Date(a.scanDate).getTime() : 0;
+        const timeB = b.scanDate ? new Date(b.scanDate).getTime() : 0;
+        return timeB - timeA;
+      });
     }
   }
 
