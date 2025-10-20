@@ -1,8 +1,11 @@
 import sys
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import os
 import uuid
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 # Ensure the app root is in sys.path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,7 +22,7 @@ def save_dast_status(json_path, info_id):
         status=data.get("status"),
         target=data.get("target"),
         results=data.get("results"),
-        created_on=datetime.utcnow()
+        created_on=datetime.now(IST)
     )
     scan_doc.save()
     # Update Info status to COMPLETED

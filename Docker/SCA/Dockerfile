@@ -7,12 +7,22 @@ RUN apt-get update && apt-get install -y \
     openjdk-17-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
-# Install OWASP Dependency-Check
+# Copy the entire dependency-check folder directly to /opt
 WORKDIR /opt
-RUN curl -L https://github.com/jeremylong/DependencyCheck/releases/download/v12.1.0/dependency-check-12.1.0-release.zip -o dependency-check.zip \
-    && unzip dependency-check.zip \
-    && rm dependency-check.zip \
-    && ln -s /opt/dependency-check/bin/dependency-check.sh /usr/local/bin/dependency-check
+COPY dependency-check/ ./dependency-check/
+
+# Create symlink for easy access
+RUN ln -s /opt/dependency-check/bin/dependency-check.sh /usr/local/bin/dependency-check
+
+# Create dependency-check configuration to disable problematic analyzers
+RUN mkdir -p /root/.dependency-check && \
+    cat > /root/.dependency-check/dependency-check.properties <<EOF
+ossIndex.enabled=false
+ossIndex.warnOnlyOnRemoteErrors=true
+analyzer.retirejs.enabled=false
+analyzer.node.audit.skipDevDependencies=true
+cve.check.validforhours=4
+EOF
 
 # Create directories
 RUN mkdir -p /uploads /reports

@@ -1,11 +1,14 @@
 
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from mongoengine import (
     Document, DictField, StringField, EmailField, DateTimeField, BooleanField,
     ReferenceField, EnumField
 )
 from enum import Enum
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 
@@ -75,4 +78,4 @@ class SCAResult(Document):
     actor_id = StringField()                        # Who triggered scan
     file_id = StringField()                         # Uploaded file reference
     results = DictField()                           # Full Dependency-Check JSON
-    created_on = DateTimeField(default=datetime.utcnow)
+    created_on = DateTimeField(default=lambda: datetime.now(IST))

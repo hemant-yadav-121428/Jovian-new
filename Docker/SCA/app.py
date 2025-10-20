@@ -1,9 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import os
 import uuid
 import logging
 import subprocess
 import json
+
+# IST timezone (UTC+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 from fastapi import FastAPI, File, Form, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
@@ -31,7 +34,7 @@ app.add_middleware(
 MONGO_HOST = os.getenv("MONGODB_HOST", "localhost")
 MONGO_PORT = int(os.getenv("MONGODB_PORT", "27017"))
 MONGO_DB = os.getenv("MONGODB_DB", "Jovian")
-NVD_API_KEY = os.getenv("NVD_API_KEY", "***REMOVED***")
+NVD_API_KEY = "***REMOVED***"
 
 UPLOAD_DIR = "/uploads"
 REPORTS_DIR = "/reports"
@@ -77,7 +80,7 @@ async def upload_file(
             id=info_id,
             name=file.filename,
             repo_name=file.filename,
-            scan_date=datetime.now(timezone.utc),
+            scan_date=datetime.now(IST),
             is_updated=False,
             is_deleted=False,
             status=InfoStatusEnum.NOT_STARTED
@@ -106,9 +109,28 @@ async def upload_file(
             "--scan", save_path,
             "--out", report_dir,
             "--format", "JSON",
+            "--noupdate",
+            "--disableOssIndex",      # Disable Sonatype OSS Index
+            "--disableRetireJS",      # Disable RetireJS
+            "--failOnCVSS", "11"      # Don't fail on vulnerabilities (11 is above max CVSS score)
         ]
         logger.info(f"Running Dependency-Check: {' '.join(cmd)}")
-        subprocess.run(cmd, check=True)
+        result = subprocess.run(
+            cmd,
+            check=False,  # Don't raise exception immediately
+            capture_output=True,
+            text=True
+        )
+
+        # Log output
+        if result.stdout:
+            logger.info(f"STDOUT: {result.stdout}")
+        if result.stderr:
+            logger.warning(f"STDERR: {result.stderr}")
+
+        # Accept exit codes 0 (success) and 1 (vulnerabilities found)
+        if result.returncode not in [0, 1]:
+            raise Exception(f"Dependency-Check failed with exit code {result.returncode}")
 
         report_file = os.path.join(report_dir, "dependency-check-report.json")
         if not os.path.exists(report_file):
@@ -124,7 +146,7 @@ async def upload_file(
             actor_id=actor_id,
             file_id=file_id,
             results=report_json,
-            created_on=datetime.utcnow()
+            created_on=datetime.now(IST)
         )
         sca_result.save()
 
