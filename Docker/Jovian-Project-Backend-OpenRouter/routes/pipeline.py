@@ -80,11 +80,11 @@ def api():
 
         # --- Scan runners ---
         def run_sast():
-            analyze_files(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id)
+            analyze_files(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id, repo_URL, repo_data['repo_name'])
             return ('sast', info_scan_id)
 
         def run_threat_modeling():
-            yaml_main(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id)
+            yaml_main(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id, repo_URL, repo_data['repo_name'])
             return ('threat_modeling', info_scan_id)
 
         def run_dast():

@@ -31,7 +31,9 @@ def download_git_repo(repo_URL: str, access_token: str = None, actor_id: str = N
         path_parts = parsed_url.path.removesuffix('.git').strip('/').split('/')
         if len(path_parts) < 2:
             raise ValueError("URL path must contain an owner and repository name (e.g., 'owner/repo').")
+        global owner
         owner = path_parts[0]
+        global repo
         repo = path_parts[1]
     except Exception as e:
         Config.logger.error(f"Failed to parse repository URL '{repo_URL}': {e}")
@@ -150,7 +152,9 @@ def main(codebase_path, actor_id=None):
             Config.logger.warning("No relevant files selected")
             return
         
-        return {"selected_files": selected_files, "codebase_path": codebase_path, "actor_id": actor_id}
+        repoName = owner + "-" + repo
+
+        return {"selected_files": selected_files, "codebase_path": codebase_path, "actor_id": actor_id, "repo_name": repoName}
 
     except requests.RequestException as e:
         Config.logger.error(f"Request failed: {str(e)}")
@@ -158,13 +162,3 @@ def main(codebase_path, actor_id=None):
     except Exception as e:
         Config.logger.error(f"Pipeline failed: {str(e)}")
         raise
-
-def _set_info_status_failed(info_id):
-    try:
-        info = Info.objects(id=str(info_id)).first()
-        if info:
-            info.status = InfoStatusEnum.FAILED
-            info.save()
-            Config.logger.info(f"Set Info {info_id} status to 'Failed'")
-    except Exception as e:
-        Config.logger.error(f"Failed to set Info status to 'Failed': {str(e)}")

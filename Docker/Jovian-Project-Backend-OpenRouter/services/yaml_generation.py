@@ -29,7 +29,7 @@ def update_info_status(info_id: str, status: InfoStatusEnum) -> None:
         Config.logger.error(f"Failed to update Info status to '{status}': {str(e)}")
 
 
-def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
+def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None, repo_URL=None, repo_name=None):
     """Main function to run the YAML generator pipeline."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
     
@@ -48,8 +48,8 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None):
     now_ist = datetime.now(IST)
     info = Info(
         id=info_id,
-        name=project_name,
-        repo_name=project_name,
+        name=repo_name if repo_name else project_name,
+        repo_name=repo_URL if repo_URL else project_name,
         scan_date=now_ist,
         is_updated=False,
         is_deleted=False,

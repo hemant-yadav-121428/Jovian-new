@@ -54,12 +54,20 @@ export class HomeComponent implements OnInit {
               info.dast_info?.name ||
               info.sca_info?.name ||
               '';
-            const repoName =
-              info.tm_info?.repo_name ||
-              info.sast_info?.repo_name ||
-              info.dast_info?.repo_name ||
-              info.sca_info?.repo_name ||
-              '';
+            const repoName = (() => {
+              console.log("Calculating repo name for info:", info);
+
+              let rPName = "";
+              if (info.tm_info?.repo_name) rPName = info.tm_info.repo_name;
+              if (info.sast_info?.repo_name) rPName = info.sast_info.repo_name;
+              const dastName = info.dast_info?.repo_name;
+              const scaName = info.sca_info?.repo_name;
+              if (dastName) rPName = rPName ? `${rPName} | ${dastName}` : ``;
+              if (scaName) rPName = rPName ? `${rPName} | ${scaName}` : ``;
+              console.log(rPName);
+
+              return rPName;
+            })();
             const status =
               info.tm_info?.status ||
               info.sast_info?.status ||

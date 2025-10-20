@@ -68,7 +68,7 @@ def save_vulnerability_report(info_id: str, actor_id: str, reports_array: list) 
         raise
 
 
-def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str, info_scan_id: str):
+def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str, info_scan_id: str, repo_URL: str, repo_name: str = None):
     """
     Analyze multiple files for security vulnerabilities.
 
@@ -81,11 +81,12 @@ def analyze_files(selected_files: List[str], codebase_path: Path, actor_id: str,
     # --- Create Info entry here ---
     info_id = str(uuid.uuid4())
     project_name = codebase_path.name
+
     now_ist = datetime.now(IST)
     info = Info(
         id=info_id,
-        name=project_name,
-        repo_name=project_name,
+        name=repo_name if repo_name else project_name,
+        repo_name=repo_URL if repo_URL else project_name,
         scan_date=now_ist,
         is_updated=False,
         is_deleted=False,
