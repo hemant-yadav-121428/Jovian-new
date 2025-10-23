@@ -54,17 +54,6 @@ def api():
     info_scan_id = str(uuid4())
     actor_ref = Actor.objects(id=actor_id).first()
 
-    info_scan = InfoScan(
-        id=info_scan_id,
-        date=datetime.now(IST),
-        actor_id=actor_ref,
-        sast_info_id=None,
-        tm_info_id=None,
-        dast_info_id=None,
-        sca_info_id=None
-    )
-    info_scan.save()
-
     try:
         repo_data = {}
         if ('sast' in scan_type or 'threat_modeling' in scan_type):
@@ -77,6 +66,18 @@ def api():
                 access_token=access_token, 
                 actor_id=actor_id
             )
+
+        # Create InfoScan entry
+        info_scan = InfoScan(
+            id=info_scan_id,
+            date=datetime.now(IST),
+            actor_id=actor_ref,
+            sast_info_id=None,
+            tm_info_id=None,
+            dast_info_id=None,
+            sca_info_id=None
+        )
+        info_scan.save()
 
         # --- Scan runners ---
         def run_sast():
