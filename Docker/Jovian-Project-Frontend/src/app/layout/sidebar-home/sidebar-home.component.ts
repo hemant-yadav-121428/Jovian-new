@@ -1,14 +1,15 @@
 import { Component } from '@angular/core';
 import { MatListModule } from '@angular/material/list';
 import { Router } from '@angular/router'; // Import Router for navigation
-import { RouterLink, RouterLinkActive } from '@angular/router';
+// import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgClass, NgIf } from '@angular/common';
 import { NewAnalysisModalComponent } from '../../features/new-analysis-modal/new-analysis-modal.component';
 
 @Component({
   selector: 'app-sidebar-home',
   standalone: true,
-  imports: [MatListModule, RouterLink, NgIf, NgClass,NewAnalysisModalComponent],
+  // imports: [MatListModule, RouterLink, NgIf, NgClass,NewAnalysisModalComponent],
+  imports: [MatListModule, NgIf, NgClass,NewAnalysisModalComponent],
   templateUrl: './sidebar-home.component.html',
   styleUrl: './sidebar-home.component.css'
 })
