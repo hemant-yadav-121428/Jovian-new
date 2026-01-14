@@ -57,12 +57,18 @@ class ScanRequest(BaseModel):
     info_scan_id: str = None 
 
 def stream_logs(process, info_id):
+    """Pipe child process logs to both file and configured logger in near real-time."""
     log_file_path = os.path.join(OUTPUT_DIR, f"{info_id}.log")
-    with open(log_file_path, "a") as log_file:
-        for line in iter(process.stdout.readline, b''):
-            decoded_line = line.decode()
-            print(decoded_line, end='')
-            log_file.write(decoded_line)
+    with open(log_file_path, "a", encoding="utf-8", buffering=1) as log_file:
+        for line in iter(process.stdout.readline, ''):
+            log_file.write(line)
+            log_file.flush()
+            Config.logger.info(f"[DAST {info_id}] {line.rstrip()}")
+    return_code = process.wait()
+    if return_code == 0:
+        Config.logger.info(f"DAST scan {info_id} completed successfully")
+    else:
+        Config.logger.error(f"DAST scan {info_id} exited with code {return_code}")
 
 
 def update_info_status(info_id: str, status: mongomodel.InfoStatusEnum):
@@ -109,7 +115,7 @@ def start_scan(request: ScanRequest):
 
     update_info_status(info_id, mongomodel.InfoStatusEnum.IN_PROGRESS)
 
-    print(f"Starting DAST scan for URL: {dast_url} with info ID: {info_id}")
+    Config.logger.info(f"Starting DAST scan for URL: {dast_url} with info ID: {info_id}")
 
     with open(status_file, "w") as f:
         json.dump({"status": "running", "target": dast_url, "start_time": time.time()}, f)
@@ -117,7 +123,11 @@ def start_scan(request: ScanRequest):
     process = subprocess.Popen(
         ["bash", DAST_SCRIPT, dast_url, info_id],
         stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+        encoding="utf-8",
+        errors="replace"
     )
     threading.Thread(target=stream_logs, args=(process, info_id), daemon=True).start()
 
