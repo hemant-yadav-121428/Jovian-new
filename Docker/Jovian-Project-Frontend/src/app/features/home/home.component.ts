@@ -23,6 +23,12 @@ export class HomeComponent implements OnInit {
   sortDirection: 'asc' | 'desc' = 'asc';
   errorMessage: string | null = null;
   errorType: string | null = null;
+  private readonly scanOrder: Array<{ key: 'sast_info' | 'dast_info' | 'tm_info' | 'sca_info'; type: 'sast' | 'dast' | 'tm' | 'sca'; }> = [
+    { key: 'sast_info', type: 'sast' },
+    { key: 'dast_info', type: 'dast' },
+    { key: 'tm_info', type: 'tm' },
+    { key: 'sca_info', type: 'sca' },
+  ];
 
   constructor(private infoService: InfoService, private refreshService: RefreshService) {
     this.refreshService.refreshNeeded.subscribe(() => {
@@ -47,27 +53,7 @@ export class HomeComponent implements OnInit {
       this.infoService.getInfoScanByActor(actorId).subscribe({
         next: (data) => {
           this.infoList = data.data.map((info: any) => {
-
-            const name =
-              info.tm_info?.name ||
-              info.sast_info?.name ||
-              info.dast_info?.name ||
-              info.sca_info?.name ||
-              '';
-            const repoName = (() => {
-              console.log("Calculating repo name for info:", info);
-
-              let rPName = "";
-              if (info.tm_info?.repo_name) rPName = info.tm_info.repo_name;
-              if (info.sast_info?.repo_name) rPName = info.sast_info.repo_name;
-              const dastName = info.dast_info?.repo_name;
-              const scaName = info.sca_info?.repo_name;
-              if (dastName) rPName = rPName ? `${rPName} | ${dastName}` : ``;
-              if (scaName) rPName = rPName ? `${rPName} | ${scaName}` : ``;
-              console.log(rPName);
-
-              return rPName;
-            })();
+            const { name, repoName } = this.buildScanIdentity(info);
             const status =
               info.tm_info?.status ||
               info.sast_info?.status ||
@@ -159,4 +145,121 @@ export class HomeComponent implements OnInit {
     }
   }
 
+  private buildScanIdentity(info: any): { name: string; repoName: string } {
+    const names: string[] = [];
+    const repoNames: string[] = [];
+
+    this.scanOrder.forEach(({ key, type }) => {
+      const scan = info?.[key];
+      if (!scan) {
+        return;
+      }
+
+      const repoValue = this.safeString(scan.repo_name);
+      const fallbackName = this.safeString(scan.name);
+      const displayName = this.deriveDisplayName(type, repoValue, fallbackName);
+
+      if (displayName) {
+        names.push(displayName);
+      }
+
+      if (repoValue) {
+        repoNames.push(repoValue);
+      } else if (fallbackName) {
+        repoNames.push(fallbackName);
+      }
+    });
+
+    return {
+      name: names.join(' | '),
+      repoName: repoNames.join(' | ')
+    };
+  }
+
+  private deriveDisplayName(type: 'sast' | 'dast' | 'tm' | 'sca', repoName?: string | null, fallback?: string | null): string | null {
+    switch (type) {
+      case 'sast':
+      case 'tm':
+        return this.formatGitStyleName(repoName) || fallback || null;
+      case 'dast':
+        return this.formatHostname(repoName) || fallback || null;
+      case 'sca':
+        return this.formatPackageName(repoName) || fallback || null;
+      default:
+        return fallback || null;
+    }
+  }
+
+  private formatGitStyleName(value?: string | null): string | null {
+    const sanitized = this.safeString(value);
+    if (!sanitized) {
+      return null;
+    }
+
+    const normalized = sanitized.replace(/\.git$/i, '');
+
+    try {
+      const parsed = new URL(normalized);
+      const segments = parsed.pathname.split('/').filter(Boolean);
+      if (segments.length >= 2) {
+        return `${segments[0]}-${segments[1]}`;
+      }
+      if (segments.length === 1) {
+        return segments[0];
+      }
+    } catch (error) {
+      // Ignore URL parse errors and fall back to string parsing
+    }
+
+    const withoutProtocol = normalized.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+    const parts = withoutProtocol.split('/').filter(Boolean);
+    if (parts.length >= 3) {
+      return `${parts[1]}-${parts[2]}`;
+    }
+    if (parts.length >= 2) {
+      return `${parts[parts.length - 2]}-${parts[parts.length - 1]}`;
+    }
+    if (parts.length === 1) {
+      return parts[0];
+    }
+
+    return normalized;
+  }
+
+  private formatHostname(value?: string | null): string | null {
+    const sanitized = this.safeString(value);
+    if (!sanitized) {
+      return null;
+    }
+
+    try {
+      const hostname = new URL(sanitized).hostname;
+      return hostname.replace(/^www\./i, '');
+    } catch (error) {
+      const withoutProtocol = sanitized.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+      const domain = withoutProtocol.split(/[/?#]/)[0];
+      return domain || sanitized;
+    }
+  }
+
+  private formatPackageName(value?: string | null): string | null {
+    const sanitized = this.safeString(value);
+    if (!sanitized) {
+      return null;
+    }
+    const fileName = sanitized.split(/[/\\]/).pop();
+    if (!fileName) {
+      return sanitized;
+    }
+    const base = fileName.replace(/\.[^.]+$/, '');
+    return base || fileName;
+  }
+
+  private safeString(value: any): string | null {
+    if (typeof value !== 'string') {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed.length ? trimmed : null;
+  }
 }
