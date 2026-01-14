@@ -4,7 +4,7 @@ import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { InfoService } from '../../core/info.service';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { RefreshService } from '../../shared/service/refresh.service';
-import { ScanInfo, ScanInfoRaw } from '../../shared/interfaces/scan-info.model';
+import { ScanBadge, ScanBadgeType, ScanInfo, ScanInfoRaw } from '../../shared/interfaces/scan-info.model';
 import { ScanTableComponent } from '../../shared/components/scan-table/scan-table.component';
 
 @Component({
@@ -23,11 +23,15 @@ export class HomeComponent implements OnInit {
   sortDirection: 'asc' | 'desc' = 'asc';
   errorMessage: string | null = null;
   errorType: string | null = null;
-  private readonly scanOrder: Array<{ key: 'sast_info' | 'dast_info' | 'tm_info' | 'sca_info'; type: 'sast' | 'dast' | 'tm' | 'sca'; }> = [
-    { key: 'sast_info', type: 'sast' },
-    { key: 'dast_info', type: 'dast' },
-    { key: 'tm_info', type: 'tm' },
-    { key: 'sca_info', type: 'sca' },
+  private readonly scanOrder: Array<{
+    key: 'sast_info' | 'dast_info' | 'tm_info' | 'sca_info';
+    format: 'sast' | 'dast' | 'tm' | 'sca';
+    badge: ScanBadgeType;
+  }> = [
+    { key: 'sast_info', format: 'sast', badge: 'SAST' },
+    { key: 'dast_info', format: 'dast', badge: 'DAST' },
+    { key: 'tm_info', format: 'tm', badge: 'Threat Modeling' },
+    { key: 'sca_info', format: 'sca', badge: 'SCA' },
   ];
 
   constructor(private infoService: InfoService, private refreshService: RefreshService) {
@@ -53,7 +57,7 @@ export class HomeComponent implements OnInit {
       this.infoService.getInfoScanByActor(actorId).subscribe({
         next: (data) => {
           this.infoList = data.data.map((info: any) => {
-            const { name, repoName } = this.buildScanIdentity(info);
+            const { name, repoName, badges } = this.buildScanIdentity(info);
             const status =
               info.tm_info?.status ||
               info.sast_info?.status ||
@@ -70,7 +74,8 @@ export class HomeComponent implements OnInit {
               repoName,
               status,
               scanDate: scanDate ? scanDate : null,
-              id: info.id
+              id: info.id,
+              scanBadges: badges
             };
           });
           this.filterAndSortScans();
@@ -145,11 +150,12 @@ export class HomeComponent implements OnInit {
     }
   }
 
-  private buildScanIdentity(info: any): { name: string; repoName: string } {
+  private buildScanIdentity(info: any): { name: string; repoName: string; badges: ScanBadge[] } {
     const names: string[] = [];
     const repoNames: string[] = [];
+    const badges: ScanBadge[] = [];
 
-    this.scanOrder.forEach(({ key, type }) => {
+    this.scanOrder.forEach(({ key, format, badge }) => {
       const scan = info?.[key];
       if (!scan) {
         return;
@@ -157,7 +163,8 @@ export class HomeComponent implements OnInit {
 
       const repoValue = this.safeString(scan.repo_name);
       const fallbackName = this.safeString(scan.name);
-      const displayName = this.deriveDisplayName(type, repoValue, fallbackName);
+      const derivedName = this.deriveDisplayName(format, repoValue, fallbackName);
+      const displayName = derivedName || fallbackName || 'Unnamed';
 
       if (displayName) {
         names.push(displayName);
@@ -168,11 +175,18 @@ export class HomeComponent implements OnInit {
       } else if (fallbackName) {
         repoNames.push(fallbackName);
       }
+
+      badges.push({
+        type: badge,
+        label: displayName,
+        href: repoValue || undefined
+      });
     });
 
     return {
       name: names.join(' | '),
-      repoName: repoNames.join(' | ')
+      repoName: repoNames.join(' | '),
+      badges
     };
   }
 

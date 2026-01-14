@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, SimpleChanges } from '@angular/core';
-import { ScanInfo } from '../../interfaces/scan-info.model';
+import { ScanBadgeType, ScanInfo } from '../../interfaces/scan-info.model';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -15,6 +15,19 @@ export class ScanTableComponent {
     @Input() scans: any;
     sortDirection: 'asc' | 'desc' = 'asc';
     sortColumn = '';
+    readonly badgeColorMap: Record<ScanBadgeType, string> = {
+        'SAST': 'bg-purple-100 text-purple-800 border border-purple-200',
+        'DAST': 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+        'Threat Modeling': 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+        'SCA': 'bg-amber-100 text-amber-800 border border-amber-200'
+    };
+
+    getBadgeClass(type?: ScanBadgeType): string {
+        if (!type) {
+            return 'bg-slate-100 text-slate-700 border border-slate-200';
+        }
+        return this.badgeColorMap[type] || 'bg-slate-100 text-slate-700 border border-slate-200';
+    }
     ngOnChanges(changes: SimpleChanges) {
         if (changes['scans']) {
             console.log('Scans input changed:', this.scans);

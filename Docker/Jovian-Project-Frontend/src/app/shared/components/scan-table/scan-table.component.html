@@ -57,17 +57,38 @@
                         {{ info.scanDate | date : 'shortTime' : '+0530' }}
                     </span>
                 </td>
-                <td class="w-36 px-6 py-4 text-base text-gray-900 font-medium">
-                    <ng-container *ngIf="info.name; else initiatingText">
-                        {{ info.name | titlecase }}
+                <td class="w-36 px-6 py-4 text-base text-gray-900 font-medium align-top">
+                    <ng-container *ngIf="info.scanBadges?.length; else initiatingText">
+                        <div class="flex flex-col gap-2">
+                            <div *ngFor="let badge of info.scanBadges"
+                                class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                <span class="text-[0.65rem] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full"
+                                    [ngClass]="getBadgeClass(badge.type)">
+                                    {{ badge.type }}
+                                </span>
+                                <span class="font-semibold text-gray-900">{{ badge.label }}</span>
+                            </div>
+                        </div>
                     </ng-container>
                     <ng-template #initiatingText>
                         <span class="text-blue-700">Initiating analysis. Please wait</span>
                     </ng-template>
                 </td>
-                <td class="w-40 px-6 py-4 text-base text-gray-700">
-                    {{ info.repoName | titlecase }}
-
+                <td class="w-40 px-6 py-4 text-base text-gray-700 align-top">
+                    <ng-container *ngIf="info.scanBadges?.length; else fallbackRepo">
+                        <div class="flex flex-col gap-2">
+                            <ng-container *ngFor="let badge of info.scanBadges">
+                                <a *ngIf="badge.href" [href]="badge.href" target="_blank" rel="noopener noreferrer"
+                                    class="text-blue-700 hover:underline break-words">
+                                    {{ badge.href }}
+                                </a>
+                                <span *ngIf="!badge.href" class="text-gray-500">Not Available</span>
+                            </ng-container>
+                        </div>
+                    </ng-container>
+                    <ng-template #fallbackRepo>
+                        {{ info.repoName | titlecase }}
+                    </ng-template>
                 </td>
                 <td class="w-64 px-6 py-4 text-base align-top">
                     <div class="flex flex-col gap-3">

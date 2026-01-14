@@ -1,3 +1,11 @@
+export type ScanBadgeType = 'SAST' | 'DAST' | 'Threat Modeling' | 'SCA';
+
+export interface ScanBadge {
+  type: ScanBadgeType;
+  label: string;
+  href?: string | null;
+}
+
 export interface ScanInfo {
   id: string;
   name: string;
@@ -7,6 +15,7 @@ export interface ScanInfo {
   deletedOn: string | null;
   isDeleted: boolean;
   isUpdated: boolean;
+  scanBadges?: ScanBadge[];
 }
 
 export interface ScanInfoRaw {
