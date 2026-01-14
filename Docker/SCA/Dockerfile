@@ -5,11 +5,15 @@ RUN apt-get update && apt-get install -y \
     curl \
     unzip \
     openjdk-17-jre-headless \
+    dos2unix \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the entire dependency-check folder directly to /opt
 WORKDIR /opt
 COPY dependency-check/ ./dependency-check/
+
+# Normalize line endings so shell scripts run inside Linux containers.
+RUN find /opt/dependency-check -type f -name "*.sh" -exec dos2unix {} +
 
 # Create symlink for easy access
 RUN ln -s /opt/dependency-check/bin/dependency-check.sh /usr/local/bin/dependency-check
