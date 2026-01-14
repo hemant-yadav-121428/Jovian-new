@@ -76,18 +76,19 @@
                 </td>
                 <td class="w-40 px-6 py-4 text-base text-gray-700 align-top">
                     <ng-container *ngIf="info.scanBadges?.length; else fallbackRepo">
-                        <div class="flex flex-col gap-2">
-                            <ng-container *ngFor="let badge of info.scanBadges">
+                        <div class="flex flex-col gap-3">
+                            <div *ngFor="let badge of info.scanBadges" class="flex flex-col gap-1">
                                 <a *ngIf="badge.href" [href]="badge.href" target="_blank" rel="noopener noreferrer"
-                                    class="text-blue-700 hover:underline break-words">
-                                    {{ badge.href }}
+                                    class="text-blue-700 font-semibold hover:underline">
+                                    {{ badge.label }}
                                 </a>
-                                <span *ngIf="!badge.href" class="text-gray-500">Not Available</span>
-                            </ng-container>
+                                <span *ngIf="badge.href" class="text-xs text-gray-500 break-words">{{ badge.href }}</span>
+                                <span *ngIf="!badge.href" class="text-gray-600 font-semibold">{{ badge.label }}</span>
+                            </div>
                         </div>
                     </ng-container>
                     <ng-template #fallbackRepo>
-                        {{ info.repoName | titlecase }}
+                        <span class="text-gray-600">{{ info.repoName | titlecase }}</span>
                     </ng-template>
                 </td>
                 <td class="w-64 px-6 py-4 text-base align-top">

@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from mongoengine import (
     Document, DictField, StringField, EmailField, DateTimeField, BooleanField,
-    ReferenceField, EnumField
+    ReferenceField, EnumField, FileField
 )
 from enum import Enum
 
@@ -44,6 +44,8 @@ class Info(Document):
     id = StringField(primary_key=True)
     name = StringField(required=True)
     repo_name = StringField(required=True)
+    artifact_id = StringField()
+    artifact_url = StringField()
     scan_date = DateTimeField()
     is_updated = BooleanField()
     is_deleted = BooleanField()
@@ -78,4 +80,13 @@ class SCAResult(Document):
     actor_id = StringField()                        # Who triggered scan
     file_id = StringField()                         # Uploaded file reference
     results = DictField()                           # Full Dependency-Check JSON
+    created_on = DateTimeField(default=lambda: datetime.now(IST))
+
+
+class SCAUploadedFile(Document):
+    meta = {'collection': 'sca_files'}
+    id = StringField(primary_key=True)
+    file_name = StringField(required=True)
+    content_type = StringField()
+    file = FileField(required=True)
     created_on = DateTimeField(default=lambda: datetime.now(IST))

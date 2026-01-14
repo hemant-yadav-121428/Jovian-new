@@ -163,23 +163,24 @@ export class HomeComponent implements OnInit {
 
       const repoValue = this.safeString(scan.repo_name);
       const fallbackName = this.safeString(scan.name);
+      const artifactUrl = this.safeString(scan.artifact_url);
       const derivedName = this.deriveDisplayName(format, repoValue, fallbackName);
       const displayName = derivedName || fallbackName || 'Unnamed';
+      const badgeHref = this.resolveBadgeHref(format, artifactUrl, repoValue);
 
       if (displayName) {
         names.push(displayName);
       }
 
-      if (repoValue) {
-        repoNames.push(repoValue);
-      } else if (fallbackName) {
-        repoNames.push(fallbackName);
+      const repoDisplay = repoValue || fallbackName || displayName;
+      if (repoDisplay) {
+        repoNames.push(repoDisplay);
       }
 
       badges.push({
         type: badge,
         label: displayName,
-        href: repoValue || undefined
+        href: badgeHref || undefined
       });
     });
 
@@ -198,7 +199,7 @@ export class HomeComponent implements OnInit {
       case 'dast':
         return this.formatHostname(repoName) || fallback || null;
       case 'sca':
-        return this.formatPackageName(repoName) || fallback || null;
+        return fallback || this.formatPackageName(repoName) || null;
       default:
         return fallback || null;
     }
@@ -267,6 +268,30 @@ export class HomeComponent implements OnInit {
     }
     const base = fileName.replace(/\.[^.]+$/, '');
     return base || fileName;
+  }
+
+  private resolveBadgeHref(
+    format: 'sast' | 'dast' | 'tm' | 'sca',
+    artifactUrl?: string | null,
+    repoValue?: string | null
+  ): string | null {
+    if (artifactUrl) {
+      return artifactUrl;
+    }
+    if (format === 'sca') {
+      return repoValue && this.looksLikeUrl(repoValue) ? repoValue : null;
+    }
+    if (repoValue && this.looksLikeUrl(repoValue)) {
+      return repoValue;
+    }
+    return null;
+  }
+
+  private looksLikeUrl(value?: string | null): boolean {
+    if (!value) {
+      return false;
+    }
+    return /^https?:\/\//i.test(value);
   }
 
   private safeString(value: any): string | null {

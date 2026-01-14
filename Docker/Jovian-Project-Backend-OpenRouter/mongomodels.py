@@ -51,6 +51,8 @@ class Info(Document):
     id = StringField(primary_key=True)
     name = StringField(required=True)
     repo_name = StringField(required=True)
+    artifact_id = StringField()
+    artifact_url = StringField()
     scan_date = DateTimeField()
     is_updated = BooleanField()
     is_deleted = BooleanField()

@@ -1,18 +1,20 @@
-from datetime import datetime, timedelta, timezone
-import os
-import uuid
-import logging
-import subprocess
+import io
 import json
+import logging
+import os
+import subprocess
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 # IST timezone (UTC+5:30)
 IST = timezone(timedelta(hours=5, minutes=30))
 
 from fastapi import FastAPI, File, Form, UploadFile, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from mongoengine import connect
-from mongomodel import Info, InfoScan, InfoStatusEnum, SCAResult
+from mongomodel import Info, InfoScan, InfoStatusEnum, SCAResult, SCAUploadedFile
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -35,6 +37,7 @@ MONGO_HOST = os.getenv("MONGODB_HOST", "localhost")
 MONGO_PORT = int(os.getenv("MONGODB_PORT", "27017"))
 MONGO_DB = os.getenv("MONGODB_DB", "Jovian")
 NVD_API_KEY = "***REMOVED***"
+SCA_PUBLIC_URL = os.getenv("SCA_PUBLIC_URL", "http://localhost:9000").rstrip('/')
 
 UPLOAD_DIR = "/uploads"
 REPORTS_DIR = "/reports"
@@ -60,6 +63,26 @@ def update_info_status(info_id: str, status: InfoStatusEnum):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+def build_file_url(file_id: str) -> str:
+    return f"{SCA_PUBLIC_URL}/files/{file_id}"
+
+
+def store_uploaded_file(file_id: str, filename: str, content_type: Optional[str], content: bytes) -> None:
+    try:
+        SCAUploadedFile.objects(id=file_id).delete()
+        upload = SCAUploadedFile(
+            id=file_id,
+            file_name=filename,
+            content_type=content_type or "application/octet-stream"
+        )
+        upload.file.put(content, filename=filename, content_type=upload.content_type)
+        upload.save()
+        logger.info(f"Stored uploaded file {filename} in MongoDB with id {file_id}")
+    except Exception as exc:
+        logger.error(f"Failed to persist uploaded file {filename}: {exc}")
+        raise HTTPException(status_code=500, detail="Could not store uploaded file")
+
 # ------------------ Routes ------------------
 @app.post("/upload")
 async def upload_file(
@@ -74,12 +97,19 @@ async def upload_file(
         report_dir = os.path.join(REPORTS_DIR, file_id)
         os.makedirs(report_dir, exist_ok=True)
 
+        # Persist uploaded bytes for both scanning and download
+        file_bytes = await file.read()
+        store_uploaded_file(file_id, file.filename, file.content_type, file_bytes)
+
         # --- Create Info entry ---
         info_id = str(uuid.uuid4())
+        artifact_url = build_file_url(file_id)
         info = Info(
             id=info_id,
             name=file.filename,
             repo_name=file.filename,
+            artifact_id=file_id,
+            artifact_url=artifact_url,
             scan_date=datetime.now(IST),
             is_updated=False,
             is_deleted=False,
@@ -95,10 +125,9 @@ async def upload_file(
 
         update_info_status(info_id, InfoStatusEnum.IN_PROGRESS)
 
-        # Save uploaded file
+        # Save uploaded file to disk for Dependency-Check
         with open(save_path, "wb") as f:
-            content = await file.read()
-            f.write(content)
+            f.write(file_bytes)
 
         logger.info(f"File saved: {save_path}")
 
@@ -192,3 +221,33 @@ async def get_report(info_id: str):
     except Exception as e:
         logger.error(f"Error fetching report: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/files/{file_id}")
+async def download_uploaded_file(file_id: str):
+    try:
+        file_record = SCAUploadedFile.objects(id=file_id).first()
+        if not file_record or not file_record.file:
+            raise HTTPException(status_code=404, detail="File not found")
+
+        grid_file = file_record.file
+        grid_file.seek(0)
+
+        def file_iterator():
+            chunk_size = 1024 * 1024
+            while True:
+                chunk = grid_file.read(chunk_size)
+                if not chunk:
+                    break
+                yield chunk
+
+        headers = {
+            "Content-Disposition": f'attachment; filename="{file_record.file_name}"'
+        }
+        media_type = file_record.content_type or "application/octet-stream"
+        return StreamingResponse(file_iterator(), media_type=media_type, headers=headers)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error downloading file {file_id}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to download file")
