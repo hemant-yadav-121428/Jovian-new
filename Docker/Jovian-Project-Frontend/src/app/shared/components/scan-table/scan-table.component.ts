@@ -18,7 +18,7 @@ export class ScanTableComponent {
     readonly badgeColorMap: Record<ScanBadgeType, string> = {
         'SAST': 'bg-purple-100 text-purple-800 border border-purple-200',
         'DAST': 'bg-indigo-100 text-indigo-800 border border-indigo-200',
-        'Threat Modeling': 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+        'TM': 'bg-emerald-100 text-emerald-800 border border-emerald-200',
         'SCA': 'bg-amber-100 text-amber-800 border border-amber-200'
     };
 

@@ -30,7 +30,7 @@ export class HomeComponent implements OnInit {
   }> = [
     { key: 'sast_info', format: 'sast', badge: 'SAST' },
     { key: 'dast_info', format: 'dast', badge: 'DAST' },
-    { key: 'tm_info', format: 'tm', badge: 'Threat Modeling' },
+    { key: 'tm_info', format: 'tm', badge: 'TM' },
     { key: 'sca_info', format: 'sca', badge: 'SCA' },
   ];
 

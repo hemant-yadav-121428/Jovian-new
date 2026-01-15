@@ -1,4 +1,4 @@
-export type ScanBadgeType = 'SAST' | 'DAST' | 'Threat Modeling' | 'SCA';
+export type ScanBadgeType = 'SAST' | 'DAST' | 'TM' | 'SCA';
 
 export interface ScanBadge {
   type: ScanBadgeType;

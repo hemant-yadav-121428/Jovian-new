@@ -20,14 +20,18 @@ export class NewAnalysisModalComponent {
 
   tab: 'url' | 'local' = 'url';
   repoUrl: string | null = null;
+  sastRepoUrl: string | null = null;
+  accessToken: string | null = null;
+  sastAccessToken: string | null = null;
+  useSameRepoForSAST = true;
+  useSameZipForSAST = true;
 
   // local ZIP for SAST/TM (optional)
   selectedFile: File | null = null;
+  sastSelectedFile: File | null = null;
 
   // SCA file pass-through
   scaFile: File | null = null;
-
-  accessToken: string | null = null;
 
   isLoading = false;
   error: string | null = null;
@@ -54,9 +58,23 @@ export class NewAnalysisModalComponent {
     switch (type) {
       case 'threat_modeling':
         this.isThreatModling = !this.isThreatModling;
+        if (!this.isThreatModling) {
+          this.useSameRepoForSAST = true;
+          this.sastRepoUrl = null;
+          this.sastAccessToken = null;
+          this.useSameZipForSAST = true;
+          this.sastSelectedFile = null;
+        }
         break;
       case 'sast':
         this.isSAST = !this.isSAST;
+        if (!this.isSAST) {
+          this.sastRepoUrl = null;
+          this.useSameRepoForSAST = true;
+          this.sastAccessToken = null;
+          this.useSameZipForSAST = true;
+          this.sastSelectedFile = null;
+        }
         break;
       case 'dast':
         this.isDAST = !this.isDAST;
@@ -87,6 +105,9 @@ export class NewAnalysisModalComponent {
     this.isLoading = true;
     this.error = null;
 
+    const primaryRepoUrl = this.tab === 'url' ? this.normalizeInput(this.repoUrl) : null;
+    const effectiveSastRepoUrl = this.tab === 'url' ? this.resolveSastRepoUrl(primaryRepoUrl) : null;
+
     if (this.scan_type.length === 0) {
       this.handleError('Please select at least one type of analysis.');
       return;
@@ -99,9 +120,34 @@ export class NewAnalysisModalComponent {
     }
 
     if ((this.isSAST || this.isThreatModling) && this.tab === 'url') {
-      if (!this.repoUrl || this.repoUrl.trim() === '') {
-        this.handleError('Repository URL is required for SAST or Threat Modeling.');
+      if (this.isThreatModling && !primaryRepoUrl) {
+        this.handleError('Repository URL is required for Threat Modeling.');
         return;
+      }
+      if (this.isSAST && !effectiveSastRepoUrl) {
+        const message = this.isThreatModling
+          ? 'Please provide a repository URL for SAST.'
+          : 'Repository URL is required for SAST.';
+        this.handleError(message);
+        return;
+      }
+    }
+
+    if (this.tab === 'local') {
+      if (this.isThreatModling && !this.selectedFile) {
+        this.handleError('Please upload a ZIP file for Threat Modeling.');
+        return;
+      }
+      if (this.isSAST) {
+        const hasSharedZip = !!this.selectedFile;
+        if (!this.isThreatModling && !hasSharedZip) {
+          this.handleError('Please upload a ZIP file for SAST.');
+          return;
+        }
+        if (this.isThreatModling && !this.useSameZipForSAST && !this.sastSelectedFile) {
+          this.handleError('Please upload a ZIP file for SAST.');
+          return;
+        }
       }
     }
 
@@ -117,7 +163,12 @@ export class NewAnalysisModalComponent {
       formData.append('scan_type', JSON.stringify(this.scan_type));
 
       if (this.isDAST && this.dastUrl) formData.append('dast_url', this.dastUrl);
-      if ((this.isSAST || this.isThreatModling) && this.repoUrl) formData.append('repo_URL', this.repoUrl);
+      if ((this.isSAST || this.isThreatModling) && primaryRepoUrl) {
+        formData.append('repo_URL', primaryRepoUrl);
+      }
+      if (this.isSAST && effectiveSastRepoUrl) {
+        formData.append('sast_repo_URL', effectiveSastRepoUrl);
+      }
 
       // local ZIP for SAST/TM (optional) — keep same field name 'file' as before
       if (this.tab === 'local' && this.selectedFile) {
@@ -127,6 +178,19 @@ export class NewAnalysisModalComponent {
         }
         formData.append('file', this.selectedFile);
       }
+      if (
+        this.tab === 'local' &&
+        this.sastSelectedFile &&
+        this.isThreatModling &&
+        this.isSAST &&
+        !this.useSameZipForSAST
+      ) {
+        if (!this.sastSelectedFile.name.endsWith('.zip')) {
+          this.handleError('Please upload a valid ZIP file for SAST.');
+          return;
+        }
+        formData.append('sast_file', this.sastSelectedFile);
+      }
 
       // SCA file pass-through
       if (this.isSCA && this.scaFile) {
@@ -135,6 +199,9 @@ export class NewAnalysisModalComponent {
 
       if (this.accessToken) {
         formData.append('access_token', this.accessToken);
+      }
+      if (this.sastAccessToken) {
+        formData.append('sast_access_token', this.sastAccessToken);
       }
       console.log('FormData entries:');
       console.log(formData);
@@ -176,11 +243,49 @@ export class NewAnalysisModalComponent {
     }
   }
 
+  onSASTZipSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.sastSelectedFile = input.files[0];
+    }
+  }
+
   onSCAFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
       this.scaFile = input.files[0]; // ✅ keep the raw file; no text conversion
     }
+  }
+
+  onUseSameRepoToggle() {
+    if (this.useSameRepoForSAST) {
+      this.sastRepoUrl = null;
+      this.sastAccessToken = null;
+    }
+  }
+
+  onUseSameZipToggle() {
+    if (this.useSameZipForSAST) {
+      this.sastSelectedFile = null;
+    }
+  }
+
+  private normalizeInput(value: string | null): string | null {
+    if (!value) {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed.length ? trimmed : null;
+  }
+
+  private resolveSastRepoUrl(primaryRepoUrl: string | null): string | null {
+    if (!this.isSAST) {
+      return null;
+    }
+    if (this.isThreatModling && !this.useSameRepoForSAST) {
+      return this.normalizeInput(this.sastRepoUrl);
+    }
+    return primaryRepoUrl ?? this.normalizeInput(this.sastRepoUrl);
   }
 
   showPopup(message: string) {

@@ -78,10 +78,32 @@
         <input id="repoUrlInput" type="text"
           class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
           placeholder="Enter repository URL" [(ngModel)]="repoUrl" name="repoUrl" required />
-        <label class="block font-medium mb-1 mt-3" for="accessTokenInput">Access Token:</label>
-        <input id="accessTokenInput" type="text"
-          class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
-          placeholder="Enter access token (if required)" [(ngModel)]="accessToken" name="accessToken" />
+        <div *ngIf="isThreatModling" class="mt-3">
+          <label class="block font-medium mb-1" for="accessTokenInput">Access Token:</label>
+          <input id="accessTokenInput" type="text"
+            class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
+            placeholder="Enter access token (if required)" [(ngModel)]="accessToken" name="accessToken" />
+        </div>
+
+        <div *ngIf="isThreatModling && isSAST" class="flex items-center gap-2 mt-3">
+          <input id="sameRepoCheckbox" type="checkbox"
+            class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+            [(ngModel)]="useSameRepoForSAST" name="useSameRepoForSAST" (change)="onUseSameRepoToggle()" />
+          <label for="sameRepoCheckbox" class="text-sm text-gray-700">Use same repository for SAST</label>
+        </div>
+
+        <div *ngIf="isThreatModling && isSAST && !useSameRepoForSAST" class="mt-3">
+          <label class="block font-medium mb-1" for="sastRepoUrlInput">SAST Repository URL:</label>
+          <input id="sastRepoUrlInput" type="text"
+            class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
+            placeholder="Enter repository URL for SAST" [(ngModel)]="sastRepoUrl" name="sastRepoUrl" />
+        </div>
+        <div *ngIf="isSAST && (!isThreatModling || !useSameRepoForSAST)" class="mt-3">
+          <label class="block font-medium mb-1" for="sharedSastAccessTokenInput">SAST Access Token:</label>
+          <input id="sharedSastAccessTokenInput" type="text"
+            class="w-full border rounded px-3 py-2 bg-gray-100 bg-opacity-60 focus:bg-opacity-100 transition"
+            placeholder="Enter access token for SAST" [(ngModel)]="sastAccessToken" name="sharedSastAccessToken" />
+        </div>
       </div>
 
       <!-- ✅ Local ZIP upload (for SAST/TM local code path) -->
@@ -90,6 +112,18 @@
         <input id="fileInput" type="file" class="w-full border rounded px-3 py-2" (change)="onFileSelected($event)"
           title="Upload ZIP File" />
         <div class="text-xs text-gray-500" *ngIf="selectedFile">Selected: {{ selectedFile.name }}</div>
+        <div *ngIf="isThreatModling && isSAST" class="flex items-center gap-2 mt-3">
+          <input id="sameZipCheckbox" type="checkbox"
+            class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+            [(ngModel)]="useSameZipForSAST" name="useSameZipForSAST" (change)="onUseSameZipToggle()" />
+          <label for="sameZipCheckbox" class="text-sm text-gray-700">Use same ZIP for SAST</label>
+        </div>
+        <div *ngIf="isThreatModling && isSAST && !useSameZipForSAST" class="mt-3">
+          <label class="block font-medium mb-1" for="sastFileInput">SAST ZIP File:</label>
+          <input id="sastFileInput" type="file" class="w-full border rounded px-3 py-2"
+            (change)="onSASTZipSelected($event)" title="Upload SAST ZIP File" />
+          <div class="text-xs text-gray-500" *ngIf="sastSelectedFile">Selected: {{ sastSelectedFile.name }}</div>
+        </div>
       </div>
 
       <!-- ✅ DAST Input -->

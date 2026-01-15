@@ -1,164 +1,186 @@
 import os
 import shutil
-from typing import Tuple, Union
-import requests
 import zipfile
 from pathlib import Path
-# MODIFIED: Added imports for URL parsing
-from urllib.parse import urlparse, quote_plus
-from yamlgeneration.structure_generator import generate_file_structure
-from yamlgeneration.file_selector import select_relevant_files
-from openai import OpenAI
-from mongomodels import Info, InfoStatusEnum
+from typing import Dict, Optional
+from urllib.parse import quote_plus, urlparse
 import uuid
-from datetime import datetime, timedelta, timezone
+
+import requests
+from openai import OpenAI
+
 from utils.config import Config
-import json
+from yamlgeneration.file_selector import select_relevant_files
+from yamlgeneration.structure_generator import generate_file_structure
 
-IST = timezone(timedelta(hours=5, minutes=30))
+BASE_WORKSPACE_DIR = Path("workspaces")
+BASE_WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
 
-# MODIFIED: Replaced 'download_github_repo' with the more versatile 'download_git_repo'
-def download_git_repo(repo_URL: str, access_token: str = None, actor_id: str = None):
-    """
-    Download a Git repo as a zip from GitHub or GitLab, then extract it.
-    Supports public and private repositories (if access_token is provided).
-    Tries 'main' first, then 'master' branch.
-    """
-    try:
-        parsed_url = urlparse(repo_URL)
-        hostname = parsed_url.hostname
-        # Cleanly get owner/repo from path, removing a potential '.git' suffix
-        path_parts = parsed_url.path.removesuffix('.git').strip('/').split('/')
-        if len(path_parts) < 2:
-            raise ValueError("URL path must contain an owner and repository name (e.g., 'owner/repo').")
-        global owner
-        owner = path_parts[0]
-        global repo
-        repo = path_parts[1]
-    except Exception as e:
-        Config.logger.error(f"Failed to parse repository URL '{repo_URL}': {e}")
-        raise ValueError(f"Invalid repository URL: {repo_URL}")
+
+def download_git_repo(
+    repo_URL: str,
+    access_token: Optional[str] = None,
+    actor_id: Optional[str] = None,
+    workspace_id: Optional[str] = None,
+) -> Dict:
+    """Download a GitHub/GitLab repo as a ZIP, extract it, and run the selector pipeline."""
+    if not repo_URL:
+        raise ValueError("Repository URL is required.")
+
+    parsed_url = urlparse(repo_URL)
+    hostname = parsed_url.hostname or ""
+    path_parts = parsed_url.path.removesuffix(".git").strip("/").split("/")
+    if len(path_parts) < 2:
+        raise ValueError("Repository URL must include both owner and repository name.")
+    owner, repo = path_parts[:2]
 
     headers = {}
-    provider = ""
-    api_url_template = ""
+    provider = None
+    api_url_template = None
 
-    # Logic to handle GitHub URLs
-    if hostname == 'github.com':
+    if hostname.lower() == "github.com":
         provider = "GitHub"
         if access_token:
-            headers['Authorization'] = f'token {access_token}'
+            headers["Authorization"] = f"token {access_token}"
         api_url_template = f"https://api.github.com/repos/{owner}/{repo}/zipball/{{branch}}"
-
-    # Logic to handle GitLab URLs
-    elif hostname == 'gitlab.com':
+    elif hostname.lower() == "gitlab.com":
         provider = "GitLab"
         if access_token:
-            headers['PRIVATE-TOKEN'] = access_token
-        # GitLab's API uses a URL-encoded project path (e.g., 'owner%2Freponame')
+            headers["PRIVATE-TOKEN"] = access_token
         project_path = quote_plus(f"{owner}/{repo}")
-        api_url_template = f"https://{hostname}/api/v4/projects/{project_path}/repository/archive.zip?sha={{branch}}"
-    
+        api_url_template = (
+            f"https://{hostname}/api/v4/projects/{project_path}/repository/archive.zip?sha={{branch}}"
+        )
     else:
-        Config.logger.error(f"Unsupported Git provider: {hostname}")
-        raise ValueError(f"Unsupported Git provider. Only github.com and gitlab.com are supported.")
+        raise ValueError("Unsupported Git provider. Only GitHub and GitLab are supported.")
 
-    # Attempt to download from 'main' and then 'master' branch
-    for branch in ["main", "master"]:
+    workspace_root = _workspace_root(workspace_id)
+    zip_path = workspace_root / "repo.zip"
+
+    for branch in ("main", "master"):
         url = api_url_template.format(branch=branch)
         try:
-            # Use stream=True for efficient download of large repository files
             response = requests.get(url, headers=headers, stream=True, timeout=300)
-            response.raise_for_status()  # This will raise an exception for 4xx/5xx errors
-
-            zip_path = Path("downloaded_repo.zip")
+            response.raise_for_status()
             with open(zip_path, "wb") as f:
                 for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            
-            Config.logger.info(f"Successfully downloaded repo zip from {provider} (branch: {branch})")
-            return extract_zip(zip_path, actor_id)
+                    if chunk:
+                        f.write(chunk)
+            Config.logger.info(
+                f"Downloaded {repo_URL} ({provider}) branch '{branch}' into {zip_path}"
+            )
+            return extract_zip(
+                zip_path,
+                actor_id=actor_id,
+                workspace_id=workspace_id,
+                repo_name_override=f"{owner}-{repo}",
+            )
+        except requests.HTTPError as exc:
+            status = exc.response.status_code if exc.response else "unknown"
+            Config.logger.warning(
+                f"Failed to download {repo_URL} ({provider}) branch '{branch}' [status={status}]"
+            )
+        except requests.RequestException as exc:
+            Config.logger.warning(
+                f"Request error downloading {repo_URL} ({provider}) branch '{branch}': {exc}"
+            )
 
-        except requests.exceptions.HTTPError as e:
-            Config.logger.warning(f"Failed to download from {provider} (branch: '{branch}'): Status {e.response.status_code}. Trying next option.")
-        except requests.exceptions.RequestException as e:
-            Config.logger.warning(f"Request failed for {provider} (branch: '{branch}'): {e}. Trying next option.")
+    raise ConnectionError(
+        f"Could not download repository {repo_URL}. Check URL, credentials, and branch names."
+    )
 
-    Config.logger.error(f"Failed to download repo from {repo_URL} from all attempted branches.")
-    raise ConnectionError(f"Could not download repository from {repo_URL}. Check URL, branch names ('main' or 'master'), permissions, and access token.")
 
-def save_zip(zip_file_content, actor_id=None):
-    """Save zip content to file, then extract."""
-    zip_path = Path("uploaded_repo.zip")
-    with open(zip_path, "wb") as f:
-        f.write(zip_file_content)
-    Config.logger.info(f"Saved uploaded zip to {zip_path}")
-    return extract_zip(zip_path, actor_id)
+def save_zip(
+    zip_file_content: bytes,
+    actor_id: Optional[str] = None,
+    workspace_id: Optional[str] = None,
+    source_name: str = "uploaded-archive",
+) -> Dict:
+    """Persist an uploaded ZIP to the workspace, extract, and run the selector pipeline."""
+    if not zip_file_content:
+        raise ValueError("Empty ZIP upload is not allowed.")
 
-def extract_zip(zip_path, actor_id=None):
-    """Extract zip and run main pipeline on extracted folder, then delete the zip."""
-    extract_dir = Path("extracted_repo")
+    workspace_root = _workspace_root(workspace_id)
+    zip_path = workspace_root / "upload.zip"
+    with open(zip_path, "wb") as fh:
+        fh.write(zip_file_content)
+    Config.logger.info(f"Saved uploaded ZIP to {zip_path}")
 
-    if extract_dir.exists() and extract_dir.is_dir():
+    return extract_zip(
+        zip_path,
+        actor_id=actor_id,
+        workspace_id=workspace_id,
+        repo_name_override=source_name,
+    )
+
+
+def extract_zip(
+    zip_path: Path,
+    actor_id: Optional[str] = None,
+    workspace_id: Optional[str] = None,
+    repo_name_override: Optional[str] = None,
+) -> Dict:
+    """Extract a ZIP file into the workspace, run selectors, and return metadata."""
+    workspace_root = _workspace_root(workspace_id)
+    extract_dir = workspace_root / "extracted_repo"
+
+    if extract_dir.exists():
         shutil.rmtree(extract_dir)
-
     extract_dir.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+    with zipfile.ZipFile(zip_path, "r") as zip_ref:
         zip_ref.extractall(extract_dir)
-    Config.logger.info(f"Extracted zip to {extract_dir}")
+    Config.logger.info(f"Extracted {zip_path} into {extract_dir}")
 
-    try:
-        os.remove(zip_path)
-        Config.logger.info(f"Deleted zip file: {zip_path}")
-    except Exception as e:
-        Config.logger.error(f"Failed to delete zip file {zip_path}: {e}")
+    if zip_path.exists():
+        zip_path.unlink()
 
-    extracted_dirs = [d for d in extract_dir.iterdir() if d.is_dir()]
-    if extracted_dirs:
-        codebase_path = extracted_dirs[0]
-    else:
-        codebase_path = extract_dir
+    codebase_path = _detect_codebase_root(extract_dir)
+    repo_name = repo_name_override or codebase_path.name
 
-    return main(codebase_path, actor_id=actor_id)
+    return main(codebase_path, actor_id=actor_id, repo_name=repo_name)
 
 
-def main(codebase_path, actor_id=None):
-    """Main function to run the YAML generator pipeline."""
+def main(codebase_path: Path, actor_id: Optional[str] = None, repo_name: Optional[str] = None) -> Dict:
+    """Run the YAML generation pipeline for the extracted repository."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
-    
     if not api_key:
-        Config.logger.error("OPENROUTER_API_KEY not set in environment variables")
         raise ValueError("OPENROUTER_API_KEY not set in environment variables")
 
     codebase_path = Path(codebase_path)
     if not codebase_path.is_dir():
-        Config.logger.error(f"Invalid codebase path: {codebase_path}")
         raise ValueError(f"Invalid codebase path: {codebase_path}")
 
-    client = OpenAI(
-        base_url="https://openrouter.ai/api/v1",
-        api_key=api_key,
-    )
-    Config.logger.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
+    client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=api_key)
+    Config.logger.info("Initialized OpenAI client for file selection")
 
-    try:
-        Config.logger.info("Generating file structure")
-        file_paths = generate_file_structure(codebase_path)
+    Config.logger.info("Generating file structure")
+    file_paths = generate_file_structure(codebase_path)
 
-        Config.logger.info("Selecting relevant files")
-        selected_files = select_relevant_files(client, file_paths, codebase_path)
-        if not selected_files:
-            Config.logger.warning("No relevant files selected")
-            return
-        
-        repoName = owner + "-" + repo
+    Config.logger.info("Selecting relevant files")
+    selected_files = select_relevant_files(client, file_paths, codebase_path)
+    if not selected_files:
+        Config.logger.warning("No relevant files selected for analysis")
 
-        return {"selected_files": selected_files, "codebase_path": codebase_path, "actor_id": actor_id, "repo_name": repoName}
+    return {
+        "selected_files": selected_files,
+        "codebase_path": str(codebase_path),
+        "actor_id": actor_id,
+        "repo_name": repo_name or codebase_path.name,
+    }
 
-    except requests.RequestException as e:
-        Config.logger.error(f"Request failed: {str(e)}")
-        raise
-    except Exception as e:
-        Config.logger.error(f"Pipeline failed: {str(e)}")
-        raise
+
+def _workspace_root(workspace_id: Optional[str]) -> Path:
+    if workspace_id:
+        root = BASE_WORKSPACE_DIR / workspace_id
+    else:
+        root = BASE_WORKSPACE_DIR / f"workspace_{uuid.uuid4().hex[:8]}"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def _detect_codebase_root(extract_dir: Path) -> Path:
+    subdirs = [d for d in extract_dir.iterdir() if d.is_dir()]
+    if len(subdirs) == 1:
+        return subdirs[0]
+    return extract_dir

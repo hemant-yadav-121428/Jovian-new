@@ -5,12 +5,13 @@ from uuid import uuid4
 from flask import Blueprint, request, jsonify
 import requests
 # MODIFIED: Changed the import to the new generic download function
-from services.file_selection import download_git_repo
+from services.file_selection import download_git_repo, save_zip
 from services.yaml_generation import yaml_main
 from services.sast import analyze_files
 from mongomodels import Actor, Info, InfoScan, InfoStatusEnum
 from datetime import datetime, timedelta, timezone
 from werkzeug.datastructures import FileStorage
+from pathlib import Path
 
 # IST timezone (UTC+5:30)
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -28,44 +29,138 @@ def api():
         files = request.files
         # Parse fields
         repo_URL = form.get('repo_URL')
+        sast_repo_URL = form.get('sast_repo_URL')
         actor_id = form.get('actor_id')
         dast_url = form.get('dast_url')
         # Access token is now used for private GitHub/GitLab repos
         access_token = form.get('access_token')
+        sast_access_token = form.get('sast_access_token')
         try:
             scan_type = json.loads(form.get('scan_type', '[]'))
         except Exception:
             scan_type = []
         # Files
         repo_zip_file: FileStorage | None = files.get('file')
+        sast_file: FileStorage | None = files.get('sast_file')
         sca_file: FileStorage | None = files.get('sca_file')
     else:
         data = request.json or {}
         repo_URL = data.get('repo_URL')
+        sast_repo_URL = data.get('sast_repo_URL')
         actor_id = data.get('actor_id')
         scan_type = data.get('scan_type', [])
         dast_url = data.get('dast_url')
         access_token = data.get('access_token') # Also get token from JSON body
+        sast_access_token = data.get('sast_access_token')
         repo_zip_file = None
+        sast_file = None
         sca_file = None
 
     print("Received scan_type:", scan_type)
 
     info_scan_id = str(uuid4())
     actor_ref = Actor.objects(id=actor_id).first()
+    temp_dirs = set()
 
     try:
-        repo_data = {}
-        if ('sast' in scan_type or 'threat_modeling' in scan_type):
-            if not repo_URL:
-                 raise ValueError("repo_URL is required for SAST or Threat Modeling scans.")
-            
-            # MODIFIED: Calling the new function to handle GitHub/GitLab and private repos
-            repo_data = download_git_repo(
-                repo_URL, 
-                access_token=access_token, 
-                actor_id=actor_id
+        requires_repo_artifact = ('sast' in scan_type) or ('threat_modeling' in scan_type)
+
+        def register_data_path(data):
+            if not data:
+                return
+            codebase_path = data.get('codebase_path')
+            if not codebase_path:
+                return
+            temp_dirs.add(str(Path(codebase_path).parent))
+
+        def prepare_zip_workspace(zip_bytes: bytes | None, label: str, source_name: str):
+            if not zip_bytes:
+                return None
+            workspace_id = f"{label}_{uuid4().hex[:8]}"
+            data = save_zip(
+                zip_bytes,
+                actor_id=actor_id,
+                workspace_id=workspace_id,
+                source_name=source_name
             )
+            register_data_path(data)
+            return data
+
+        def prepare_repo_workspace(url: str | None, token: str | None, label: str):
+            if not url:
+                return None
+            workspace_id = f"{label}_{uuid4().hex[:8]}"
+            data = download_git_repo(
+                url,
+                access_token=token,
+                actor_id=actor_id,
+                workspace_id=workspace_id
+            )
+            register_data_path(data)
+            return data
+
+        repo_zip_name = repo_zip_file.filename if repo_zip_file else None
+        primary_zip_bytes = repo_zip_file.read() if repo_zip_file and requires_repo_artifact else None
+
+        sast_zip_name = sast_file.filename if sast_file else None
+        sast_zip_bytes = sast_file.read() if sast_file and 'sast' in scan_type else None
+
+        tm_repo_url = repo_URL
+
+        if 'threat_modeling' in scan_type and not (tm_repo_url or primary_zip_bytes):
+            raise ValueError("Repository URL or ZIP upload is required for Threat Modeling scans.")
+
+        if 'sast' in scan_type and not (sast_repo_URL or repo_URL or primary_zip_bytes or sast_zip_bytes):
+            raise ValueError("Repository URL or ZIP upload is required for SAST scans.")
+
+        tm_repo_data = None
+        if 'threat_modeling' in scan_type:
+            if primary_zip_bytes:
+                tm_repo_data = prepare_zip_workspace(
+                    primary_zip_bytes,
+                    'tm_upload',
+                    repo_zip_name or 'uploaded-archive'
+                )
+            else:
+                tm_repo_data = prepare_repo_workspace(tm_repo_url, access_token, 'tm_repo')
+
+        sast_repo_data = None
+        if 'sast' in scan_type:
+            if sast_zip_bytes:
+                sast_repo_data = prepare_zip_workspace(
+                    sast_zip_bytes,
+                    'sast_upload',
+                    sast_zip_name or 'sast-upload'
+                )
+            elif sast_repo_URL:
+                token_for_sast = sast_access_token or access_token
+                sast_repo_data = prepare_repo_workspace(sast_repo_URL, token_for_sast, 'sast_repo')
+            elif primary_zip_bytes:
+                sast_repo_data = prepare_zip_workspace(
+                    primary_zip_bytes,
+                    'shared_upload_copy',
+                    repo_zip_name or 'uploaded-archive'
+                )
+            else:
+                token_for_sast = sast_access_token or access_token
+                sast_repo_data = prepare_repo_workspace(repo_URL, token_for_sast, 'shared_repo_copy')
+
+        def repo_label(source_url: str | None, uploaded_name: str | None, default: str = "N/A") -> str:
+            if source_url:
+                return source_url
+            if uploaded_name:
+                return uploaded_name
+            return default
+
+        tm_repo_label = repo_label(tm_repo_url, repo_zip_name, "uploaded-archive") if 'threat_modeling' in scan_type else None
+        if 'sast' in scan_type:
+            sast_repo_label = repo_label(
+                sast_repo_URL,
+                sast_zip_name,
+                repo_label(repo_URL, repo_zip_name, "uploaded-archive")
+            )
+        else:
+            sast_repo_label = None
 
         # Create InfoScan entry
         info_scan = InfoScan(
@@ -81,11 +176,33 @@ def api():
 
         # --- Scan runners ---
         def run_sast():
-            analyze_files(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id, repo_URL, repo_data['repo_name'])
+            data = sast_repo_data
+            if not data:
+                raise ValueError("Repository data missing for SAST scan.")
+            codebase_path = Path(data['codebase_path'])
+            analyze_files(
+                data['selected_files'],
+                codebase_path,
+                actor_id,
+                info_scan_id,
+                sast_repo_label,
+                data.get('repo_name')
+            )
             return ('sast', info_scan_id)
 
         def run_threat_modeling():
-            yaml_main(repo_data['selected_files'], repo_data['codebase_path'], actor_id, info_scan_id, repo_URL, repo_data['repo_name'])
+            data = tm_repo_data
+            if not data:
+                raise ValueError("Repository data missing for Threat Modeling scan.")
+            codebase_path = Path(data['codebase_path'])
+            yaml_main(
+                data['selected_files'],
+                codebase_path,
+                actor_id,
+                info_scan_id,
+                tm_repo_label,
+                data.get('repo_name')
+            )
             return ('threat_modeling', info_scan_id)
 
         def run_dast():
@@ -192,6 +309,10 @@ def api():
         # Cleanup after everything
         try:
             import shutil
+            for temp_dir in temp_dirs:
+                abs_dir = os.path.abspath(temp_dir)
+                if os.path.exists(abs_dir):
+                    shutil.rmtree(abs_dir, ignore_errors=True)
             base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
             folders_to_clean = ["extracted_repo", "output", "reports"]
             for folder in folders_to_clean:

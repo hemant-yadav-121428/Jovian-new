@@ -79,7 +79,7 @@
                         <div class="flex flex-col gap-3">
                             <div *ngFor="let badge of info.scanBadges" class="flex flex-col gap-1">
                                 <a *ngIf="badge.href" [href]="badge.href" target="_blank" rel="noopener noreferrer"
-                                    class="text-blue-700 font-semibold hover:underline">
+                                    class="text-blue-700 hover:underline">
                                     {{ badge.label }}
                                 </a>
                                 <span *ngIf="badge.href" class="text-xs text-gray-500 break-words">{{ badge.href }}</span>
@@ -96,7 +96,7 @@
                         <!-- Common block for each type -->
                         <ng-container *ngIf="info.sast_info">
                             <div class="flex flex-wrap items-center gap-2 ">
-                                <span class="w-32 font-medium text-blue-700">SAST:</span>
+                                <!-- <span class="w-32 font-medium text-blue-700">SAST:</span> -->
                                 <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
                     'bg-green-500 text-white': info.sast_info.status === 'Completed',
                     'bg-yellow-400 text-black': info.sast_info.status === 'In_Progress',
@@ -115,7 +115,7 @@
 
                         <ng-container *ngIf="info.dast_info">
                             <div class="flex flex-wrap items-center gap-2 ">
-                                <span class="w-32 font-medium text-blue-700">DAST:</span>
+                                <!-- <span class="w-32 font-medium text-blue-700">DAST:</span> -->
                                 <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
                     'bg-green-500 text-white': info.dast_info.status === 'Completed',
                     'bg-yellow-400 text-black': info.dast_info.status === 'In_Progress',
@@ -134,7 +134,7 @@
 
                         <ng-container *ngIf="info.tm_info">
                             <div class="flex flex-wrap items-center gap-2 ">
-                                <span class="w-32 font-medium text-blue-700">Threat Modeling:</span>
+                                <!-- <span class="w-32 font-medium text-blue-700">Threat Modeling:</span> -->
                                 <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
                     'bg-green-500 text-white': info.tm_info.status === 'Completed',
                     'bg-yellow-400 text-black': info.tm_info.status === 'In_Progress',
@@ -154,7 +154,7 @@
 
                         <ng-container *ngIf="info.sca_info">
                             <div class="flex flex-wrap items-center gap-2 ">
-                                <span class="w-32 font-medium text-blue-700">SCA:</span>
+                                <!-- <span class="w-32 font-medium text-blue-700">SCA:</span> -->
                                 <span class="px-2 py-0.5 rounded-full font-medium " [ngClass]="{
                     'bg-green-500 text-white': info.sca_info.status === 'Completed',
                     'bg-yellow-400 text-black': info.sca_info.status === 'In_Progress',
