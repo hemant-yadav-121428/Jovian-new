@@ -28,3 +28,7 @@ services/sca/reports/
 .DS_Store
 Thumbs.db
 *.local.txt
+
+# OWASP dependency-check NVD database (~210 MB, over GitHub's file limit).
+# dependency-check downloads it on first run (needs NVD_API_KEY).
+services/sca/dependency-check/data/odc.mv.db

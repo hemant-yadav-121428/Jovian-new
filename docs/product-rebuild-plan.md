@@ -57,7 +57,7 @@ Status: draft for planning · Written: 2026-12-15 · Based on a code review of c
 | A6 | No unified finding model — each engine stores its own shape | No dedupe, triage, trends, combined reports |
 | A7 | Data models duplicated across three services and already drifted | Schema bugs between services |
 | A8 | DAST is a shell script chaining unpinned "latest" tools; ~8 GB image | Builds break on upstream changes (happened: NucleiFuzzer rename) |
-| A9 | Repo import supports only github.com / gitlab.com, only `main`/`master` branches | No Azure DevOps (our own platform), no self-hosted, no branch/commit choice |
+| A9 | Repo import supports only github.com / gitlab.com, only `main`/`master` branches | No Azure DevOps, no self-hosted, no branch/commit choice |
 | A10 | Data model naming is confusing (`Info`, `InfoScan`, `Actor`, `/Infoes`); no real Project entity (frontend keeps `currentProjectId` etc. in localStorage) | Hard to extend; poor UX |
 
 ### 1.4 Code quality and operations
@@ -198,13 +198,13 @@ Keep Angular 19 + Tailwind (team knowledge), rebuild the information architectur
 - Audit log of security-relevant actions.
 
 ### 5.2 Integrations
-- **Azure DevOps** (first, it's our platform) and GitHub: repo import, PR checks, PR comments with findings, SARIF upload.
+- **GitHub, GitLab and Azure DevOps**: repo import, PR checks, PR comments with findings, SARIF upload.
 - Jira / Azure Boards ticket creation from findings.
 - Slack / Teams / email notifications.
 - Scheduled scans (nightly / weekly) and webhook-triggered scans.
 
 ### 5.3 Operations
-- CI pipeline (Azure Pipelines): lint, type-check (mypy, `tsc`), tests, image builds, **Trivy scan of our own images**, Semgrep on our own code.
+- CI pipeline (GitHub Actions): lint, type-check (mypy, `tsc`), tests, image builds, **Trivy scan of our own images**, Semgrep on our own code.
 - Pinned versions everywhere (Python lockfile via uv/pip-tools, `npm ci`, image digests, tool versions).
 - Production servers: gunicorn/uvicorn workers; nginx serving built frontend; health/readiness endpoints.
 - Structured JSON logs, OpenTelemetry traces, Sentry for errors, Prometheus metrics (queue depth, scan duration, LLM cost).
@@ -244,8 +244,9 @@ Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one dev
 - [x] Unified `Finding` model + fingerprinting; new / fixed / reopened tracking; triage survives rescans.
 - [x] AI gateway: provider abstraction, cache, concurrency limit, retries, usage recording.
 - [x] Demo scanner proving the pipeline end to end.
-- [x] CI pipeline (`azure-pipelines.yml`): platform lint + tests with Postgres/Redis, frontend build, legacy compile check.
-- [ ] **Still open in Phase 1:** run the pipeline in Azure DevOps (not run yet); login rate limiting;
+- [x] CI pipeline (`.github/workflows/ci.yml`, GitHub Actions): platform lint + tests with Postgres/Redis, frontend build,
+      legacy compile check. Repository moved to GitHub (private) on 2026-12-15 with secrets stripped from history.
+- [ ] **Still open in Phase 1:** confirm the first GitHub Actions run passes; login rate limiting;
       email verification and password reset; organization member invites; AI budget limits per org.
 
 **Verified 2026-12-15:** 41 tests (auth, tenant isolation, roles, scan lifecycle, rescans, cancellation,

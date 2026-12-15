@@ -1,0 +1,80 @@
+# CI: platform lint + tests (Postgres, Redis), frontend production build,
+# and a syntax check of the legacy Python services.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    name: Platform API — lint and tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: jovian
+          POSTGRES_PASSWORD: jovian
+          POSTGRES_DB: jovian
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jovian -d jovian"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      JOVIAN_DATABASE_URL: postgresql+psycopg://jovian:jovian@localhost:5432/jovian
+      JOVIAN_REDIS_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: services/platform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/platform/requirements-dev.lock
+      - run: pip install -r requirements-dev.lock
+      - name: Ruff
+        run: ruff check --output-format github .
+      - name: Pytest
+        run: pytest -p no:cacheprovider
+
+  frontend:
+    name: Frontend — production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng build --configuration production
+
+  legacy:
+    name: Legacy services — syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q services/core-api services/sca services/dast -x "assets|dependency-check"
