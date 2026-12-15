@@ -247,7 +247,7 @@ Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one dev
 - [x] CI pipeline (`.github/workflows/ci.yml`, GitHub Actions): platform lint + tests with Postgres/Redis, frontend build,
       legacy compile check. Repository moved to GitHub (private) on 2026-12-15 with secrets stripped from history.
 - [ ] **Still open in Phase 1:** ~~confirm GitHub Actions passes~~ (green 2026-12-15); ~~login rate limiting~~ (done in Phase 2);
-      email verification and password reset; organization member invites; AI budget limits per org.
+      email verification and password reset; ~~organization member invites~~ (done in Phase 3); AI budget limits per org.
 
 **Verified 2026-12-15:** 41 tests (auth, tenant isolation, roles, scan lifecycle, rescans, cancellation,
 fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → Redis SSE → Postgres succeeded.
@@ -321,8 +321,17 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
 - **Verified in the browser:** register → project → SCA + SAST scans with live progress (96 + 19 issues) →
   filter → triage (validation + save) → domain add/verify (clear failure message) → threat-model diagram → light/dark.
   Production build 800 kB initial (budget 1 MB). Platform tests 148 pass.
-- [ ] Still open: reports export (PDF / SARIF / CSV); frontend unit + Playwright e2e tests in CI; org member
-      management UI; trend charts; retire the old UI and `core-api` once teams have moved.
+- [x] Reports export (2026-12-15): findings CSV (formula-injection safe) and SARIF 2.1.0 (one run per engine,
+      `security-severity`, stable fingerprints) honouring the current filters; PDF report (WeasyPrint, no network
+      or file access while rendering) plus a printable HTML view; every export is audited.
+- [x] Team management (2026-12-15): members list, role changes (only owners grant owner; last owner protected),
+      remove / leave; single-use invite links (hash stored, 7-day expiry, email must match, revocable).
+- [x] Trend chart (2026-12-15): open issues per week by severity on the project overview (validated one-hue
+      ramp, light and dark; hover details; table view).
+- [ ] Playwright browser tests (in progress 2026-12-15): sign-in, project → demo scan → triage → export, invite
+      accept, domain verification instructions (`frontend/e2e`); CI job to follow once all pass.
+- [ ] Still open: frontend unit tests; send invite emails (today the admin copies the link); retire the old UI
+      and `core-api` once teams have moved (team decision).
 
 ### Phase 4 — Product features (M each)
 - [ ] Azure DevOps / GitHub PR integration, scheduled scans, notifications.

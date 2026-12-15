@@ -85,6 +85,22 @@ class Membership(IdMixin, TimestampMixin, Base):
     organization: Mapped[Organization] = relationship(back_populates="memberships")
 
 
+class OrgInvite(IdMixin, Base):
+    """Invitation to join an organization. Only a SHA-256 of the token is stored."""
+
+    __tablename__ = "org_invites"
+
+    organization_id: Mapped[uuid.UUID] = _fk("organizations.id")
+    email: Mapped[str] = mapped_column(String(320), nullable=False)  # lower-case
+    role: Mapped[Role] = mapped_column(_enum(Role), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_by_id: Mapped[uuid.UUID | None] = _fk("users.id", ondelete="SET NULL", nullable=True, index=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AuthSession(IdMixin, Base):
     """A refresh-token session. Only a SHA-256 of the token is stored."""
 
@@ -272,6 +288,7 @@ __all__ = [
     "AuthSession",
     "Finding",
     "Membership",
+    "OrgInvite",
     "Organization",
     "Project",
     "Scan",

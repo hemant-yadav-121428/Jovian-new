@@ -11,7 +11,9 @@ export const platformAuthInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(API)) return next(req);
   const auth = inject(AuthService);
   const router = inject(Router);
-  const isAuthCall = req.url.startsWith(`${API}/auth/`);
+  // These must not trigger a refresh (a 401 from them is the real answer). /auth/me is NOT here:
+  // an expired access token on page load must be renewed silently, not sent to the login page.
+  const isAuthCall = /\/auth\/(login|register|refresh|logout)$/.test(req.url);
   const request = req.clone({ withCredentials: true });
 
   return next(request).pipe(

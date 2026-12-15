@@ -18,6 +18,9 @@ export type Upload = S['UploadOut'];
 export type Domain = S['DomainOut'];
 export type ThreatModelView = S['ThreatModelOut'];
 export type ThreatModelVersion = S['ThreatModelVersionOut'];
+export type Member = S['MemberOut'];
+export type Invite = S['InviteOut'];
+export type InviteCreated = S['InviteCreated'];
 
 export type Severity = S['Severity'];
 export type Engine = S['Engine'];

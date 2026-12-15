@@ -1,7 +1,9 @@
 import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import case, func, select
 
 from jovian.api.deps import DB, CurrentUser, audit, finding_for, project_for, role_in_org
@@ -11,9 +13,51 @@ from jovian.schemas import FindingOut, FindingUpdate, Page
 
 router = APIRouter(tags=["findings"])
 
-_SEVERITY_ORDER = case(
+SEVERITY_ORDER = case(
     {s.value: i for i, s in enumerate(reversed(list(Severity)))}, value=Finding.severity
 )
+
+
+@dataclass
+class FindingFilters:
+    """Filters shared by the findings list and the exports (CSV, SARIF, PDF)."""
+
+    status_: Annotated[list[FindingStatus] | None, Query(alias="status")] = None
+    severity: Annotated[list[Severity] | None, Query()] = None
+    engine: Annotated[list[Engine] | None, Query()] = None
+    scan_id: uuid.UUID | None = None
+    new_only: bool = False
+    kev: bool | None = None
+    ai_verdict: Annotated[list[str] | None, Query()] = None
+    q: str | None = None
+
+
+def filtered_findings(project_id: uuid.UUID, f: FindingFilters):
+    query = select(Finding).where(Finding.project_id == project_id)
+    if f.status_:
+        query = query.where(Finding.status.in_(f.status_))
+    if f.severity:
+        query = query.where(Finding.severity.in_(f.severity))
+    if f.engine:
+        query = query.where(Finding.engine.in_(f.engine))
+    if f.scan_id:
+        seen = select(ScanFinding.finding_id).where(ScanFinding.scan_id == f.scan_id)
+        if f.new_only:
+            seen = seen.where(ScanFinding.is_new.is_(True))
+        query = query.where(Finding.id.in_(seen))
+    if f.kev is not None:
+        query = query.where(Finding.extra["kev"].as_boolean().is_(f.kev) if f.kev else
+                            Finding.extra["kev"].as_boolean().is_not(True))
+    if f.ai_verdict:
+        query = query.where(Finding.extra["ai_triage"]["verdict"].as_string().in_(f.ai_verdict))
+    if f.q:
+        like = f"%{f.q.strip()[:200]}%"
+        query = query.where(Finding.title.ilike(like) | Finding.rule_id.ilike(like))
+    return query
+
+
+def ordered(query):
+    return query.order_by(SEVERITY_ORDER, Finding.last_seen_at.desc())
 
 
 @router.get("/projects/{project_id}/findings", response_model=Page[FindingOut])
@@ -21,43 +65,15 @@ def list_findings(
     project_id: uuid.UUID,
     user: CurrentUser,
     db: DB,
-    status_: Annotated[list[FindingStatus] | None, Query(alias="status")] = None,
-    severity: Annotated[list[Severity] | None, Query()] = None,
-    engine: Annotated[list[Engine] | None, Query()] = None,
-    scan_id: uuid.UUID | None = None,
-    new_only: bool = False,
-    kev: bool | None = None,
-    ai_verdict: Annotated[list[str] | None, Query()] = None,
-    q: str | None = None,
+    filters: Annotated[FindingFilters, Depends()],
     page: int = 1,
     size: int = 50,
 ) -> Page[FindingOut]:
     project_for(db, user, project_id)
     size, page = max(1, min(size, 200)), max(1, page)
-    query = select(Finding).where(Finding.project_id == project_id)
-    if status_:
-        query = query.where(Finding.status.in_(status_))
-    if severity:
-        query = query.where(Finding.severity.in_(severity))
-    if engine:
-        query = query.where(Finding.engine.in_(engine))
-    if scan_id:
-        seen = select(ScanFinding.finding_id).where(ScanFinding.scan_id == scan_id)
-        if new_only:
-            seen = seen.where(ScanFinding.is_new.is_(True))
-        query = query.where(Finding.id.in_(seen))
-    if kev is not None:
-        query = query.where(Finding.extra["kev"].as_boolean().is_(kev) if kev else
-                            Finding.extra["kev"].as_boolean().is_not(True))
-    if ai_verdict:
-        query = query.where(Finding.extra["ai_triage"]["verdict"].as_string().in_(ai_verdict))
-    if q:
-        like = f"%{q.strip()[:200]}%"
-        query = query.where(Finding.title.ilike(like) | Finding.rule_id.ilike(like))
+    query = filtered_findings(project_id, filters)
     total = db.scalar(select(func.count()).select_from(query.subquery()))
-    items = db.scalars(
-        query.order_by(_SEVERITY_ORDER, Finding.last_seen_at.desc()).offset((page - 1) * size).limit(size)
-    ).all()
+    items = db.scalars(ordered(query).offset((page - 1) * size).limit(size)).all()
     return Page(items=[FindingOut.model_validate(f) for f in items], total=total or 0, page=page, size=size)
 
 
@@ -81,6 +97,33 @@ def findings_summary(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
         "active_total": db.scalar(base.where(active)) or 0,
         "known_exploited": db.scalar(base.where(active, Finding.extra["kev"].as_boolean().is_(True))) or 0,
     }
+
+
+@router.get("/projects/{project_id}/findings/trend")
+def findings_trend(project_id: uuid.UUID, user: CurrentUser, db: DB, days: int = 90) -> list[dict]:
+    """Open issues by severity at the end of each week, oldest first (last point = now).
+
+    "Open" = first seen on or before the point and not fixed by then. Issues currently marked
+    false positive / accepted risk are left out (their history isn't tracked per day).
+    """
+    project_for(db, user, project_id)
+    days = max(7, min(days, 365))
+    rows = db.execute(
+        select(Finding.severity, Finding.first_seen_at, Finding.fixed_at).where(
+            Finding.project_id == project_id,
+            Finding.status.not_in([FindingStatus.FALSE_POSITIVE, FindingStatus.ACCEPTED_RISK]),
+        )
+    ).all()
+    now = datetime.now(UTC)
+    points = []
+    for i in range(days // 7, -1, -1):
+        at = now - timedelta(days=7 * i)
+        counts = {s.value: 0 for s in Severity}
+        for severity, first_seen, fixed_at in rows:
+            if first_seen <= at and (fixed_at is None or fixed_at > at):
+                counts[severity.value] += 1
+        points.append({"date": at.date().isoformat(), **counts})
+    return points
 
 
 @router.get("/findings/{finding_id}", response_model=FindingOut)

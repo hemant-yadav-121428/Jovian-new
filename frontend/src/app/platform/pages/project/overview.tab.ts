@@ -2,14 +2,15 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { Api } from '../../api/api.service';
+import { Api, TrendPoint, errorMessage } from '../../api/api.service';
 import { ENGINE_LABEL, Engine, SEVERITIES, Scan, Severity } from '../../api/types';
 import { SeverityBadge, StatusPill } from '../../shared/badges';
+import { TrendChart } from '../../shared/trend-chart';
 import { ProjectContext } from './project.page';
 
 @Component({
   selector: 'j-overview',
-  imports: [RouterLink, SeverityBadge, StatusPill, DatePipe],
+  imports: [RouterLink, SeverityBadge, StatusPill, DatePipe, TrendChart],
   template: `
     @if (ctx.summary(); as s) {
       <div class="grid gap-4 md:grid-cols-4">
@@ -33,6 +34,18 @@ import { ProjectContext } from './project.page';
           <div class="mt-1 text-3xl font-semibold" [class.text-red-600]="s.known_exploited > 0">{{ s.known_exploited }}</div>
           <div class="j-muted mt-1">Fix these first</div>
         </div>
+      </div>
+
+      <div class="j-card mt-4 p-5">
+        <div class="mb-3 flex flex-wrap items-center gap-3">
+          <div><div class="font-medium">Open issues over time</div><div class="j-muted text-xs">Last 90 days, end of each week</div></div>
+          <span class="ml-auto flex gap-2">
+            <button class="j-btn-secondary py-1" (click)="report('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing…' : 'Download PDF report' }}</button>
+            <a class="j-btn-secondary py-1" [href]="htmlReport()" target="_blank" rel="noopener">Printable view</a>
+          </span>
+        </div>
+        @if (reportError()) { <div class="j-error mb-3">{{ reportError() }}</div> }
+        @if (trend().length) { <j-trend-chart [points]="trend()" /> } @else { <p class="j-muted">Loading…</p> }
       </div>
 
       <div class="mt-4 grid gap-4 md:grid-cols-2">
@@ -73,6 +86,10 @@ export class OverviewTab implements OnInit {
   protected severities: Severity[] = SEVERITIES;
   protected engineLabel = ENGINE_LABEL;
   protected recent = signal<Scan[]>([]);
+  protected trend = signal<TrendPoint[]>([]);
+  protected busy = signal(false);
+  protected reportError = signal<string | null>(null);
+  protected htmlReport = computed(() => this.api.exportUrl(this.ctx.project()?.id ?? '', 'html'));
 
   protected engineRows = computed(() => {
     const byEngine = this.ctx.summary()?.active_by_engine ?? {};
@@ -88,5 +105,17 @@ export class OverviewTab implements OnInit {
     if (!id) return;
     this.ctx.refreshSummary(id);
     this.api.scans(id).subscribe((page) => this.recent.set(page.items.slice(0, 6)));
+    this.api.findingsTrend(id).subscribe((t) => this.trend.set(t));
+  }
+
+  report(kind: 'pdf'): void {
+    const id = this.ctx.project()?.id;
+    if (!id) return;
+    this.busy.set(true);
+    this.reportError.set(null);
+    this.api.download(this.api.exportUrl(id, kind)).subscribe({
+      next: () => this.busy.set(false),
+      error: (err) => { this.busy.set(false); this.reportError.set(errorMessage(err)); },
+    });
   }
 }

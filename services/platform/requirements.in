@@ -2,6 +2,7 @@
 fastapi
 python-multipart
 dnspython
+weasyprint
 uvicorn[standard]
 sqlalchemy>=2.0
 psycopg[binary]

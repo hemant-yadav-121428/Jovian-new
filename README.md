@@ -71,3 +71,17 @@ SCA and DAST are internal: the browser reaches them only through core-api
 Every core-api route except `/api/Login`, `/api/Register` and `/api/health` needs a Bearer token.
 
 Logs: `docker compose logs -f core-api`
+
+## Tests
+
+- Platform API: `docker compose run --rm platform-api pytest` (lint: `ruff check .`).
+- Frontend build: `docker compose exec frontend npx ng build --configuration production`.
+- Browser tests (Playwright, `frontend/e2e`) against the running stack. They create throwaway
+  `@example.com` accounts in whatever database the stack uses, so run them on a dev database:
+
+  ```powershell
+  docker run --rm --ipc=host --network container:$(docker compose ps -q frontend) --volumes-from $(docker compose ps -q frontend) -w /app mcr.microsoft.com/playwright:v1.66.0-noble npx playwright test
+  ```
+
+  With Node and browsers installed locally, `cd frontend; npx playwright install chromium; npm run e2e` works too.
+  CI (`.github/workflows/ci.yml`) runs the platform tests and the frontend build on every push.

@@ -1,10 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import {
-  Domain, Engine, Finding, FindingUpdate, Organization, Page, Project, ProjectIn, ProjectUpdate,
-  Scan, ScanEvent, ThreatModelVersion, ThreatModelView, Upload,
+  Domain, Engine, Finding, FindingUpdate, Invite, InviteCreated, Member, Organization, Page, Project, ProjectIn,
+  ProjectUpdate, Role, Scan, ScanEvent, ThreatModelVersion, ThreatModelView, Upload,
 } from './types';
 
 export const API = '/api/v1';
@@ -142,6 +142,64 @@ export class Api {
     return this.http.put<ThreatModelView>(`${API}/projects/${projectId}/threat-model`, { model, note });
   }
 
+  // ---------------------------------------------------------------- exports
+  /** Same filters as the findings list; default scope is open + triaged. */
+  exportUrl(projectId: string, kind: 'csv' | 'sarif' | 'pdf' | 'html', query: FindingQuery = {}): string {
+    const path = kind === 'csv' || kind === 'sarif' ? `findings/export.${kind}` : `report.${kind}`;
+    const { page: _p, size: _s, ...filters } = query;
+    const qs = params(filters).toString();
+    return `${API}/projects/${projectId}/${path}${qs ? `?${qs}` : ''}`;
+  }
+
+  /** Download through HttpClient so an expired session is refreshed first (a plain link can't). */
+  download(url: string): Observable<void> {
+    return this.http.get(url, { responseType: 'blob', observe: 'response' }).pipe(
+      map((resp) => {
+        const disposition = resp.headers.get('Content-Disposition') ?? '';
+        const name = /filename="?([^"]+)"?/.exec(disposition)?.[1] ?? 'jovian-export';
+        const href = URL.createObjectURL(resp.body as Blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+      }),
+    );
+  }
+
+  findingsTrend(projectId: string, days = 90): Observable<TrendPoint[]> {
+    return this.http.get<TrendPoint[]>(`${API}/projects/${projectId}/findings/trend`, { params: params({ days }) });
+  }
+
+  // ---------------------------------------------------------------- team
+  members(organizationId: string): Observable<Member[]> {
+    return this.http.get<Member[]>(`${API}/organizations/${organizationId}/members`);
+  }
+
+  changeRole(organizationId: string, userId: string, role: Role): Observable<Member> {
+    return this.http.patch<Member>(`${API}/organizations/${organizationId}/members/${userId}`, { role });
+  }
+
+  removeMember(organizationId: string, userId: string): Observable<void> {
+    return this.http.delete<void>(`${API}/organizations/${organizationId}/members/${userId}`);
+  }
+
+  invites(organizationId: string): Observable<Invite[]> {
+    return this.http.get<Invite[]>(`${API}/organizations/${organizationId}/invites`);
+  }
+
+  invite(organizationId: string, email: string, role: Role): Observable<InviteCreated> {
+    return this.http.post<InviteCreated>(`${API}/organizations/${organizationId}/invites`, { email, role });
+  }
+
+  revokeInvite(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/invites/${id}`);
+  }
+
+  acceptInvite(token: string): Observable<Organization> {
+    return this.http.post<Organization>(`${API}/invites/accept`, { token });
+  }
+
   // ---------------------------------------------------------------- domains
   domains(organizationId: string): Observable<Domain[]> {
     return this.http.get<Domain[]>(`${API}/organizations/${organizationId}/domains`);
@@ -161,6 +219,15 @@ export class Api {
 }
 
 /** Human-readable message from an API error. */
+export interface TrendPoint {
+  date: string;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  info: number;
+}
+
 export function errorMessage(err: unknown): string {
   const e = err as { error?: { detail?: unknown }; status?: number; message?: string };
   const detail = e?.error?.detail;
@@ -171,5 +238,8 @@ export function errorMessage(err: unknown): string {
     return [d.message, ...(d.problems ?? [])].filter(Boolean).join(' — ');
   }
   if (e?.status === 0) return 'Cannot reach the server.';
+  if (typeof Blob !== 'undefined' && (e as { error?: unknown })?.error instanceof Blob) {
+    return `The server could not create the file (HTTP ${e.status}). Please try again.`;
+  }
   return e?.message ?? 'Something went wrong.';
 }

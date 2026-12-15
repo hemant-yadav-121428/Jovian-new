@@ -6,11 +6,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN useradd --create-home --uid 10001 jovian
 
-# git: repository cloning for scans. Trivy: SCA engine (pinned, checksum-verified).
+# git: repository cloning for scans. Pango/HarfBuzz + DejaVu fonts: PDF reports (WeasyPrint).
+# Trivy: SCA engine (pinned, checksum-verified).
 ARG TRIVY_VERSION=0.77.0
 ARG TRIVY_SHA256=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates curl \
+       libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
     && curl -fsSL -o /tmp/trivy.tgz \
        "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
     && echo "${TRIVY_SHA256}  /tmp/trivy.tgz" | sha256sum -c - \

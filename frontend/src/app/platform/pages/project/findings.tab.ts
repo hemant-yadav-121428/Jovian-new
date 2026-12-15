@@ -45,7 +45,14 @@ import { ProjectContext } from './project.page';
       <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" [ngModel]="hideAiFalsePositives()" (ngModelChange)="hideAiFalsePositives.set($event); apply()" /> AI says real</label>
       <button class="j-btn-secondary" (click)="apply()">Apply</button>
       @if (scanId()) { <button class="j-btn-secondary" (click)="clearScan()">Only this scan ✕</button> }
+      <span class="ml-auto flex items-center gap-2">
+        <span class="j-muted">Export these issues:</span>
+        <button class="j-btn-secondary py-1" (click)="exportAs('csv')">CSV</button>
+        <button class="j-btn-secondary py-1" (click)="exportAs('sarif')" title="For GitHub / Azure DevOps code scanning">SARIF</button>
+        <button class="j-btn-secondary py-1" (click)="exportAs('pdf')">PDF</button>
+      </span>
     </div>
+    @if (exportError()) { <div class="j-error mb-4">{{ exportError() }}</div> }
 
     <div class="j-card overflow-hidden">
       <table class="w-full text-sm">
@@ -203,11 +210,20 @@ export class FindingsTab implements OnInit {
     this.apply();
   }
 
-  load(): void {
+  protected exportError = signal<string | null>(null);
+
+  exportAs(kind: 'csv' | 'sarif' | 'pdf'): void {
     const id = this.ctx.project()?.id;
     if (!id) return;
+    this.exportError.set(null);
+    this.api.download(this.api.exportUrl(id, kind, this.query())).subscribe({
+      error: (err) => this.exportError.set(errorMessage(err)),
+    });
+  }
+
+  private query(): FindingQuery {
     const choice = this.statusChoice();
-    const query: FindingQuery = {
+    return {
       severity: this.severity(),
       status: choice === 'all' ? undefined : choice === 'active' ? ['open', 'triaged'] : [choice],
       engine: this.engine() ? [this.engine()] : undefined,
@@ -218,6 +234,12 @@ export class FindingsTab implements OnInit {
       page: this.page(),
       size: this.size,
     };
+  }
+
+  load(): void {
+    const id = this.ctx.project()?.id;
+    if (!id) return;
+    const query = this.query();
     this.loading.set(true);
     this.api.findings(id, query).subscribe({
       next: (p) => { this.findings.set(p.items); this.total.set(p.total); this.loading.set(false); },

@@ -20,6 +20,8 @@ import { ThemeService } from '../shared/theme.service';
                class="rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">Projects</a>
             <a routerLink="/app/domains" routerLinkActive="bg-slate-100 dark:bg-slate-800"
                class="rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">Domains</a>
+            <a routerLink="/app/team" routerLinkActive="bg-slate-100 dark:bg-slate-800"
+               class="rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">Team</a>
           </nav>
           <div class="ml-auto flex items-center gap-3">
             @if (auth.memberships().length > 1) {

@@ -15,6 +15,8 @@ export const platformRoutes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'projects' },
       { path: 'projects', loadComponent: () => import('./pages/projects.page').then((m) => m.ProjectsPage) },
       { path: 'domains', loadComponent: () => import('./pages/domains.page').then((m) => m.DomainsPage) },
+      { path: 'team', loadComponent: () => import('./pages/team.page').then((m) => m.TeamPage) },
+      { path: 'invite', loadComponent: () => import('./pages/invite.page').then((m) => m.InvitePage) },
       {
         path: 'projects/:id',
         loadComponent: () => import('./pages/project/project.page').then((m) => m.ProjectPage),

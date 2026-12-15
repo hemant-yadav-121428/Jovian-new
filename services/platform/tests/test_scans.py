@@ -178,3 +178,28 @@ def test_findings_summary():
     assert s["known_exploited"] == 0
     outsider, _ = register()
     assert outsider.get(f"/api/v1/projects/{project['id']}/findings/summary").status_code == 404
+
+
+def test_findings_trend(db):
+    from datetime import UTC, datetime, timedelta
+
+    from jovian.models import Finding
+
+    client, _ = register()
+    project = make_project(client)
+    run_demo_scan(client, project["id"], findings=ALL)
+    run_demo_scan(client, project["id"], findings=ALL[:2])  # the critical one is fixed now
+    now = datetime.now(UTC)
+    for f in db.query(Finding).all():  # pretend everything was found 30 days ago, fixed 10 days ago
+        f.first_seen_at = now - timedelta(days=30)
+        if f.fixed_at:
+            f.fixed_at = now - timedelta(days=10)
+    db.commit()
+
+    points = client.get(f"/api/v1/projects/{project['id']}/findings/trend", params={"days": 42}).json()
+    assert len(points) == 7 and points[-1]["date"] == now.date().isoformat()
+    by_age = {7 * (len(points) - 1 - i): p for i, p in enumerate(points)}  # days ago -> point
+    assert sum(by_age[42][s] for s in ("critical", "high", "medium", "low", "info")) == 0  # before first seen
+    assert by_age[14]["critical"] == 1 and by_age[14]["high"] == 1  # all open
+    assert by_age[0]["critical"] == 0 and by_age[0]["high"] == 1 and by_age[0]["medium"] == 1  # critical fixed
+

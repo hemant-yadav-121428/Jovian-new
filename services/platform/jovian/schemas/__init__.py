@@ -67,6 +67,49 @@ class AuthOut(BaseModel):
     access_token_expires_at: datetime
 
 
+# --------------------------------------------------------------------------- team
+class MemberOut(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    full_name: str | None
+    role: Role
+    joined_at: datetime
+
+
+class MemberUpdate(BaseModel):
+    role: Role
+
+
+class InviteIn(BaseModel):
+    email: EmailStr
+    role: Role = Role.MEMBER
+
+    @field_validator("email")
+    @classmethod
+    def lower(cls, v: str) -> str:
+        return v.lower()
+
+
+class InviteOut(ORM):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    email: str
+    role: Role
+    created_at: datetime
+    expires_at: datetime
+    accepted_at: datetime | None
+    revoked_at: datetime | None
+
+
+class InviteCreated(InviteOut):
+    # The secret link token: returned once, never stored in plain text.
+    token: str
+
+
+class InviteAcceptIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
 # --------------------------------------------------------------------------- orgs & projects
 class OrganizationOut(ORM):
     id: uuid.UUID

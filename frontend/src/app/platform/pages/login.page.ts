@@ -42,9 +42,9 @@ import { ThemeService } from '../shared/theme.service';
           </button>
           <p class="j-muted text-center">
             @if (mode() === 'register') {
-              Already have an account? <a routerLink="/app/login" class="text-indigo-600 hover:underline">Sign in</a>
+              Already have an account? <a routerLink="/app/login" queryParamsHandling="preserve" class="text-indigo-600 hover:underline">Sign in</a>
             } @else {
-              New here? <a routerLink="/app/register" class="text-indigo-600 hover:underline">Create an account</a>
+              New here? <a routerLink="/app/register" queryParamsHandling="preserve" class="text-indigo-600 hover:underline">Create an account</a>
             }
           </p>
         </form>
