@@ -48,7 +48,8 @@ def _network_available() -> bool:
         ("https://localhost/a/b", "non-public"),
         ("https://10.1.2.3/a/b", "non-public"),
         ("https://169.254.169.254/latest/meta-data", "non-public"),
-        ("https://postgres/a/b", "non-public"),  # docker-internal service name
+        # Docker-internal service name: private IP inside compose, unresolvable elsewhere (CI). Refused either way.
+        ("https://postgres/a/b", "non-public|Cannot resolve"),
     ],
 )
 def test_unsafe_repo_urls_rejected(url, message):
