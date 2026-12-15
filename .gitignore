@@ -1,0 +1,30 @@
+# --- secrets / local config ---
+.env
+**/.env
+!.env.example
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- node / angular ---
+node_modules/
+.angular/
+dist/
+
+# --- runtime output ---
+logs/
+*.log
+services/core-api/workspaces/
+services/core-api/reports/
+services/core-api/output/
+services/dast/output/
+services/sca/uploads/
+services/sca/reports/
+
+# --- editors / OS ---
+.DS_Store
+Thumbs.db
+*.local.txt

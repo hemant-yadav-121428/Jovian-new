@@ -1,0 +1,131 @@
+# Jovian — local development stack
+#
+#   docker compose up -d --build                  # everything
+#   docker compose up -d --build core-api frontend # without the scanners
+#
+# Ports: frontend 4200 · core-api 5166 · dast 8000 · sca 9000 · mongo 27017 · mongo-express 8081
+
+name: jovian
+
+services:
+  # ---------------------------------------------------------------- frontend
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    working_dir: /app
+    command: npm start -- --poll=2000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "4200:4200"
+    environment:
+      - TZ=Asia/Kolkata
+    networks:
+      - jovian-network
+
+  # ---------------------------------------------------------------- core-api
+  # Flask: auth, projects/info, threat modeling, SAST, analysis pipeline
+  core-api:
+    build:
+      context: ./services/core-api
+    command: flask run --host=0.0.0.0 --port=5166
+    volumes:
+      - ./services/core-api:/app
+    ports:
+      - "5166:5166"
+    env_file:
+      - .env
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - TZ=Asia/Kolkata
+    depends_on:
+      - mongo
+    networks:
+      - jovian-network
+
+  # ---------------------------------------------------------------- scanners
+  # DAST: ZAP, nuclei, CMSeeK, webanalyze behind FastAPI
+  dast:
+    build:
+      context: ./services/dast
+    image: jovian-dast
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/dast/output:/app/output
+      - ./services/dast/config:/app/config
+    env_file:
+      - ./services/dast/.env
+    environment:
+      - TZ=Asia/Kolkata
+      - MONGODB_HOST=mongo
+      - MONGODB_PORT=27017
+      - MONGODB_DB=Jovian
+    depends_on:
+      - mongo
+    networks:
+      - jovian-network
+
+  # SCA: OWASP dependency-check behind FastAPI
+  sca:
+    build:
+      context: ./services/sca
+    ports:
+      - "9000:9000"
+    env_file:
+      - ./services/sca/.env
+    environment:
+      - TZ=Asia/Kolkata
+      - MONGODB_HOST=mongo
+      - MONGODB_PORT=27017
+      - MONGODB_DB=Jovian
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sca_uploads:/uploads
+      - sca_reports:/reports
+      - sca_dependency_cache:/usr/share/dependency-check/data
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    networks:
+      - jovian-network
+
+  # ---------------------------------------------------------------- data
+  mongo:
+    image: mongo:6
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      - TZ=Asia/Kolkata
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - jovian-network
+
+  mongo-express:
+    image: mongo-express
+    restart: always
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_SERVER: mongo
+      ME_CONFIG_MONGODB_PORT: 27017
+      TZ: Asia/Kolkata
+    depends_on:
+      - mongo
+    networks:
+      - jovian-network
+
+networks:
+  jovian-network:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  sca_dependency_cache:
+  sca_uploads:
+  sca_reports:

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv
+venv
+logs
+workspaces
+reports
+output
+*.log
+.git

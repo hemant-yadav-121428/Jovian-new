@@ -1,0 +1,62 @@
+# Jovian — Application Security Platform
+
+One place to run SAST, DAST, SCA and threat modeling against a repository or a live target.
+
+## Repository layout
+
+```
+.
+├── docker-compose.yml        # the whole local stack
+├── .env.example              # copy to .env (core-api settings)
+├── docs/
+│   ├── architecture.md       # components, data model, APIs
+│   ├── improvements-roadmap.md
+│   └── notes/                # older setup notes
+├── frontend/                 # Angular 19 + Tailwind UI
+│   └── src/app/
+│       ├── core/             # API services, auth interceptor
+│       ├── features/         # one folder per page (sast, sca, dast, threat-modling, ...)
+│       ├── layout/           # shell, header, sidebars
+│       └── shared/           # reusable components, models
+└── services/
+    ├── core-api/             # Flask — auth, projects, pipeline, SAST, threat modeling
+    │   ├── app.py            # entry point, registers blueprints
+    │   ├── models.py         # MongoEngine documents
+    │   ├── routes/           # HTTP endpoints (Flask blueprints)
+    │   ├── services/         # orchestration called by routes
+    │   ├── engines/
+    │   │   ├── sast/             # code parsing + AI vulnerability analysis
+    │   │   ├── threat_modeling/  # STRIDE threats + C4 diagrams
+    │   │   └── yaml_generation/  # repo -> architecture.yaml (prompts/ holds the LLM prompts)
+    │   ├── assets/uml/       # PlantUML jar, C4/STRIDE templates, icons
+    │   └── utils/            # config, auth decorator, mongo helpers
+    ├── sca/                  # FastAPI — OWASP dependency-check
+    └── dast/                 # FastAPI — ZAP, nuclei, CMSeeK, webanalyze
+```
+
+## Run it
+
+Requires Docker (Docker Desktop / Rancher Desktop).
+
+```powershell
+Copy-Item .env.example .env                       # then fill JWT_SECRET, OPENROUTER_API_KEY
+Copy-Item services/sca/.env.example services/sca/.env
+Copy-Item services/dast/.env.example services/dast/.env
+docker compose up -d --build
+```
+
+The SCA image bundles the OWASP dependency-check distribution from
+`services/sca/dependency-check/`.
+
+The DAST image installs ZAP, Go tooling and nuclei templates, so its first build takes a while.
+To start without it: `docker compose up -d --build mongo mongo-express core-api frontend sca`.
+
+| Service        | URL                     |
+|----------------|-------------------------|
+| Frontend       | http://localhost:4200   |
+| Core API       | http://localhost:5166   |
+| DAST API       | http://localhost:8000/docs |
+| SCA API        | http://localhost:9000/docs |
+| Mongo Express  | http://localhost:8081   |
+
+Logs: `docker compose logs -f core-api`
