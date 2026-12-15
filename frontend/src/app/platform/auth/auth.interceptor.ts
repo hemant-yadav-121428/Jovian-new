@@ -23,7 +23,11 @@ export const platformAuthInterceptor: HttpInterceptorFn = (req, next) => {
         switchMap((ok) => {
           if (ok) return next(request);
           auth.clear();
-          router.navigate(['/app/login'], { queryParams: { next: router.url } });
+          // /auth/me runs inside the route guard, which redirects with the page being opened.
+          // router.url would still be the previous page ("/" on a fresh load) and lose it.
+          if (!req.url.endsWith('/auth/me')) {
+            router.navigate(['/app/login'], { queryParams: { next: router.url } });
+          }
           return throwError(() => err);
         }),
       );

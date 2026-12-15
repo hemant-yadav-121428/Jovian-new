@@ -84,4 +84,4 @@ Logs: `docker compose logs -f core-api`
   ```
 
   With Node and browsers installed locally, `cd frontend; npx playwright install chromium; npm run e2e` works too.
-  CI (`.github/workflows/ci.yml`) runs the platform tests and the frontend build on every push.
+  CI (`.github/workflows/ci.yml`) runs all of these on every push.

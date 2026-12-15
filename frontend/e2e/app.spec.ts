@@ -8,6 +8,7 @@ function newUser(prefix = 'e2e') {
 
 async function register(page: Page, user: { email: string; password: string }) {
   await page.goto('/app/register');
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -41,7 +42,7 @@ test('project → demo scan → findings → triage → overview → CSV export'
   await expect(page.getByRole('heading', { name: 'E2E shop' })).toBeVisible();
 
   // Scan
-  await page.getByRole('link', { name: 'Scans' }).click();
+  await page.getByRole('link', { name: 'Scans', exact: true }).click();
   await page.getByRole('button', { name: 'New scan' }).click();
   await page.getByRole('radio', { name: /^Demo/ }).check();
   await page.getByRole('button', { name: 'Start scan' }).click();
@@ -50,7 +51,7 @@ test('project → demo scan → findings → triage → overview → CSV export'
 
   // Findings: most severe first, drawer, triage with validation
   await issues.click();
-  await expect(page.getByText('3 issues', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(4); // header + 3 issues
   await page.getByText('Vulnerable dependency: examplelib').click();
   const drawer = page.getByRole('dialog');
   await expect(drawer.getByText('Upgrade examplelib to 1.0.1 or later.')).toBeVisible();
@@ -63,12 +64,13 @@ test('project → demo scan → findings → triage → overview → CSV export'
   await drawer.getByRole('button', { name: 'Close' }).click();
 
   // Overview reflects the triage; the trend chart is there
-  await page.getByRole('link', { name: 'Overview' }).click();
-  await expect(page.getByText('Open issues', { exact: true }).locator('..')).toContainText(/Open issues\s*2\s/);
+  await page.getByRole('link', { name: 'Overview', exact: true }).click();
+  const openCount = page.getByText('Open issues', { exact: true }).locator('xpath=following-sibling::*[1]');
+  await expect(openCount).toHaveText('2');
   await expect(page.getByRole('img', { name: /Open issues per week/ })).toBeVisible();
 
   // Export
-  await page.getByRole('link', { name: 'Findings' }).click();
+  await page.getByRole('link', { name: 'Findings', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'CSV' }).click();
   const file = await download;
@@ -90,6 +92,8 @@ test('team invite link is accepted by a new account', async ({ page, browser }) 
   await theirs.goto(link);
   await expect(theirs).toHaveURL(/\/app\/login\?next=/);
   await theirs.getByRole('link', { name: 'Create an account' }).click();
+  // The form resets when it switches to "register": wait for it before typing.
+  await expect(theirs.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await theirs.getByLabel('Email').fill(invitee.email);
   await theirs.getByLabel('Password').fill(invitee.password);
   await theirs.getByRole('button', { name: 'Create account' }).click();

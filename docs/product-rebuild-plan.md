@@ -328,8 +328,9 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
       remove / leave; single-use invite links (hash stored, 7-day expiry, email must match, revocable).
 - [x] Trend chart (2026-12-15): open issues per week by severity on the project overview (validated one-hue
       ramp, light and dark; hover details; table view).
-- [ ] Playwright browser tests (in progress 2026-12-15): sign-in, project → demo scan → triage → export, invite
-      accept, domain verification instructions (`frontend/e2e`); CI job to follow once all pass.
+- [x] Playwright browser tests in CI (2026-12-15): sign-in, project → demo scan → triage → export, invite accept,
+      domain verification instructions (`frontend/e2e`, CI job `e2e`). They caught a real bug: a signed-out visit
+      lost the page being opened (`next=/`), which also broke invite links.
 - [ ] Still open: frontend unit tests; send invite emails (today the admin copies the link); retire the old UI
       and `core-api` once teams have moved (team decision).
 
