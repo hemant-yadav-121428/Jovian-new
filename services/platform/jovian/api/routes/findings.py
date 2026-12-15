@@ -27,6 +27,7 @@ def list_findings(
     scan_id: uuid.UUID | None = None,
     new_only: bool = False,
     kev: bool | None = None,
+    ai_verdict: Annotated[list[str] | None, Query()] = None,
     q: str | None = None,
     page: int = 1,
     size: int = 50,
@@ -48,6 +49,8 @@ def list_findings(
     if kev is not None:
         query = query.where(Finding.extra["kev"].as_boolean().is_(kev) if kev else
                             Finding.extra["kev"].as_boolean().is_not(True))
+    if ai_verdict:
+        query = query.where(Finding.extra["ai_triage"]["verdict"].as_string().in_(ai_verdict))
     if q:
         like = f"%{q.strip()[:200]}%"
         query = query.where(Finding.title.ilike(like) | Finding.rule_id.ilike(like))

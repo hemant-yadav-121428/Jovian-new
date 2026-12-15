@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     trivy_cache_dir: str = "/data/trivy-cache"
     trivy_timeout_seconds: int = 900
 
+    # --- SAST (OpenGrep + gitleaks) ---
+    opengrep_path: str = "opengrep"
+    gitleaks_path: str = "gitleaks"
+    sast_rules_dir: str = "/opt/sast-rules"
+    sast_timeout_seconds: int = 1800
+    sast_rule_timeout_seconds: int = 30
+    sast_max_target_kb: int = 1000
+    sast_ai_triage: bool = True  # only runs when an AI key is configured
+    sast_ai_max_findings: int = 50  # most severe first; bounds cost per scan
+
     # --- threat intel enrichment (EPSS, CISA KEV) ---
     enable_intel: bool = True
     epss_api_url: str = "https://api.first.org/data/v1/epss"

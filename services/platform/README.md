@@ -23,6 +23,9 @@ jovian/
 │   ├── base.py          Scanner plugin interface: run(target, ctx) -> ScanResult
 │   ├── registry.py      engine -> scanner (SCA now; SAST/DAST/threat model next)
 │   ├── trivy_sca.py     SCA: Trivy over every lockfile, CycloneDX SBOM, EPSS/KEV enrichment
+│   ├── sast.py          SAST: OpenGrep security rules + gitleaks secrets, grouped per line
+│   ├── sast_triage.py   AI review of SAST findings (verdict, explanation, fix) via the gateway
+│   └── process.py       run scanner binaries with timeout + cancellation
 │   └── demo.py          deterministic demo scanner for exercising the pipeline
 ├── sources/             git clone (GitHub, GitLab, Azure DevOps, any HTTPS git) and safe ZIP extraction
 ├── intel/               CISA KEV + FIRST EPSS lookups, cached in Redis
@@ -56,6 +59,12 @@ jovian/
   (CVE, package, manifest), listing every installed version. `extra` carries `fixed_version`, `purl`,
   `epss`, `epss_percentile`, `kev`. SBOM: `GET /scans/{id}/sbom`. Filter known-exploited issues with
   `?kev=true`. The first scan downloads Trivy's database into the `trivy_cache` volume (~2–3 min).
+- **SAST:** OpenGrep (pinned v2.1.0) with rules vendored at build time from `opengrep-rules` (pinned commit;
+  see the licence note in the plan, §8.2) plus gitleaks for secrets. One finding per flagged line, shown under
+  the CWE most rules agree on; low-confidence matches dropped unless high severity (`config.include_low_confidence`
+  to keep them); vendored and test folders skipped (`config.include_tests` to scan tests). Secret values are never
+  stored. With `JOVIAN_AI_API_KEY` set, the 50 most severe code findings get an AI verdict in
+  `extra.ai_triage` (filter with `?ai_verdict=false_positive`); the verdict never closes a finding by itself.
 - **Login throttling:** 10 failures per email / 50 per IP in 15 minutes -> `429` with `Retry-After`.
 - **Findings:** one row per issue per project (`fingerprint`). A full rescan marks missing active
   findings `fixed`; a fixed finding that reappears is reopened; `false_positive` /

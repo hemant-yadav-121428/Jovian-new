@@ -264,7 +264,19 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
      fixed; real clone + scan of OWASP NodeGoat (96 findings). 84 tests pass.
    - [ ] Still open: license detection/policy; reachability (§10.1); upload retention/cleanup; move SBOMs to
          object storage; retire the legacy `services/sca` once the frontend uses the platform API.
-2. [ ] **SAST** with Semgrep + gitleaks baseline, then AI triage/explanations.
+2. [x] **SAST** — done 2026-12-15 in `services/platform`:
+   - [x] OpenGrep engine (LGPL-2.1, fork of Semgrep CE) v2.1.0 + gitleaks v8.30.1, checksum-verified; rules
+         vendored from `opengrep-rules` at a pinned commit (no registry calls at scan time).
+   - [x] Noise control: security-category rules only; low-confidence matches dropped unless high severity;
+         one finding per flagged line listing every rule/CWE; vendored and test folders excluded by default.
+   - [x] Stable identity (file + source line) across code moves and rule changes; secrets identified by hash.
+   - [x] Secrets via gitleaks: value never stored (redacted preview + SHA-256); duplicates across rules merged.
+   - [x] AI triage through the gateway (verdict, explanation, fix), most severe 50 per scan, secrets never sent,
+         code fenced as untrusted data, strict output schema; advisory only. `?ai_verdict=` filter.
+   - **Verified live:** NodeGoat 19 findings in 14 s (incl. its eval injection and a committed private key);
+     DVPWA found its SQL injection and MD5 password hashing; rescan stable (0 new / 0 fixed). 100 tests pass.
+   - [ ] Still open: live AI-triage run (needs `JOVIAN_AI_API_KEY`); precision/recall benchmark (§8.2);
+         PR/diff mode; **rules licence before commercial launch** (see §8.2).
 3. [ ] **DAST** with ZAP + nuclei, target verification, scope and rate limits.
 4. [ ] **Threat Modeling** ported onto the AI gateway; editable model.
 
@@ -322,7 +334,7 @@ Second pass over the plan above, looking for things a product needs that are not
 | **Accuracy measurement** | Benchmark suite: OWASP Benchmark, Juice Shop, WebGoat, DVWA, known-vulnerable dependency manifests. Track precision/recall per engine per release. Prompt regression tests. | Without numbers we can't claim the AI adds value or catch regressions when prompts/models change |
 | **Data privacy for customer code** | Clear policy on what is sent to which LLM, DPA with provider, opt-out / self-hosted model option, code deleted after scan | Enterprise buyers will ask first |
 | **Legal authorization for DAST** | Domain verification + terms the user accepts + audit trail of who scanned what | Scanning without permission is illegal in many jurisdictions |
-| **Third-party tool licensing** | Review licenses before commercial distribution: CMSeeK (GPL-3.0), WPScan (API terms restrict commercial use), NucleiFuzzer, nuclei templates (MIT), ZAP (Apache-2.0), Semgrep rules (some rulesets have restrictive licenses) | GPL / commercial-use terms can block shipping |
+| **Third-party tool licensing** | Review licenses before commercial distribution: CMSeeK (GPL-3.0), WPScan (API terms restrict commercial use), NucleiFuzzer, nuclei templates (MIT), ZAP (Apache-2.0). **SAST rules:** Semgrep Registry rules are internal-use only; `opengrep-rules` (used now) are LGPL-2.1 + Commons Clause, which forbids selling a product whose value derives substantially from them. Before selling Jovian: write our own rules, use permissively licensed sets, or license commercially. The OpenGrep engine itself (LGPL-2.1) is fine. | GPL / commercial-use terms can block shipping |
 | **Finding lifecycle** | Baselines, suppression with justification and expiry, SLA by severity, re-open on regression | Teams need to manage findings over time, not just see them |
 | **Compliance mapping** | Map findings to OWASP Top 10, ASVS, CWE Top 25, PCI DSS, ISO 27001 controls | Reports for auditors and management |
 | **Usage limits and cost control** | Per-org scan quotas, LLM spend caps, max repo size, max scan duration | Protects margin and stability |

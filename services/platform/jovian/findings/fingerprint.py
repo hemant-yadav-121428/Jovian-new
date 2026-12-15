@@ -60,7 +60,7 @@ def _location_identity(loc: dict) -> dict:
 def fingerprint(engine: Engine, finding: FindingData) -> str:
     identity: dict = {
         "engine": engine.value,
-        "rule": finding.rule_id,
+        "rule": finding.identity_key or finding.rule_id,
         "location": _location_identity(finding.location),
     }
     if finding.location.get("kind") == "file":

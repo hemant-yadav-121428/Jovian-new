@@ -58,6 +58,8 @@ class FindingData:
     remediation: str | None = None
     # Code (or response) excerpt used to keep the fingerprint stable when line numbers shift.
     snippet: str | None = None
+    # Overrides rule_id in the fingerprint when the displayed rule can vary between scans.
+    identity_key: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
 

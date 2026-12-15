@@ -5,9 +5,6 @@ enriches CVEs with EPSS exploit probability and CISA KEV status.
 """
 import json
 import logging
-import os
-import subprocess
-import time
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +12,7 @@ from jovian.config import get_settings
 from jovian.intel import enrich_findings
 from jovian.models.enums import Engine, Severity
 from jovian.scanners.base import FindingData, ScanContext, ScanResult, ScanTarget
+from jovian.scanners.process import ToolError, run_tool
 
 log = logging.getLogger(__name__)
 
@@ -116,23 +114,11 @@ class TrivyScanner:
             settings.trivy_path, "fs", "--quiet", "--cache-dir", settings.trivy_cache_dir,
             "--timeout", f"{settings.trivy_timeout_seconds}s", *args,
         ]
-        env = {**os.environ, "TRIVY_NO_PROGRESS": "true"}
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)  # noqa: S603
-        deadline = time.monotonic() + settings.trivy_timeout_seconds + 60
         try:
-            while proc.poll() is None:
-                if time.monotonic() > deadline:
-                    raise TrivyError("Trivy timed out")
-                ctx.check_cancelled()
-                time.sleep(1)
-        finally:
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
-        _, stderr = proc.communicate()
-        if proc.returncode != 0:
-            lines = [ln for ln in (stderr or "").strip().splitlines() if ln.strip()]
-            raise TrivyError(f"Trivy failed (exit {proc.returncode}): {lines[-1] if lines else 'no output'}")
+            run_tool(cmd, ctx, timeout=settings.trivy_timeout_seconds + 60,
+                     env={"TRIVY_NO_PROGRESS": "true"}, name="Trivy")
+        except ToolError as e:
+            raise TrivyError(str(e)) from None
 
     def run(self, target: ScanTarget, ctx: ScanContext) -> ScanResult:
         source = target.source_path

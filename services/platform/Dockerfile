@@ -21,6 +21,18 @@ RUN apt-get update \
     && mkdir -p /data/uploads /data/trivy-cache /data/workspaces \
     && chown -R jovian:jovian /data
 
+# SAST: OpenGrep engine + gitleaks (both checksum-verified) and the rules pinned to one commit.
+ARG OPENGREP_VERSION=2.1.0
+ARG OPENGREP_SHA256=d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG OPENGREP_RULES_COMMIT=f1d2b562b414783763fd02a6ed2736eaed622efa
+COPY tools/install_sast.py /tmp/install_sast.py
+RUN OPENGREP_VERSION=${OPENGREP_VERSION} OPENGREP_SHA256=${OPENGREP_SHA256} \
+    GITLEAKS_VERSION=${GITLEAKS_VERSION} GITLEAKS_SHA256=${GITLEAKS_SHA256} \
+    OPENGREP_RULES_COMMIT=${OPENGREP_RULES_COMMIT} python /tmp/install_sast.py \
+    && rm /tmp/install_sast.py
+
 WORKDIR /app
 COPY requirements.lock .
 RUN pip install -r requirements.lock
