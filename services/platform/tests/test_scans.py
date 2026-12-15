@@ -163,3 +163,18 @@ def test_engines_lists_available_scanners():
     engines = client.get("/api/v1/engines").json()
     assert "demo" in engines
     assert "threat_model" not in engines  # not built yet
+
+
+def test_findings_summary():
+    client, _ = register()
+    project = make_project(client)
+    run_demo_scan(client, project["id"])
+    run_demo_scan(client, project["id"], findings=ALL[:2])  # one becomes fixed
+    s = client.get(f"/api/v1/projects/{project['id']}/findings/summary").json()
+    assert s["active_total"] == 2
+    assert s["active_by_severity"] == {"high": 1, "medium": 1}
+    assert s["active_by_engine"] == {"demo": 2}
+    assert s["by_status"] == {"open": 2, "fixed": 1}
+    assert s["known_exploited"] == 0
+    outsider, _ = register()
+    assert outsider.get(f"/api/v1/projects/{project['id']}/findings/summary").status_code == 404

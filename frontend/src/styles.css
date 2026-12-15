@@ -1,4 +1,18 @@
 /* You can add global styles to this file, and also import other style files */
 @import "tailwindcss";
+
+/* New UI (/app): dark mode is opt-in via the "dark" class on <html>; legacy pages don't use dark: classes. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Shared UI building blocks for the new UI. @utility (not @layer) so they can be composed with @apply. */
+@utility j-card { @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900; }
+@utility j-btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
+@utility j-btn-primary { @apply j-btn bg-indigo-600 text-white hover:bg-indigo-500; }
+@utility j-btn-secondary { @apply j-btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700; }
+@utility j-btn-danger { @apply j-btn bg-red-600 text-white hover:bg-red-500; }
+@utility j-input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100; }
+@utility j-label { @apply mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300; }
+@utility j-muted { @apply text-sm text-slate-500 dark:text-slate-400; }
+@utility j-error { @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300; }
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

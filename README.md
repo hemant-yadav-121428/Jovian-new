@@ -15,6 +15,8 @@ One place to run SAST, DAST, SCA and threat modeling against a repository or a l
 │   └── notes/                # older setup notes
 ├── frontend/                 # Angular 19 + Tailwind UI
 │   └── src/app/
+│       ├── platform/         # NEW UI at /app on the platform API (login, projects, scans, findings,
+│       │                     #   threat model, domains); typed client generated with `npm run gen:api`
 │       ├── core/             # API services, auth interceptor
 │       ├── features/         # one folder per page (sast, sca, dast, threat-modling, ...)
 │       ├── layout/           # shell, header, sidebars
@@ -58,7 +60,8 @@ To start without it: `docker compose up -d --build mongo mongo-express core-api 
 
 | Service        | URL                     |
 |----------------|-------------------------|
-| Frontend       | http://localhost:4200   |
+| Frontend (new UI) | http://localhost:4200/app |
+| Frontend (old UI) | http://localhost:4200/login |
 | Core API (legacy) | http://localhost:5166   |
 | Platform API   | http://localhost:8100/api/v1/docs |
 | Mongo Express  | http://127.0.0.1:8081 (local only) |

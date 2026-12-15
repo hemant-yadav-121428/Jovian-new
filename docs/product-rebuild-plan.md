@@ -307,9 +307,22 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
 
 **Done when:** each engine passes its evaluation benchmark (§8.2) and writes unified findings.
 
-### Phase 3 — New frontend (L)
-- [ ] IA from §4, findings table, scan wizard, live progress, reports.
-- [ ] Old UI retired.
+### Phase 3 — New frontend (L) — first version built 2026-12-15 (`frontend/src/app/platform`, served at `/app`)
+- [x] Same-origin `/api/v1` (dev proxy / nginx), HTTP-only cookie auth with one shared refresh on 401, route guard.
+- [x] Typed API client generated from the platform's OpenAPI spec (`npm run gen:api`).
+- [x] Projects → project (overview · scans · findings · threat model · settings); Domains page.
+- [x] Scan wizard for all engines (repo / branch / private token, ZIP upload, DAST mode + limits + login header,
+      threat model from code or from a model version); live progress over SSE; cancel; SBOM download.
+- [x] Unified findings table with filters (severity, status, scanner, search, KEV, AI verdict) and a detail
+      drawer with triage (reason required for false positive / accepted risk).
+- [x] Threat model: Mermaid diagram (lazy-loaded), versions, JSON editor, re-run threats on a version.
+- [x] Light/dark theme; Node 22 dev image; removed the Tailwind 2 CDN stylesheet (overrode the app's styles and
+      was a third-party runtime dependency).
+- **Verified in the browser:** register → project → SCA + SAST scans with live progress (96 + 19 issues) →
+  filter → triage (validation + save) → domain add/verify (clear failure message) → threat-model diagram → light/dark.
+  Production build 800 kB initial (budget 1 MB). Platform tests 148 pass.
+- [ ] Still open: reports export (PDF / SARIF / CSV); frontend unit + Playwright e2e tests in CI; org member
+      management UI; trend charts; retire the old UI and `core-api` once teams have moved.
 
 ### Phase 4 — Product features (M each)
 - [ ] Azure DevOps / GitHub PR integration, scheduled scans, notifications.

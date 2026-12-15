@@ -122,7 +122,7 @@ def verify_domain(record: VerifiedDomain, method: str | None = None) -> bool:
             record.method, record.verified_at, record.last_error = m, now, None
             return True
     record.last_error = (
-        f"Token not found via {' or '.join(tried).upper()}. DNS changes can take a few minutes to appear."
+        f"Token not found via {' or '.join(m.upper() for m in tried)}. DNS changes can take a few minutes to appear."
     )
     return False
 

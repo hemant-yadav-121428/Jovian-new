@@ -7,7 +7,8 @@
     "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "gen:api": "openapi-typescript ${PLATFORM_API_URL:-http://localhost:8100}/api/v1/openapi.json -o src/app/platform/api/schema.d.ts"
   },
   "private": true,
   "dependencies": {
@@ -22,6 +23,7 @@
     "@angular/router": "^19.2.0",
     "@tailwindcss/postcss": "^4.1.7",
     "chart.js": "^4.5.0",
+    "mermaid": "^11.17.2",
     "postcss": "^8.5.3",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.1.7",
@@ -41,6 +43,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "openapi-typescript": "^7.13.0",
     "typescript": "~5.7.2",
     "typescript-eslint": "8.32.1"
   }

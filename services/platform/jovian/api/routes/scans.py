@@ -15,7 +15,7 @@ from jovian.config import get_settings
 from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
 from jovian.models import Project, Scan, ThreatModel, Upload
-from jovian.models.enums import Role, ScanStatus, ScanTrigger
+from jovian.models.enums import Engine, Role, ScanStatus, ScanTrigger
 from jovian.scanners.base import wants_source
 from jovian.scanners.registry import available_scanners
 from jovian.scans import events
@@ -135,7 +135,11 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     project = project_for(db, user, project_id, Role.MEMBER)
     scanner = available_scanners().get(body.engine)
     if scanner is None:
-        raise _unprocessable(f"Engine '{body.engine.value}' is not available")
+        hint = {
+            Engine.THREAT_MODEL: " (threat modeling needs an AI key: set JOVIAN_AI_API_KEY)",
+            Engine.DAST: " (needs the ZAP service and JOVIAN_ZAP_API_KEY)",
+        }.get(body.engine, "")
+        raise _unprocessable(f"Engine '{body.engine.value}' is not available{hint}")
     if _has_secret_keys(body.config):
         raise _unprocessable("Don't put credentials in config; use access_token / auth_headers")
     config = dict(body.config)

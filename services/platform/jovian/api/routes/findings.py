@@ -6,7 +6,7 @@ from sqlalchemy import case, func, select
 
 from jovian.api.deps import DB, CurrentUser, audit, finding_for, project_for, role_in_org
 from jovian.models import Finding, Project, ScanFinding
-from jovian.models.enums import Engine, FindingStatus, Role, Severity
+from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, FindingStatus, Role, Severity
 from jovian.schemas import FindingOut, FindingUpdate, Page
 
 router = APIRouter(tags=["findings"])
@@ -59,6 +59,28 @@ def list_findings(
         query.order_by(_SEVERITY_ORDER, Finding.last_seen_at.desc()).offset((page - 1) * size).limit(size)
     ).all()
     return Page(items=[FindingOut.model_validate(f) for f in items], total=total or 0, page=page, size=size)
+
+
+@router.get("/projects/{project_id}/findings/summary")
+def findings_summary(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
+    """Counts for dashboards: active (open + triaged) findings by severity and engine, all by status."""
+    project_for(db, user, project_id)
+    active = Finding.status.in_(ACTIVE_FINDING_STATUSES)
+    base = select(func.count()).select_from(Finding).where(Finding.project_id == project_id)
+
+    def grouped(column, *where):
+        rows = db.execute(
+            select(column, func.count()).where(Finding.project_id == project_id, *where).group_by(column)
+        ).all()
+        return {(k.value if hasattr(k, "value") else str(k)): n for k, n in rows}
+
+    return {
+        "active_by_severity": grouped(Finding.severity, active),
+        "active_by_engine": grouped(Finding.engine, active),
+        "by_status": grouped(Finding.status),
+        "active_total": db.scalar(base.where(active)) or 0,
+        "known_exploited": db.scalar(base.where(active, Finding.extra["kev"].as_boolean().is_(True))) or 0,
+    }
 
 
 @router.get("/findings/{finding_id}", response_model=FindingOut)

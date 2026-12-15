@@ -13,7 +13,10 @@ import { RegistrationComponent } from './features/register/register.component';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
-    { path: '', component: WelcomeComponent },
+    // New UI (platform API). The old pages below stay reachable until they are retired.
+    { path: 'app', loadChildren: () => import('./platform/platform.routes').then((m) => m.platformRoutes) },
+    { path: '', pathMatch: 'full', redirectTo: 'app' },
+    { path: 'welcome', component: WelcomeComponent },
     { path: 'login', component: LoginComponent },
     { path: 'register', component: RegistrationComponent },
     {

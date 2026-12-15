@@ -1,5 +1,5 @@
 # # Stage 1: Build the Angular application
-# FROM node:18 AS build
+# FROM node:22 AS build
 
 # # Set working directory
 # WORKDIR /app
@@ -33,7 +33,7 @@
 
 
 # Stage 1: Dev environment (for live reload)
-FROM node:18 AS development
+FROM node:22 AS development
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm install
@@ -41,7 +41,7 @@ COPY . .
 CMD ["npm", "start"]
 
 # Stage 2: Build the Angular application
-# FROM node:18 AS build
+# FROM node:22 AS build
 # WORKDIR /app
 # COPY package.json package-lock.json ./
 # RUN npm install

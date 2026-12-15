@@ -17,6 +17,7 @@ services:
       target: development
     working_dir: /app
     command: npm start -- --poll=2000
+    restart: unless-stopped
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -24,6 +25,7 @@ services:
       - "4200:4200"
     environment:
       - TZ=Asia/Kolkata
+      - PLATFORM_API_URL=http://platform-api:8100
     networks:
       - jovian-network
 
@@ -64,6 +66,7 @@ services:
       context: ./services/platform
       target: dev
     image: jovian-platform:dev
+    restart: unless-stopped
     command: sh -c "alembic upgrade head && uvicorn jovian.api.main:app --host 0.0.0.0 --port 8100 --reload"
     volumes:
       - ./services/platform:/app
@@ -92,6 +95,7 @@ services:
 
   platform-worker:
     image: jovian-platform:dev
+    restart: unless-stopped
     command: celery -A jovian.worker.celery_app worker --loglevel=INFO --concurrency=4
     volumes:
       - ./services/platform:/app
@@ -111,6 +115,7 @@ services:
   # ZAP daemon used by platform-worker for DAST (internal only; API key required).
   zap:
     image: zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+    restart: unless-stopped
     command: >-
       zap.sh -daemon -host 0.0.0.0 -port 8090
       -config api.key=${JOVIAN_ZAP_API_KEY}
