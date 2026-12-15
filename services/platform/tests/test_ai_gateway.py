@@ -1,0 +1,123 @@
+import threading
+import time
+
+import pytest
+
+from jovian.ai.gateway import AIGateway, AIRequest, AIResponse, TransientAIError
+
+
+class DictCache:
+    def __init__(self):
+        self.data = {}
+
+    def get(self, key):
+        return self.data.get(key)
+
+    def set(self, key, value, ttl_seconds):
+        self.data[key] = value
+
+
+class FakeProvider:
+    def __init__(self, replies=None, delay=0.0):
+        self.replies = list(replies or [])
+        self.calls = 0
+        self.delay = delay
+        self.active = 0
+        self.max_active = 0
+        self._lock = threading.Lock()
+
+    def complete(self, request, model):
+        with self._lock:
+            self.calls += 1
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
+        try:
+            if self.delay:
+                time.sleep(self.delay)
+            reply = self.replies.pop(0) if self.replies else '{"ok": true}'
+            if isinstance(reply, Exception):
+                raise reply
+            return AIResponse(content=reply, model=model, prompt_tokens=10, completion_tokens=5)
+        finally:
+            with self._lock:
+                self.active -= 1
+
+
+REQ = AIRequest(purpose="test.echo", messages=[{"role": "user", "content": "hi"}], json_output=True)
+
+
+def gateway(provider, **kw):
+    usage = []
+    gw = AIGateway(provider=provider, default_model="m-default", backoff_base_seconds=0.001,
+                   record_usage=usage.append, **kw)
+    return gw, usage
+
+
+def test_cache_hit_skips_provider_and_records_cached_usage():
+    provider = FakeProvider()
+    gw, usage = gateway(provider, cache=DictCache())
+    first = gw.complete(REQ)
+    second = gw.complete(REQ)
+    assert provider.calls == 1
+    assert not first.cached and second.cached
+    assert second.json() == {"ok": True}
+    assert [u.cached for u in usage] == [False, True]
+    assert usage[1].prompt_tokens == 0  # cached calls cost nothing
+
+
+def test_cache_key_depends_on_prompt_version_and_model():
+    gw, _ = gateway(FakeProvider())
+    from dataclasses import replace
+    assert gw.cache_key(REQ, "a") != gw.cache_key(replace(REQ, prompt_version="v2"), "a")
+    assert gw.cache_key(REQ, "a") != gw.cache_key(REQ, "b")
+
+
+def test_transient_errors_are_retried():
+    provider = FakeProvider([TransientAIError("429"), TransientAIError("503"), '{"ok": 1}'])
+    gw, usage = gateway(provider)
+    assert gw.complete(REQ).json() == {"ok": 1}
+    assert provider.calls == 3 and len(usage) == 1
+
+
+def test_gives_up_after_max_retries():
+    provider = FakeProvider([TransientAIError("x")] * 10)
+    gw, usage = gateway(provider, max_retries=2)
+    with pytest.raises(TransientAIError):
+        gw.complete(REQ)
+    assert provider.calls == 3 and usage == []
+
+
+def test_malformed_json_is_retried():
+    provider = FakeProvider(["not json", '{"fine": true}'])
+    gw, _ = gateway(provider)
+    assert gw.complete(REQ).json() == {"fine": True}
+
+
+def test_non_transient_errors_propagate_immediately():
+    provider = FakeProvider([ValueError("bad request")])
+    gw, _ = gateway(provider)
+    with pytest.raises(ValueError):
+        gw.complete(REQ)
+    assert provider.calls == 1
+
+
+def test_concurrency_is_limited():
+    provider = FakeProvider(delay=0.05)
+    gw, _ = gateway(provider, max_concurrency=2)
+    threads = [threading.Thread(target=gw.complete, args=(REQ,)) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert provider.calls == 8
+    assert provider.max_active == 2
+
+
+def test_default_model_used_and_usage_failure_is_harmless():
+    provider = FakeProvider()
+
+    def broken_recorder(_):
+        raise RuntimeError("db down")
+
+    gw = AIGateway(provider=provider, default_model="m-default", record_usage=broken_recorder)
+    assert gw.complete(REQ).model == "m-default"

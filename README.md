@@ -20,7 +20,8 @@ One place to run SAST, DAST, SCA and threat modeling against a repository or a l
 │       ├── layout/           # shell, header, sidebars
 │       └── shared/           # reusable components, models
 └── services/
-    ├── core-api/             # Flask — auth, projects, pipeline, SAST, threat modeling
+    ├── platform/             # NEW (Phase 1): FastAPI + Celery + PostgreSQL — see services/platform/README.md
+    ├── core-api/             # Flask (legacy) — auth, projects, pipeline, SAST, threat modeling
     │   ├── app.py            # entry point, registers blueprints
     │   ├── models.py         # MongoEngine documents
     │   ├── routes/           # HTTP endpoints (Flask blueprints)
@@ -55,7 +56,8 @@ To start without it: `docker compose up -d --build mongo mongo-express core-api 
 | Service        | URL                     |
 |----------------|-------------------------|
 | Frontend       | http://localhost:4200   |
-| Core API       | http://localhost:5166   |
+| Core API (legacy) | http://localhost:5166   |
+| Platform API   | http://localhost:8100/api/v1/docs |
 | Mongo Express  | http://127.0.0.1:8081 (local only) |
 
 SCA and DAST are internal: the browser reaches them only through core-api

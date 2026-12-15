@@ -1,0 +1,165 @@
+"""Request and response models for the HTTP API."""
+import uuid
+from datetime import datetime
+from typing import Any, Generic, TypeVar
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
+
+from jovian.models.enums import Engine, FindingStatus, Role, ScanStatus, ScanTrigger, Severity
+
+T = TypeVar("T")
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Page(BaseModel, Generic[T]):  # noqa: UP046 — explicit Generic keeps pydantic schema names stable
+    items: list[T]
+    total: int
+    page: int
+    size: int
+
+
+# --------------------------------------------------------------------------- auth
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=10, max_length=256)
+    full_name: str | None = Field(default=None, max_length=200)
+
+    @field_validator("email")
+    @classmethod
+    def lower(cls, v: str) -> str:
+        return v.lower()
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(max_length=256)
+
+    @field_validator("email")
+    @classmethod
+    def lower(cls, v: str) -> str:
+        return v.lower()
+
+
+class MembershipOut(ORM):
+    organization_id: uuid.UUID
+    organization_name: str
+    role: Role
+
+
+class UserOut(ORM):
+    id: uuid.UUID
+    email: str
+    full_name: str | None
+    email_verified: bool
+    created_at: datetime
+
+
+class MeOut(BaseModel):
+    user: UserOut
+    memberships: list[MembershipOut]
+
+
+class AuthOut(BaseModel):
+    user: UserOut
+    access_token_expires_at: datetime
+
+
+# --------------------------------------------------------------------------- orgs & projects
+class OrganizationOut(ORM):
+    id: uuid.UUID
+    name: str
+    slug: str
+    role: Role
+
+
+class ProjectIn(BaseModel):
+    organization_id: uuid.UUID
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=5000)
+    repo_url: HttpUrl | None = None
+    default_branch: str | None = Field(default=None, max_length=200)
+    target_url: HttpUrl | None = None
+
+
+class ProjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=5000)
+    repo_url: HttpUrl | None = None
+    default_branch: str | None = Field(default=None, max_length=200)
+    target_url: HttpUrl | None = None
+
+
+class ProjectOut(ORM):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    name: str
+    description: str | None
+    repo_url: str | None
+    default_branch: str | None
+    target_url: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+# --------------------------------------------------------------------------- scans
+class ScanIn(BaseModel):
+    engine: Engine
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
+class ScanOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    engine: Engine
+    status: ScanStatus
+    trigger: ScanTrigger
+    progress: int
+    status_message: str | None
+    error: str | None
+    cancel_requested: bool
+    config: dict[str, Any]
+    summary: dict[str, Any]
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+# --------------------------------------------------------------------------- findings
+class FindingOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    engine: Engine
+    rule_id: str
+    title: str
+    description: str | None
+    severity: Severity
+    cvss: float | None
+    cwe: list[str]
+    owasp: list[str]
+    location: dict[str, Any]
+    evidence: str | None
+    remediation: str | None
+    fingerprint: str
+    status: FindingStatus
+    status_reason: str | None
+    assignee_id: uuid.UUID | None
+    first_seen_at: datetime
+    last_seen_at: datetime
+    fixed_at: datetime | None
+
+
+class FindingUpdate(BaseModel):
+    status: FindingStatus | None = None
+    status_reason: str | None = Field(default=None, max_length=5000)
+    assignee_id: uuid.UUID | None = None
+
+    @field_validator("status")
+    @classmethod
+    def no_manual_fixed(cls, v: FindingStatus | None) -> FindingStatus | None:
+        # "fixed" is set by a rescan that no longer sees the issue, not by hand.
+        if v == FindingStatus.FIXED:
+            raise ValueError("status 'fixed' is set automatically by a rescan")
+        return v

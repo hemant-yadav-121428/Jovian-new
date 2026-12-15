@@ -234,16 +234,22 @@ Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one dev
 **Done when:** an unauthenticated request to any data endpoint returns 401, user A cannot read user B's data, two scans can run simultaneously without corrupting each other.
 **Verified:** 37/37 API security checks (unauthenticated access, two-user isolation, proxy, validation, CORS) passed twice on 2026-12-15; guard and 401 logout verified in the browser.
 
-### Phase 1 — Foundation (L)
-- [ ] New repo layout for `api/`, `worker/`, `scanners/`, `shared/` (Python), keep `frontend/`.
-- [ ] FastAPI app, Postgres + Alembic migrations, domain model (§2.2).
-- [ ] Auth (§5.1 core: users, orgs, RBAC, cookie tokens).
-- [ ] Redis + worker, scan lifecycle (`queued → running → succeeded/failed/cancelled`), SSE progress.
-- [ ] Unified `Finding` model + fingerprinting.
-- [ ] AI gateway skeleton.
-- [ ] CI pipeline with tests from day one.
+### Phase 1 — Foundation (L) — foundation built 2026-12-15 (`services/platform`)
+- [x] New service `services/platform`: `api/`, `worker/`, `scanners/`, `findings/`, `ai/` in one package and image.
+- [x] FastAPI app, PostgreSQL + Alembic migrations (enum CHECK constraints, reversible), domain model (§2.2).
+- [x] Auth core: users (argon2id), organizations, roles (viewer < member < admin < owner), HTTP-only cookie
+      access + rotating refresh tokens with reuse detection, Bearer support for API clients, audit events.
+- [x] Redis + Celery worker, scan lifecycle (`queued → running → succeeded/failed/cancelled`), atomic claim,
+      per-scan workspace, cancellation, SSE progress.
+- [x] Unified `Finding` model + fingerprinting; new / fixed / reopened tracking; triage survives rescans.
+- [x] AI gateway: provider abstraction, cache, concurrency limit, retries, usage recording.
+- [x] Demo scanner proving the pipeline end to end.
+- [x] CI pipeline (`azure-pipelines.yml`): platform lint + tests with Postgres/Redis, frontend build, legacy compile check.
+- [ ] **Still open in Phase 1:** run the pipeline in Azure DevOps (not run yet); login rate limiting;
+      email verification and password reset; organization member invites; AI budget limits per org.
 
-**Done when:** a user can create a project, trigger a dummy scanner job, watch progress, and see findings via API, with tests in CI.
+**Verified 2026-12-15:** 41 tests (auth, tenant isolation, roles, scan lifecycle, rescans, cancellation,
+fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → Redis SSE → Postgres succeeded.
 
 ### Phase 2 — Engines on the plugin interface (L, one engine at a time)
 1. [ ] **SCA** with Trivy/OSV + SBOM (quickest win).
@@ -277,10 +283,10 @@ Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one dev
 
 | Decision | Options | Recommendation |
 |---|---|---|
-| Database | PostgreSQL vs stay on MongoDB | **PostgreSQL** — relational domain, constraints, migrations |
+| Database | PostgreSQL vs stay on MongoDB | **Decided 2026-12-15: PostgreSQL** |
 | Frontend framework | Keep Angular vs switch (React/Next) | **Keep Angular 19** — team knowledge, existing components |
-| Backend framework | FastAPI vs keep Flask | **FastAPI** — async, OpenAPI for free, SCA/DAST already use it |
-| Queue | Celery vs arq vs RQ | **Celery** (mature) or **arq** (simpler, async) |
+| Backend framework | FastAPI vs keep Flask | **Chosen in Phase 1: FastAPI** |
+| Queue | Celery vs arq vs RQ | **Chosen in Phase 1: Celery + Redis** |
 | Deployment model | SaaS multi-tenant vs on-prem / single-tenant | Decide early — affects auth, data isolation, LLM choice |
 | LLM provider | OpenRouter vs Azure OpenAI vs self-hosted | Abstract it; default **Azure OpenAI** for enterprise data terms, self-hosted option for on-prem |
 | SAST baseline | Semgrep OSS vs CodeQL | **Semgrep** first (broad languages, simple); CodeQL optional |

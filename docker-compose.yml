@@ -3,7 +3,8 @@
 #   docker compose up -d --build                  # everything
 #   docker compose up -d --build core-api frontend # without the scanners
 #
-# Published: frontend 4200 · core-api 5166 · mongo 127.0.0.1:27017 · mongo-express 127.0.0.1:8081
+# Published: frontend 4200 · core-api 5166 · platform-api 8100 · mongo 127.0.0.1:27017 ·
+#            postgres 127.0.0.1:5432 · mongo-express 127.0.0.1:8081
 # Internal only (reached through core-api /api/sca, /api/dast): dast 8000 · sca 9000
 
 name: jovian
@@ -52,6 +53,53 @@ services:
       retries: 3
     depends_on:
       - mongo
+    networks:
+      - jovian-network
+
+  # ---------------------------------------------------------------- platform (Phase 1)
+  # New FastAPI API + Celery worker on PostgreSQL. Runs alongside core-api until
+  # the engines (Phase 2) and frontend (Phase 3) move over.
+  platform-api:
+    build:
+      context: ./services/platform
+      target: dev
+    image: jovian-platform:dev
+    command: sh -c "alembic upgrade head && uvicorn jovian.api.main:app --host 0.0.0.0 --port 8100 --reload"
+    volumes:
+      - ./services/platform:/app
+    ports:
+      - "8100:8100"
+    env_file:
+      - .env
+    environment:
+      - JOVIAN_DATABASE_URL=postgresql+psycopg://jovian:${POSTGRES_PASSWORD:-jovian}@postgres:5432/jovian
+      - JOVIAN_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - jovian-network
+
+  platform-worker:
+    image: jovian-platform:dev
+    command: celery -A jovian.worker.celery_app worker --loglevel=INFO --concurrency=4
+    volumes:
+      - ./services/platform:/app
+    env_file:
+      - .env
+    environment:
+      - JOVIAN_DATABASE_URL=postgresql+psycopg://jovian:${POSTGRES_PASSWORD:-jovian}@postgres:5432/jovian
+      - JOVIAN_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      platform-api:
+        condition: service_started
     networks:
       - jovian-network
 
@@ -116,6 +164,36 @@ services:
     networks:
       - jovian-network
 
+  postgres:
+    image: postgres:16
+    restart: always
+    environment:
+      - POSTGRES_USER=jovian
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-jovian}
+      - POSTGRES_DB=jovian
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jovian -d jovian"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - jovian-network
+
+  redis:
+    image: redis:7
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - jovian-network
+
   mongo-express:
     image: mongo-express
     restart: always
@@ -136,6 +214,7 @@ networks:
 
 volumes:
   mongo_data:
+  postgres_data:
   sca_dependency_cache:
   sca_uploads:
   sca_reports:

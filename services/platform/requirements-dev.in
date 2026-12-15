@@ -1,0 +1,5 @@
+-c requirements.lock
+-r requirements.in
+pytest
+httpx
+ruff

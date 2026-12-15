@@ -1,0 +1,14 @@
+# Runtime dependencies (compile to requirements.lock — see README)
+fastapi
+uvicorn[standard]
+sqlalchemy>=2.0
+psycopg[binary]
+alembic
+pydantic>=2
+pydantic-settings
+email-validator
+celery[redis]
+redis
+argon2-cffi
+pyjwt
+openai

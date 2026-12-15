@@ -1,0 +1,82 @@
+# CI for Jovian: platform lint + tests (with Postgres and Redis), frontend build,
+# and a syntax check of the legacy Python services.
+
+trigger:
+  branches:
+    include: ["*"]
+pr:
+  branches:
+    include: ["*"]
+
+resources:
+  containers:
+    - container: postgres
+      image: postgres:16
+      env:
+        POSTGRES_USER: jovian
+        POSTGRES_PASSWORD: jovian
+        POSTGRES_DB: jovian
+      ports: ["5432:5432"]
+    - container: redis
+      image: redis:7
+      ports: ["6379:6379"]
+
+jobs:
+  - job: platform
+    displayName: Platform API — lint and tests
+    pool:
+      vmImage: ubuntu-latest
+    services:
+      postgres: postgres
+      redis: redis
+    variables:
+      JOVIAN_DATABASE_URL: postgresql+psycopg://jovian:jovian@localhost:5432/jovian
+      JOVIAN_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: "3.12"
+      - script: pip install -r requirements-dev.lock
+        workingDirectory: services/platform
+        displayName: Install pinned dependencies
+      - script: ruff check --output-format concise .
+        workingDirectory: services/platform
+        displayName: Ruff
+      - script: |
+          for i in $(seq 1 30); do (echo > /dev/tcp/localhost/5432) 2>/dev/null && exit 0; sleep 2; done
+          echo "Postgres did not start"; exit 1
+        displayName: Wait for Postgres
+      - script: pytest -p no:cacheprovider --junitxml=test-results.xml
+        workingDirectory: services/platform
+        displayName: Pytest
+      - task: PublishTestResults@2
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFiles: services/platform/test-results.xml
+          testRunTitle: Platform tests
+
+  - job: frontend
+    displayName: Frontend — production build
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - task: NodeTool@0
+        inputs:
+          versionSpec: "20.x"
+      - script: npm ci
+        workingDirectory: frontend
+        displayName: Install
+      - script: npx ng build --configuration production
+        workingDirectory: frontend
+        displayName: Build
+
+  - job: legacy
+    displayName: Legacy services — syntax check
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: "3.11"
+      - script: python -m compileall -q services/core-api services/sca services/dast -x "assets|dependency-check"
+        displayName: Compile check
