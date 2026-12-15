@@ -65,9 +65,11 @@ RUN git clone https://github.com/Tuhinshubhra/CMSeeK.git /opt/cmseek && \
 RUN python3 -m venv /opt/nucleifuzzer/venv && \
     /opt/nucleifuzzer/venv/bin/pip install --no-cache-dir requests urllib3 uro
 
-# Install NucleiFuzzer
+# Install NucleiFuzzer — pinned: upstream later renamed NucleiFuzzer.sh and moved to a Python CLI
+ENV NUCLEIFUZZER_REF=a9a2181dc2401db2a6775ec6886230f4705bb9e6
 RUN git clone https://github.com/0xKayala/NucleiFuzzer.git /opt/NucleiFuzzer && \
     cd /opt/NucleiFuzzer && \
+    git checkout -q ${NUCLEIFUZZER_REF} && \
     chmod +x NucleiFuzzer.sh && \
     sed -i 's|python3|/opt/nucleifuzzer/venv/bin/python|' NucleiFuzzer.sh && \
     ln -sf /opt/NucleiFuzzer/NucleiFuzzer.sh /usr/local/bin/nf
