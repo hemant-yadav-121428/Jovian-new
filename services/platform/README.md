@@ -31,6 +31,12 @@ jovian/
 │   ├── targets.py       domain ownership verification (DNS TXT / HTTP file) + DAST target rules
 │   ├── zap.py           client for the ZAP daemon (crawl, passive/active, alerts)
 │   └── scanner.py       DAST engine: ZAP + nuclei, safe modes, finding grouping
+├── threat_model/
+│   ├── schema.py        architecture model (components, flows, trust boundaries) + fixed STRIDE threat catalogue
+│   ├── context.py       deterministic choice of files for the AI, secret files skipped, secrets masked
+│   ├── pipeline.py      AI: code -> architecture (batched + merged, one repair) -> STRIDE threats
+│   ├── diagram.py       Mermaid data-flow diagram with risky flows highlighted
+│   └── scanner.py       engine: versioned models, threats as findings
 ├── sources/             git clone (GitHub, GitLab, Azure DevOps, any HTTPS git) and safe ZIP extraction
 ├── intel/               CISA KEV + FIRST EPSS lookups, cached in Redis
 ├── scans/
@@ -77,6 +83,12 @@ jovian/
   callbacks. Headless-browser crawl on by default (`ajax_spider: false` to skip). Private-area scans: send
   `auth_headers` (one-time secret, never stored). ZAP runs as the internal `zap` container and scans take turns.
   Lab target for testing: `docker compose --profile lab up -d juice-shop` with `JOVIAN_DAST_LAB_HOSTS=juice-shop`.
+- **Threat modeling** (needs `JOVIAN_AI_API_KEY`): a `threat_model` scan reads the most important files
+  (manifests, Dockerfiles, IaC, config, entry points, routes/auth code; secret files never sent, secrets
+  masked), builds a validated architecture model and saves it as a new version, then generates STRIDE threats
+  from a fixed catalogue (each with a CWE). Threats are findings identified by type + elements, so re-runs
+  track new/fixed. View/edit: `GET`/`PUT /projects/{id}/threat-model`, versions at `.../threat-model/versions`;
+  re-run threats on an edited version with `config: {"model_version": N}` (no code needed).
 - **Login throttling:** 10 failures per email / 50 per IP in 15 minutes -> `429` with `Retry-After`.
 - **Findings:** one row per issue per project (`fingerprint`). A full rescan marks missing active
   findings `fixed`; a fixed finding that reappears is reopened; `false_positive` /

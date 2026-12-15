@@ -294,7 +294,16 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
      Juice Shop (Node heap OOM) — a real reminder why active mode is opt-in and admin-only. 129 tests pass.
    - [ ] Still open: one ZAP for all scans (scans take turns) -> per-scan ZAP containers when load requires;
          OpenAPI/GraphQL import for API scanning; login-script authentication; scan scheduling windows.
-4. [ ] **Threat Modeling** ported onto the AI gateway; editable model.
+4. [x] **Threat Modeling** — done 2026-12-15 in `services/platform` (live run pending an AI key):
+   - [x] Deterministic file selection within a budget; secret files never sent; keys/tokens/passwords masked.
+   - [x] Validated architecture model (components, data flows with auth/encryption, trust boundaries); large
+         repos read in batches and merged; one automatic repair of invalid output; previous ids reused.
+   - [x] Versioned, editable models (`GET`/`PUT /projects/{id}/threat-model`); re-run threats on any version.
+   - [x] STRIDE threats from a fixed 28-type catalogue with CWEs; invalid/duplicate threats dropped; risk from
+         likelihood x impact; stable identity so rescans show new/fixed.
+   - [x] Mermaid data-flow diagram (replaces PlantUML PNGs and the 85 MB icon set).
+   - [ ] Still open: live run with a real model; link threats to SAST/SCA/DAST findings (§10.1); design-time
+         modeling from docs (§10.2); retire legacy `core-api` threat modeling once the frontend moves.
 
 **Done when:** each engine passes its evaluation benchmark (§8.2) and writes unified findings.
 

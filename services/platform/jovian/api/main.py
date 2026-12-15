@@ -5,7 +5,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from jovian.api.routes import auth, domains, findings, projects, scans, uploads
+from jovian.api.routes import auth, domains, findings, projects, scans, threat_models, uploads
 from jovian.config import get_settings
 from jovian.db import SessionLocal
 
@@ -44,4 +44,5 @@ api.include_router(scans.router)
 api.include_router(findings.router)
 api.include_router(uploads.router)
 api.include_router(domains.router)
+api.include_router(threat_models.router)
 app.include_router(api)

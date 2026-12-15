@@ -16,11 +16,12 @@ from jovian.db import SessionLocal
 from jovian.findings.ingest import ingest_findings
 from jovian.models import Project, Scan, Upload
 from jovian.models.enums import ScanStatus
-from jovian.scanners.base import ScanCancelled, ScanContext, ScanTarget
+from jovian.scanners.base import ScanCancelled, ScanContext, ScanTarget, wants_source
 from jovian.scanners.registry import get_scanner
 from jovian.scans import events
 from jovian.scans.secrets import pop_scan_secret, pop_source_token
 from jovian.sources import SourceError, clone_repo, extract_zip
+from jovian.threat_model.pipeline import ThreatModelError
 
 log = logging.getLogger(__name__)
 
@@ -116,7 +117,7 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
                 _is_cancelled=lambda: _cancelled(scan_id),
             )
             ctx.check_cancelled()
-            if getattr(scanner, "needs_source", False):
+            if wants_source(scanner, scan.config):
                 ctx.progress(2, "Fetching source code")
                 target = replace(target, source_path=prepare_source(db, scan, project, workspace))
                 ctx.check_cancelled()
@@ -140,7 +141,7 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
             scan = db.get(Scan, scan_id)
             scan.status = ScanStatus.CANCELLED
             scan.status_message = "Cancelled"
-        except (SourceError, TargetError) as e:  # user-fixable: clear message, no stack trace
+        except (SourceError, TargetError, ThreatModelError) as e:  # user-fixable: clear message, no stack trace
             db.rollback()
             log.warning("Scan %s source problem: %s", scan_id, e)
             scan = db.get(Scan, scan_id)

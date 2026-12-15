@@ -113,6 +113,22 @@ class Project(IdMixin, TimestampMixin, Base):
     target_url: Mapped[str | None] = mapped_column(String(1000))
 
 
+class ThreatModel(IdMixin, Base):
+    """A version of a project's architecture model (from AI extraction or a user edit)."""
+
+    __tablename__ = "threat_models"
+    __table_args__ = (UniqueConstraint("project_id", "version", name="project_version"),)
+
+    project_id: Mapped[uuid.UUID] = _fk("projects.id")
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    source: Mapped[str] = mapped_column(String(10), nullable=False)  # "ai" | "user"
+    model: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    scan_id: Mapped[uuid.UUID | None] = _fk("scans.id", ondelete="SET NULL", nullable=True, index=False)
+    created_by_id: Mapped[uuid.UUID | None] = _fk("users.id", ondelete="SET NULL", nullable=True, index=False)
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 class VerifiedDomain(IdMixin, TimestampMixin, Base):
     """A domain an organization has proved it controls; DAST may only scan verified targets."""
 
@@ -260,6 +276,7 @@ __all__ = [
     "Project",
     "Scan",
     "ScanFinding",
+    "ThreatModel",
     "Upload",
     "User",
     "VerifiedDomain",

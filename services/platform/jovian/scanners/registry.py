@@ -6,10 +6,13 @@ from jovian.scanners.base import Scanner
 from jovian.scanners.demo import DemoScanner
 from jovian.scanners.sast import SastScanner, sast_available
 from jovian.scanners.trivy_sca import TrivyScanner, trivy_available
+from jovian.threat_model.scanner import ThreatModelScanner, threat_model_available
 
 
 def available_scanners() -> dict[Engine, Scanner]:
     scanners: dict[Engine, Scanner] = {}
+    if threat_model_available():
+        scanners[Engine.THREAT_MODEL] = ThreatModelScanner()
     if dast_available():
         scanners[Engine.DAST] = DastScanner()
     if sast_available():

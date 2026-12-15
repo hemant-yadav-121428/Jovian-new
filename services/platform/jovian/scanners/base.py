@@ -79,3 +79,10 @@ class Scanner(Protocol):
     needs_source: bool
 
     def run(self, target: ScanTarget, ctx: ScanContext) -> ScanResult: ...
+
+
+def wants_source(scanner: object, config: dict) -> bool:
+    """Whether this scan needs code fetched. Scanners may decide per config (``wants_source``)."""
+    if hasattr(scanner, "wants_source"):
+        return bool(scanner.wants_source(config or {}))
+    return bool(getattr(scanner, "needs_source", False))

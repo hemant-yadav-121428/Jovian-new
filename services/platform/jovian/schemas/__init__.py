@@ -139,6 +139,24 @@ class DomainOut(ORM):
     instructions: dict[str, Any] | None = None
 
 
+class ThreatModelIn(BaseModel):
+    model: dict[str, Any]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ThreatModelVersionOut(ORM):
+    version: int
+    source: str
+    note: str | None
+    scan_id: uuid.UUID | None
+    created_at: datetime
+
+
+class ThreatModelOut(ThreatModelVersionOut):
+    model: dict[str, Any]
+    diagram_mermaid: str
+
+
 class UploadOut(ORM):
     id: uuid.UUID
     project_id: uuid.UUID

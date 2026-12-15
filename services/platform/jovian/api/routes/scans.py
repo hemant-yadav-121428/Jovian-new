@@ -14,8 +14,9 @@ from jovian.api.deps import DB, CurrentUser, audit, project_for, require_org_rol
 from jovian.config import get_settings
 from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
-from jovian.models import Project, Scan, Upload
+from jovian.models import Project, Scan, ThreatModel, Upload
 from jovian.models.enums import Role, ScanStatus, ScanTrigger
+from jovian.scanners.base import wants_source
 from jovian.scanners.registry import available_scanners
 from jovian.scans import events
 from jovian.scans.runner import scan_event
@@ -138,7 +139,17 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     if _has_secret_keys(body.config):
         raise _unprocessable("Don't put credentials in config; use access_token / auth_headers")
     config = dict(body.config)
-    if getattr(scanner, "needs_source", False):
+    if config.get("model_version") is not None:
+        try:
+            version = int(config["model_version"])
+        except (TypeError, ValueError):
+            raise _unprocessable("config.model_version must be a number") from None
+        exists = db.scalar(select(ThreatModel.id).where(ThreatModel.project_id == project.id,
+                                                        ThreatModel.version == version))
+        if exists is None:
+            raise _unprocessable(f"Threat model version {version} not found for this project")
+        config["model_version"] = version
+    if wants_source(scanner, config):
         config["source"] = _validated_source(db, project, config)
     headers: dict[str, str] = {}
     if getattr(scanner, "needs_verified_target", False):
@@ -162,7 +173,7 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
                 "mode": config.get("mode"), "target": config.get("target"), "auth_headers": sorted(headers)})
     db.commit()
 
-    if body.access_token is not None and getattr(scanner, "needs_source", False):
+    if body.access_token is not None and wants_source(scanner, config):
         store_source_token(scan.id, body.access_token.get_secret_value())
     if headers:
         store_scan_secret(scan.id, "auth_headers", headers)
