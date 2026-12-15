@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from models import Info, InfoScan, ThreatReport
 from utils.auth import jwt_required
+from utils.access import forbid_unless_owner, forbid_unless_self
 from utils.config import Config
 from datetime import datetime, timedelta, timezone
 
@@ -24,6 +25,9 @@ def format_datetime_with_timezone(dt):
 @info_bp.route('/Infoes/by-actor/<actor_id>', methods=['GET'])
 @jwt_required
 def get_infos_by_actor(actor_id):
+    denied = forbid_unless_self(actor_id)
+    if denied:
+        return denied
     try:
         info_scans = InfoScan.objects(actor_id=actor_id)
         infos = []
@@ -50,6 +54,9 @@ def get_infos_by_actor(actor_id):
 @info_bp.route('/Infoes/threat-details/<info_id>', methods=['GET'])
 @jwt_required
 def get_threat_details_by_info_id(info_id):
+    denied = forbid_unless_owner(info_id)
+    if denied:
+        return denied
     info = Info.objects(id=info_id).first()
     threat_report = ThreatReport.objects(info_id=info_id).first()
     if not info:
@@ -76,7 +83,11 @@ def get_threat_details_by_info_id(info_id):
     }), 200
 
 @info_bp.route('/InfoScan/by-actor/<actor_id>', methods=['GET'])
+@jwt_required
 def get_info_scans_by_actor(actor_id):
+    denied = forbid_unless_self(actor_id)
+    if denied:
+        return denied
     try:
         info_scans = InfoScan.objects(actor_id=actor_id)
         result = []

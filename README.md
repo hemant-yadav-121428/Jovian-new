@@ -56,8 +56,10 @@ To start without it: `docker compose up -d --build mongo mongo-express core-api 
 |----------------|-------------------------|
 | Frontend       | http://localhost:4200   |
 | Core API       | http://localhost:5166   |
-| DAST API       | http://localhost:8000/docs |
-| SCA API        | http://localhost:9000/docs |
-| Mongo Express  | http://localhost:8081   |
+| Mongo Express  | http://127.0.0.1:8081 (local only) |
+
+SCA and DAST are internal: the browser reaches them only through core-api
+(`/api/sca/*`, `/api/dast/*`), which checks login and ownership.
+Every core-api route except `/api/Login`, `/api/Register` and `/api/health` needs a Bearer token.
 
 Logs: `docker compose logs -f core-api`

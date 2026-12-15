@@ -102,7 +102,6 @@ ENV OUTPUT_DIR=/app/output
 ENV LOG_FILE=/app/dast_scan.log
 ENV ZAP_BINARY=/opt/zap/zap.sh
 ENV WEBANALYZE_BINARY=/root/go/bin/webanalyze
-ENV WPSCAN_API_TOKEN="***REMOVED***"
 
 # --- FASTAPI SUPPORT BELOW ---
 

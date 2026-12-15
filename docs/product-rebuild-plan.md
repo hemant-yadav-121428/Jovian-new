@@ -219,16 +219,20 @@ Keep Angular 19 + Tailwind (team knowledge), rebuild the information architectur
 
 Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one developer) and should be re-estimated with the team.
 
-### Phase 0 — Stop the bleeding on the current code (S)
-- [ ] Rotate all leaked secrets; move WPScan token out of Dockerfile.
-- [ ] `@jwt_required` on every non-auth route; derive `actor_id` from the token, never from the request (C1–C3).
-- [ ] Ownership checks on all by-id reads/writes (C2).
-- [ ] Stop publishing Mongo, Mongo Express, SCA, DAST ports; route scanner calls through core-api (C4, C9).
-- [ ] Disable Flask debug; restrict CORS to the frontend origin (C7, C8).
-- [ ] `MAX_CONTENT_LENGTH` and zip size/entry limits (C12).
-- [ ] Per-scan workspace directories; remove shared-folder cleanup (A2).
+### Phase 0 — Stop the bleeding on the current code (S) — code done 2026-12-15
+- [ ] **Rotate all leaked secrets** (JWT secret, OpenRouter, NVD, WPScan) — *owner action, still open*.
+- [x] WPScan token removed from `services/dast/Dockerfile` (comes from `services/dast/.env`); NVD key masked in SCA logs.
+- [x] `@jwt_required` on every non-auth route; `actor_id` derived from the token, never from the request (C1–C3).
+- [x] Ownership checks on all by-id reads/writes via `utils/access.py` (C2).
+- [x] SCA and DAST no longer published; browser reaches them through `/api/sca/*` and `/api/dast/*` with auth + ownership. Mongo and Mongo Express bound to `127.0.0.1` (C4, C9). `docker.sock` mount removed from SCA (unused) (C6).
+- [x] Flask debugger off (reloader kept for dev); CORS limited to `CORS_ORIGINS` (C7, C8).
+- [x] `MAX_UPLOAD_MB`, `MAX_EXTRACTED_MB`, `MAX_ZIP_ENTRIES` limits; invalid ZIPs rejected with 400 (C12).
+- [x] Pipeline cleanup deletes only its own workspaces; threat-model runs serialized with `tm_pipeline_lock` until Phase 1 gives each scan its own workspace (A2).
+- [x] Frontend: route guard on the signed-in area, logout on 401, authenticated SCA file download.
+- [x] Health endpoint `/api/health` + compose healthcheck.
 
 **Done when:** an unauthenticated request to any data endpoint returns 401, user A cannot read user B's data, two scans can run simultaneously without corrupting each other.
+**Verified:** 37/37 API security checks (unauthenticated access, two-user isolation, proxy, validation, CORS) passed twice on 2026-12-15; guard and 401 logout verified in the browser.
 
 ### Phase 1 — Foundation (L)
 - [ ] New repo layout for `api/`, `worker/`, `scanners/`, `shared/` (Python), keep `frontend/`.

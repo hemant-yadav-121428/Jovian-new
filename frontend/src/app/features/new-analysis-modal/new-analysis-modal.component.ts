@@ -38,7 +38,6 @@ export class NewAnalysisModalComponent {
   message: string | null = null;
   type: string | null = null;
 
-  actorId = localStorage.getItem('actorId') || '';
 
   isThreatModling = false;
   isSAST = false;
@@ -159,7 +158,6 @@ export class NewAnalysisModalComponent {
     try {
       // Use FormData to pass files as-is
       const formData = new FormData();
-      formData.append('actor_id', this.actorId);
       formData.append('scan_type', JSON.stringify(this.scan_type));
 
       if (this.isDAST && this.dastUrl) formData.append('dast_url', this.dastUrl);

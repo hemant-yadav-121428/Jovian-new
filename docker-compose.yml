@@ -3,7 +3,8 @@
 #   docker compose up -d --build                  # everything
 #   docker compose up -d --build core-api frontend # without the scanners
 #
-# Ports: frontend 4200 · core-api 5166 · dast 8000 · sca 9000 · mongo 27017 · mongo-express 8081
+# Published: frontend 4200 · core-api 5166 · mongo 127.0.0.1:27017 · mongo-express 127.0.0.1:8081
+# Internal only (reached through core-api /api/sca, /api/dast): dast 8000 · sca 9000
 
 name: jovian
 
@@ -30,7 +31,8 @@ services:
   core-api:
     build:
       context: ./services/core-api
-    command: flask run --host=0.0.0.0 --port=5166
+    # --reload: restart on code changes. The interactive debugger stays off.
+    command: flask run --host=0.0.0.0 --port=5166 --reload
     volumes:
       - ./services/core-api:/app
     ports:
@@ -38,9 +40,16 @@ services:
     env_file:
       - .env
     environment:
-      - FLASK_ENV=development
-      - FLASK_DEBUG=1
+      - FLASK_DEBUG=0
+      - CORS_ORIGINS=http://localhost:4200
+      - DAST_SERVICE_URL=http://dast:8000
+      - SCA_SERVICE_URL=http://sca:9000
       - TZ=Asia/Kolkata
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5166/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       - mongo
     networks:
@@ -52,8 +61,8 @@ services:
     build:
       context: ./services/dast
     image: jovian-dast
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     volumes:
       - ./services/dast/output:/app/output
       - ./services/dast/config:/app/config
@@ -73,8 +82,8 @@ services:
   sca:
     build:
       context: ./services/sca
-    ports:
-      - "9000:9000"
+    expose:
+      - "9000"
     env_file:
       - ./services/sca/.env
     environment:
@@ -82,8 +91,9 @@ services:
       - MONGODB_HOST=mongo
       - MONGODB_PORT=27017
       - MONGODB_DB=Jovian
+      # Download links in reports point at the authenticated core-api proxy.
+      - SCA_PUBLIC_URL=http://localhost:5166/api/sca
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - sca_uploads:/uploads
       - sca_reports:/reports
       - sca_dependency_cache:/usr/share/dependency-check/data
@@ -98,7 +108,7 @@ services:
     image: mongo:6
     restart: always
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     environment:
       - TZ=Asia/Kolkata
     volumes:
@@ -110,7 +120,7 @@ services:
     image: mongo-express
     restart: always
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     environment:
       ME_CONFIG_MONGODB_SERVER: mongo
       ME_CONFIG_MONGODB_PORT: 27017

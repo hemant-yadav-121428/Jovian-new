@@ -1,6 +1,5 @@
 export const environment = {
   production: true,
+  // All browser traffic goes through core-api; SCA and DAST are reached via /api/sca and /api/dast.
   apiUrl: 'http://localhost:5166/api',
-  dastApiUrl: 'http://localhost:8000',
-  scaApiUrl: 'http://localhost:9000',
 };

@@ -10,6 +10,7 @@ import { SCAComponent } from './features/sca/sca.component';
 import { ThreatModlingComponent } from './features/threat-modling/threat-modling.component';
 import { SASTComponent } from './features/sast/sast.component';
 import { RegistrationComponent } from './features/register/register.component';
+import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
     { path: '', component: WelcomeComponent },
@@ -18,6 +19,8 @@ export const routes: Routes = [
     {
         path: '',
         component: ShellComponent,
+        canActivate: [authGuard],
+        canActivateChild: [authGuard],
         children: [
             { path: 'home', component: HomeComponent, data: { sidebar: 'main' } },
             { path: 'settings', component: SettingsComponent, data: { sidebar: 'main' } },

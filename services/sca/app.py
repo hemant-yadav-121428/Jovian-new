@@ -143,7 +143,8 @@ async def upload_file(
             "--disableRetireJS",      # Disable RetireJS
             "--failOnCVSS", "11"      # Don't fail on vulnerabilities (11 is above max CVSS score)
         ]
-        logger.info(f"Running Dependency-Check: {' '.join(cmd)}")
+        logged_cmd = ["***" if (i > 0 and cmd[i - 1] == "--nvdApiKey") else part for i, part in enumerate(cmd)]
+        logger.info(f"Running Dependency-Check: {' '.join(logged_cmd)}")
         result = subprocess.run(
             cmd,
             check=False,  # Don't raise exception immediately
@@ -218,9 +219,11 @@ async def get_report(info_id: str):
             "status": info.status.value if info.status else None,
             "report": sca_result.results
         })
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error fetching report: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Failed to fetch report")
 
 
 @app.get("/files/{file_id}")

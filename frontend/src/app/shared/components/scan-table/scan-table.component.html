@@ -79,6 +79,7 @@
                         <div class="flex flex-col gap-3">
                             <div *ngFor="let badge of info.scanBadges" class="flex flex-col gap-1">
                                 <a *ngIf="badge.href" [href]="badge.href" target="_blank" rel="noopener noreferrer"
+                                    (click)="openBadgeLink($event, badge.href)"
                                     class="text-blue-700 hover:underline">
                                     {{ badge.label }}
                                 </a>

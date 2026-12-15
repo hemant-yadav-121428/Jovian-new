@@ -1,7 +1,7 @@
-## TODO : Route realted to sast 1. Get SAST analysis by info id 
 import traceback
 from flask import Blueprint, request, jsonify
 from utils.auth import jwt_required
+from utils.access import forbid_unless_owner
 from utils.config import Config
 from utils.mongo import get_mongo_collection
 from bson import json_util
@@ -14,7 +14,11 @@ sast_bp = Blueprint('sast', __name__, url_prefix='/api')
 ## Get reports by ID
 
 @sast_bp.route('/sast/by-info/<info_id>', methods=['GET'])
+@jwt_required
 def get_sast_by_info(info_id):
+    denied = forbid_unless_owner(info_id)
+    if denied:
+        return denied
     try:
         try:
             collection = get_mongo_collection("sast_report")
@@ -33,10 +37,13 @@ def get_sast_by_info(info_id):
         return jsonify({"error": "Internal server error"}), 500
 
 @sast_bp.route('/sast/update/comment/<info_id>', methods=['PATCH'])
+@jwt_required
 def update_sast_vuln(info_id):
+    denied = forbid_unless_owner(info_id)
+    if denied:
+        return denied
     try:
-        data = request.json
-        print("Received PATCH data:", data)  # Add this line
+        data = request.get_json(silent=True) or {}
         vuln_id = data.get("vulnerability_id")
         comment = data.get("comment")
         review_status = data.get("review_status")
@@ -54,8 +61,6 @@ def update_sast_vuln(info_id):
             return jsonify({"error": "No update fields provided"}), 400
 
         collection = get_mongo_collection("sast_report")
-        print("Update fields:", update_fields)  # Add this line
-        print("Array filters:", [{"v.id": vuln_id}])  # Add this line
         result = collection.update_one(
             {"info_id": info_id},
             {"$set": update_fields},

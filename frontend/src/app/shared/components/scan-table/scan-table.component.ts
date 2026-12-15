@@ -2,6 +2,8 @@ import { Component, Input, Output, EventEmitter, SimpleChanges } from '@angular/
 import { ScanBadgeType, ScanInfo } from '../../interfaces/scan-info.model';
 import { DatePipe, NgClass, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../environments/environment.prod';
 
 @Component({
     selector: 'app-scan-table',
@@ -9,8 +11,7 @@ import { RouterLink } from '@angular/router';
     templateUrl: './scan-table.component.html'
 })
 export class ScanTableComponent {
-
-
+    constructor(private http: HttpClient) { }
 
     @Input() scans: any;
     sortDirection: 'asc' | 'desc' = 'asc';
@@ -28,10 +29,30 @@ export class ScanTableComponent {
         }
         return this.badgeColorMap[type] || 'bg-slate-100 text-slate-700 border border-slate-200';
     }
-    ngOnChanges(changes: SimpleChanges) {
-        if (changes['scans']) {
-            console.log('Scans input changed:', this.scans);
+    ngOnChanges(changes: SimpleChanges) { }
+
+    /**
+     * Links to our own API (e.g. SCA uploaded files) need the auth header, which a
+     * plain <a href> can't send — fetch them as a blob and save instead.
+     */
+    openBadgeLink(event: MouseEvent, href: string) {
+        if (!href.startsWith(environment.apiUrl)) {
+            return; // external link (repo URL): let the browser open it
         }
+        event.preventDefault();
+        this.http.get(href, { responseType: 'blob', observe: 'response' }).subscribe({
+            next: (resp) => {
+                const disposition = resp.headers.get('Content-Disposition') || '';
+                const match = /filename="?([^"]+)"?/.exec(disposition);
+                const url = URL.createObjectURL(resp.body as Blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = match ? match[1] : 'download';
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+            error: () => alert('Could not download the file.')
+        });
     }
 
 

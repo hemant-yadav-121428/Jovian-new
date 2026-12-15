@@ -1,4 +1,5 @@
 import os
+import shutil
 import requests
 from pathlib import Path
 from engines.yaml_generation.structure_generator import generate_file_structure
@@ -7,11 +8,14 @@ from engines.yaml_generation.content_processor import process_file_contents
 from engines.yaml_generation.yaml_generator import generate_yaml
 from engines.yaml_generation.yaml_validator import validate_and_save_yaml
 from services import threat_modeling
+from services.model_lock import tm_pipeline_lock
 from openai import OpenAI
 from models import Info, InfoStatusEnum, InfoScan, Actor
 import uuid
 from datetime import timedelta, timezone, datetime
 from utils.config import Config
+
+BASE_DIR = Path(os.path.abspath(__file__)).parent.parent
 
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -80,36 +84,47 @@ def yaml_main(selected_files, codebase_path, actor_id=None, info_scan_id=None, r
     )
     Config.logger.info("Initialized OpenAI client with OpenRouter API, model: deepseek/deepseek-chat-v3-0324:free")
 
-    try:
-   
-        # Step 3: Process file contents
-        Config.logger.info("Processing file contents")
-        summaries = process_file_contents(client, selected_files, codebase_path)
-        if not summaries:
-            Config.logger.warning("No summaries generated")
-            return
+    with tm_pipeline_lock:
+        try:
+            _run_tm_pipeline(client, selected_files, codebase_path, info_id, actor_id)
+        except requests.RequestException as e:
+            Config.logger.error(f"Request failed: {str(e)}")
+            _set_info_status_failed(str(info_id))
+            raise
+        except Exception as e:
+            Config.logger.error(f"Pipeline failed: {str(e)}")
+            _set_info_status_failed(str(info_id))
+            raise
+        finally:
+            _clean_shared_outputs()
 
-        # Step 4: Generate YAML
-        Config.logger.info("Generating YAML")
-        yaml_content = generate_yaml(client, summaries)
 
-        # Step 5: Validate and save YAML
-        Config.logger.info("Validating and saving YAML")
-        validate_and_save_yaml(client, yaml_content)
-
-        base_dir = Path(os.path.abspath(__file__)).parent.parent
-        yaml_content = os.path.join(base_dir, "output", "architecture.yaml")
-
-        threat_modeling.main(yaml_content, info_id=info_id, actor_id=actor_id)
-    except requests.RequestException as e:
-        Config.logger.error(f"Request failed: {str(e)}")
+def _run_tm_pipeline(client, selected_files, codebase_path, info_id, actor_id):
+    # Step 3: Process file contents
+    Config.logger.info("Processing file contents")
+    summaries = process_file_contents(client, selected_files, codebase_path)
+    if not summaries:
+        Config.logger.warning("No summaries generated")
         _set_info_status_failed(str(info_id))
-        raise
-    except Exception as e:
-        Config.logger.error(f"Pipeline failed: {str(e)}")
-        _set_info_status_failed(str(info_id))
-        raise
-    
+        return
+
+    # Step 4: Generate YAML
+    Config.logger.info("Generating YAML")
+    yaml_content = generate_yaml(client, summaries)
+
+    # Step 5: Validate and save YAML
+    Config.logger.info("Validating and saving YAML")
+    validate_and_save_yaml(client, yaml_content)
+
+    yaml_path = os.path.join(BASE_DIR, "output", "architecture.yaml")
+    threat_modeling.main(yaml_path, info_id=info_id, actor_id=actor_id)
+
+
+def _clean_shared_outputs():
+    """Remove intermediate files; results are already stored in MongoDB."""
+    for folder in (os.path.join(BASE_DIR, "output"), os.path.join(BASE_DIR, Config.HTML_OUTPUT_DIR)):
+        shutil.rmtree(folder, ignore_errors=True)
+
 
 def _set_info_status_failed(info_id):
     try:

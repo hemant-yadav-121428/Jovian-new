@@ -121,7 +121,7 @@ export class DastComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.http.get<any>(`${environment.dastApiUrl}/scan/${scanId}`).subscribe({
+    this.http.get<any>(`${environment.apiUrl}/dast/${scanId}`).subscribe({
       next: (response) => {
         try {
           this.dastReport = this.transformDummyData(this.processDummyData(response));

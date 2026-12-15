@@ -62,9 +62,15 @@ def download_git_repo(
         try:
             response = requests.get(url, headers=headers, stream=True, timeout=300)
             response.raise_for_status()
+            downloaded = 0
             with open(zip_path, "wb") as f:
                 for chunk in response.iter_content(chunk_size=8192):
                     if chunk:
+                        downloaded += len(chunk)
+                        if downloaded > Config.MAX_UPLOAD_BYTES:
+                            raise ValueError(
+                                f"Repository archive exceeds {Config.MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit."
+                            )
                         f.write(chunk)
             Config.logger.info(
                 f"Downloaded {repo_URL} ({provider}) branch '{branch}' into {zip_path}"
@@ -76,7 +82,7 @@ def download_git_repo(
                 repo_name_override=f"{owner}-{repo}",
             )
         except requests.HTTPError as exc:
-            status = exc.response.status_code if exc.response else "unknown"
+            status = exc.response.status_code if exc.response is not None else "unknown"
             Config.logger.warning(
                 f"Failed to download {repo_URL} ({provider}) branch '{branch}' [status={status}]"
             )
@@ -85,7 +91,7 @@ def download_git_repo(
                 f"Request error downloading {repo_URL} ({provider}) branch '{branch}': {exc}"
             )
 
-    raise ConnectionError(
+    raise ValueError(
         f"Could not download repository {repo_URL}. Check URL, credentials, and branch names."
     )
 
@@ -114,6 +120,18 @@ def save_zip(
     )
 
 
+def _check_zip_limits(zip_ref: zipfile.ZipFile) -> None:
+    """Reject archives that would expand beyond configured limits (zip bombs)."""
+    entries = zip_ref.infolist()
+    if len(entries) > Config.MAX_ZIP_ENTRIES:
+        raise ValueError(f"Archive has too many files (limit {Config.MAX_ZIP_ENTRIES}).")
+    total = sum(e.file_size for e in entries)
+    if total > Config.MAX_EXTRACTED_BYTES:
+        raise ValueError(
+            f"Archive expands beyond {Config.MAX_EXTRACTED_BYTES // (1024 * 1024)} MB limit."
+        )
+
+
 def extract_zip(
     zip_path: Path,
     actor_id: Optional[str] = None,
@@ -128,8 +146,12 @@ def extract_zip(
         shutil.rmtree(extract_dir)
     extract_dir.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(zip_path, "r") as zip_ref:
-        zip_ref.extractall(extract_dir)
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zip_ref:
+            _check_zip_limits(zip_ref)
+            zip_ref.extractall(extract_dir)
+    except zipfile.BadZipFile:
+        raise ValueError("Uploaded file is not a valid ZIP archive.")
     Config.logger.info(f"Extracted {zip_path} into {extract_dir}")
 
     if zip_path.exists():

@@ -61,7 +61,14 @@ class Config:
     JWT_SECRET = os.getenv("JWT_SECRET")
     JWT_ISSUER = os.getenv("JWT_ISSUER")
     JWT_AUDIENCE = os.getenv("JWT_AUDIENCE")
-    DEBUG: bool = False
+    DEBUG: bool = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
+
+    # --- Security limits ---
+    CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:4200").split(",") if o.strip()]
+    MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_MB", "200")) * 1024 * 1024
+    # Zip archives (uploaded or downloaded repos) are rejected above these limits.
+    MAX_EXTRACTED_BYTES: int = int(os.getenv("MAX_EXTRACTED_MB", "1024")) * 1024 * 1024
+    MAX_ZIP_ENTRIES: int = int(os.getenv("MAX_ZIP_ENTRIES", "50000"))
 
     # --- Check for required environment variables ---
     required_vars = {
@@ -73,7 +80,10 @@ class Config:
         'DIAGRAM_OUTPUT_DIR': DIAGRAM_OUTPUT_DIR,
         'ICON_DIR': ICON_DIR,
         'OLLAMA_SERVICE_URL': OLLAMA_SERVICE_URL,
-        'DATABASE_URL': DATABASE_URL
+        'DATABASE_URL': DATABASE_URL,
+        'JWT_SECRET': JWT_SECRET,
+        'JWT_ISSUER': JWT_ISSUER,
+        'JWT_AUDIENCE': JWT_AUDIENCE,
     }
     missing_vars = [var for var, value in required_vars.items() if value is None]
     if missing_vars:

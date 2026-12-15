@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
-from models import ThreatReport
+from models import ThreatReport, ThreatStatusEnum
 from utils.auth import jwt_required
+from utils.access import forbid_unless_owner
 from utils.config import Config
 import base64
 
@@ -10,6 +11,9 @@ threat_bp = Blueprint('threat', __name__, url_prefix='/api')
 @threat_bp.route('/Threats/<info_id>/<threat_name>', methods=['GET'])
 @jwt_required
 def get_threat_by_info_id_and_name(info_id, threat_name):
+    denied = forbid_unless_owner(info_id)
+    if denied:
+        return denied
     report = ThreatReport.objects(info_id=info_id).first()
     if not report:
         Config.logger.warning("ThreatReport not found for info_id: %s", info_id)
@@ -28,9 +32,13 @@ def get_threat_by_info_id_and_name(info_id, threat_name):
 
 
 @threat_bp.route('/Threats/update/<info_id>', methods=['PATCH'])
+@jwt_required
 def update_threat_by_info_id_and_scan_id(info_id):
+    denied = forbid_unless_owner(info_id)
+    if denied:
+        return denied
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         scan_id = data.get("scan_id")
         comment = data.get("comment")
         status = data.get("status")
@@ -42,6 +50,8 @@ def update_threat_by_info_id_and_scan_id(info_id):
         if comment is not None:
             update_fields["threats.$[t].comment"] = comment
         if status is not None:
+            if status not in {s.value for s in ThreatStatusEnum}:
+                return jsonify({"error": "Invalid status"}), 400
             update_fields["threats.$[t].status"] = status
 
         if not update_fields:
@@ -67,6 +77,9 @@ def update_threat_by_info_id_and_scan_id(info_id):
 @threat_bp.route('/Threat-diagram/<info_id>', methods=['GET'])
 @jwt_required
 def get_threat_diagram_by_info_id(info_id):
+    denied = forbid_unless_owner(info_id)
+    if denied:
+        return denied
     report = ThreatReport.objects(info_id=info_id).first()
     if not report:
         Config.logger.warning("ThreatReport not found for info_id: %s", info_id)

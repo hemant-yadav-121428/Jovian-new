@@ -91,7 +91,7 @@ export class SCAComponent implements OnInit, AfterViewInit, OnDestroy {
   fetchScaReport(info_id: string): void {
     this.loading = true;
     this.error = null;
-    const url = `${environment.scaApiUrl}/report/${info_id}`;
+    const url = `${environment.apiUrl}/sca/report/${info_id}`;
 
     this.http.get(url, { headers: { accept: 'application/json' } }).subscribe({
       next: (data: any) => {
