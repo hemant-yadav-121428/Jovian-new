@@ -113,6 +113,22 @@ class Project(IdMixin, TimestampMixin, Base):
     target_url: Mapped[str | None] = mapped_column(String(1000))
 
 
+class VerifiedDomain(IdMixin, TimestampMixin, Base):
+    """A domain an organization has proved it controls; DAST may only scan verified targets."""
+
+    __tablename__ = "verified_domains"
+    __table_args__ = (UniqueConstraint("organization_id", "domain", name="org_domain"),)
+
+    organization_id: Mapped[uuid.UUID] = _fk("organizations.id")
+    domain: Mapped[str] = mapped_column(String(253), nullable=False)  # lower-case, no scheme/port
+    token: Mapped[str] = mapped_column(String(100), nullable=False)
+    method: Mapped[str | None] = mapped_column(String(10))  # "dns" (covers subdomains) | "http" (exact host)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(500))
+    created_by_id: Mapped[uuid.UUID | None] = _fk("users.id", ondelete="SET NULL", nullable=True)
+
+
 class Upload(IdMixin, Base):
     """A ZIP of source code uploaded for scanning. The file lives in ``upload_dir``."""
 
@@ -246,4 +262,5 @@ __all__ = [
     "ScanFinding",
     "Upload",
     "User",
+    "VerifiedDomain",
 ]

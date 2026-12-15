@@ -27,6 +27,10 @@ jovian/
 │   ├── sast_triage.py   AI review of SAST findings (verdict, explanation, fix) via the gateway
 │   └── process.py       run scanner binaries with timeout + cancellation
 │   └── demo.py          deterministic demo scanner for exercising the pipeline
+├── dast/
+│   ├── targets.py       domain ownership verification (DNS TXT / HTTP file) + DAST target rules
+│   ├── zap.py           client for the ZAP daemon (crawl, passive/active, alerts)
+│   └── scanner.py       DAST engine: ZAP + nuclei, safe modes, finding grouping
 ├── sources/             git clone (GitHub, GitLab, Azure DevOps, any HTTPS git) and safe ZIP extraction
 ├── intel/               CISA KEV + FIRST EPSS lookups, cached in Redis
 ├── scans/
@@ -65,6 +69,14 @@ jovian/
   to keep them); vendored and test folders skipped (`config.include_tests` to scan tests). Secret values are never
   stored. With `JOVIAN_AI_API_KEY` set, the 50 most severe code findings get an AI verdict in
   `extra.ai_triage` (filter with `?ai_verdict=false_positive`); the verdict never closes a finding by itself.
+- **DAST:** only targets on a domain the organization has verified (DNS TXT `_jovian-challenge.<domain>`
+  covers subdomains; HTTP file `/.well-known/jovian-verification.txt` covers the exact host; valid 90 days;
+  `POST /organizations/{id}/domains`, `POST /domains/{id}/verify`). Checked when queued and again when run.
+  `passive` mode (default) never sends attack payloads; `active` adds ZAP active rules and nuclei CVE/injection
+  templates and needs an org admin. Never: DoS, fuzzing, brute force, default-login attempts, or interactsh
+  callbacks. Headless-browser crawl on by default (`ajax_spider: false` to skip). Private-area scans: send
+  `auth_headers` (one-time secret, never stored). ZAP runs as the internal `zap` container and scans take turns.
+  Lab target for testing: `docker compose --profile lab up -d juice-shop` with `JOVIAN_DAST_LAB_HOSTS=juice-shop`.
 - **Login throttling:** 10 failures per email / 50 per IP in 15 minutes -> `429` with `Retry-After`.
 - **Findings:** one row per issue per project (`fingerprint`). A full rescan marks missing active
   findings `fixed`; a fixed finding that reappears is reopened; `false_positive` /

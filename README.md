@@ -51,7 +51,9 @@ The SCA image bundles the OWASP dependency-check distribution from
 `services/sca/dependency-check/`. Its NVD database (`data/odc.mv.db`, ~210 MB) is not in git:
 dependency-check downloads it on the first scan, which needs `NVD_API_KEY` and can take a while.
 
-The DAST image installs ZAP, Go tooling and nuclei templates, so its first build takes a while.
+The legacy DAST image installs ZAP, Go tooling and nuclei templates, so its first build takes a while.
+The new platform's DAST uses the `zap` container plus nuclei in the platform image. To try it against a
+deliberately vulnerable app: `docker compose --profile lab up -d juice-shop` (lab host `juice-shop`).
 To start without it: `docker compose up -d --build mongo mongo-express core-api frontend sca`.
 
 | Service        | URL                     |

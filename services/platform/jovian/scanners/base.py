@@ -25,6 +25,8 @@ class ScanTarget:
     config: dict[str, Any]
     # Checked-out code for scanners with ``needs_source = True`` (prepared by the runner).
     source_path: Path | None = None
+    # DAST auth headers for this run only (from the one-time secret store; never persisted).
+    auth_headers: dict[str, str] | None = None
 
 
 @dataclass

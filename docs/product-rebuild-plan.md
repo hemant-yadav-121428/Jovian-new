@@ -277,7 +277,20 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
      DVPWA found its SQL injection and MD5 password hashing; rescan stable (0 new / 0 fixed). 100 tests pass.
    - [ ] Still open: live AI-triage run (needs `JOVIAN_AI_API_KEY`); precision/recall benchmark (§8.2);
          PR/diff mode; **rules licence before commercial launch** (see §8.2).
-3. [ ] **DAST** with ZAP + nuclei, target verification, scope and rate limits.
+3. [x] **DAST** — done 2026-12-15 in `services/platform`:
+   - [x] Domain ownership verification per organization (DNS TXT covers subdomains, HTTP file exact host,
+         90-day validity); targets re-checked at run time; no IPs / private hosts; lab exception for dev only.
+   - [x] ZAP 2.17.1 (official image, digest-pinned, internal API with key) + nuclei 3.11.1 with templates
+         v10.5.4 (checksum-verified; no auto-update at scan time). Apache-2.0 / MIT: fine commercially.
+   - [x] Safe `passive` default; `active` needs an org admin; never DoS/fuzz/brute-force/default-login/interactsh.
+   - [x] Scope to the target origin, path exclusions, time cap, nuclei rate limit; headless-browser crawl default.
+   - [x] Authenticated scans via one-time `auth_headers` (never stored; removed from ZAP after the scan).
+   - [x] Findings: ZAP passive rules grouped per site (e.g. one CSP finding for 79 pages); page/parameter
+         findings for injection rules; nuclei tech detections kept as inventory, not findings; EPSS/KEV for CVEs.
+   - **Verified live** against OWASP Juice Shop (lab): unverified real domain refused; passive scan with browser
+     crawl: 160 URLs, 361 raw ZAP alerts -> 9 findings. 129 tests pass.
+   - [ ] Still open: one ZAP for all scans (scans take turns) -> per-scan ZAP containers when load requires;
+         OpenAPI/GraphQL import for API scanning; login-script authentication; scan scheduling windows.
 4. [ ] **Threat Modeling** ported onto the AI gateway; editable model.
 
 **Done when:** each engine passes its evaluation benchmark (§8.2) and writes unified findings.

@@ -1,4 +1,5 @@
 import json
+import re
 import uuid
 from collections.abc import AsyncIterator
 
@@ -9,15 +10,16 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from jovian.api.deps import DB, CurrentUser, audit, project_for, scan_for
+from jovian.api.deps import DB, CurrentUser, audit, project_for, require_org_role, scan_for
 from jovian.config import get_settings
+from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
 from jovian.models import Project, Scan, Upload
 from jovian.models.enums import Role, ScanStatus, ScanTrigger
 from jovian.scanners.registry import available_scanners
 from jovian.scans import events
 from jovian.scans.runner import scan_event
-from jovian.scans.secrets import store_source_token
+from jovian.scans.secrets import store_scan_secret, store_source_token
 from jovian.schemas import Page, ScanIn, ScanOut
 from jovian.sources import SourceError, validate_repo_url
 
@@ -73,6 +75,60 @@ def _validated_source(db: Session, project: Project, config: dict) -> dict:
     raise _unprocessable("source.type must be 'repo' or 'upload'")
 
 
+_HEADER_NAME = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+
+
+def _validated_dast_config(db: Session, project: Project, user, config: dict) -> dict:
+    target_url = config.get("target_url") or project.target_url
+    if not target_url:
+        raise _unprocessable("No target: set the project's target_url or pass config.target_url")
+    try:
+        target = check_target(db, project.organization_id, target_url)
+    except TargetError as e:
+        raise _unprocessable(str(e)) from None
+    mode = config.get("mode", "passive")
+    if mode not in ("passive", "active"):
+        raise _unprocessable("config.mode must be 'passive' or 'active'")
+    if mode == "active":
+        # Active testing sends attack payloads: only org admins may start it.
+        require_org_role(db, user, project.organization_id, Role.ADMIN)
+    settings = get_settings()
+    try:
+        minutes = int(config.get("max_minutes") or settings.dast_default_minutes)
+    except (TypeError, ValueError):
+        raise _unprocessable("config.max_minutes must be a number") from None
+    if not 1 <= minutes <= settings.dast_max_minutes:
+        raise _unprocessable(f"config.max_minutes must be between 1 and {settings.dast_max_minutes}")
+    excludes = config.get("exclude_paths") or []
+    if not isinstance(excludes, list) or len(excludes) > 50:
+        raise _unprocessable("config.exclude_paths must be a list of up to 50 path patterns")
+    for pattern in excludes:
+        try:
+            re.compile(str(pattern))
+        except re.error:
+            raise _unprocessable(f"Invalid exclude_paths pattern: {pattern}") from None
+    return {
+        "target": target.url,
+        "mode": mode,
+        "max_minutes": minutes,
+        "exclude_paths": [str(p) for p in excludes],
+        # Headless-browser crawl is on by default: single-page apps hide most URLs from a plain crawler.
+        "ajax_spider": bool(config.get("ajax_spider", True)),
+        "include_informational": bool(config.get("include_informational")),
+        "lab_target": target.lab,
+    }
+
+
+def _validated_headers(headers: dict | None) -> dict[str, str]:
+    out = {}
+    for name, value in (headers or {}).items():
+        raw = value.get_secret_value()
+        if not _HEADER_NAME.match(name) or "\r" in raw or "\n" in raw or len(raw) > 8000:
+            raise _unprocessable(f"Invalid auth header: {name}")
+        out[name] = raw
+    return out
+
+
 @router.post("/projects/{project_id}/scans", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED)
 def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: CurrentUser, db: DB) -> ScanOut:
     project = project_for(db, user, project_id, Role.MEMBER)
@@ -80,10 +136,14 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     if scanner is None:
         raise _unprocessable(f"Engine '{body.engine.value}' is not available")
     if _has_secret_keys(body.config):
-        raise _unprocessable("Don't put credentials in config; use access_token")
+        raise _unprocessable("Don't put credentials in config; use access_token / auth_headers")
     config = dict(body.config)
     if getattr(scanner, "needs_source", False):
         config["source"] = _validated_source(db, project, config)
+    headers: dict[str, str] = {}
+    if getattr(scanner, "needs_verified_target", False):
+        config = _validated_dast_config(db, project, user, config)
+        headers = _validated_headers(body.auth_headers)
 
     scan = Scan(
         project_id=project.id,
@@ -98,11 +158,14 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     db.flush()
     audit(db, request, "scan.start", actor=user, organization_id=project.organization_id,
           target_type="scan", target_id=scan.id,
-          data={"engine": body.engine.value, "private_repo_token": body.access_token is not None})
+          data={"engine": body.engine.value, "private_repo_token": body.access_token is not None,
+                "mode": config.get("mode"), "target": config.get("target"), "auth_headers": sorted(headers)})
     db.commit()
 
     if body.access_token is not None and getattr(scanner, "needs_source", False):
         store_source_token(scan.id, body.access_token.get_secret_value())
+    if headers:
+        store_scan_secret(scan.id, "auth_headers", headers)
 
     from jovian.worker.celery_app import run_scan
 

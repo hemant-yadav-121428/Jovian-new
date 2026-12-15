@@ -11,6 +11,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from jovian.config import get_settings
+from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
 from jovian.findings.ingest import ingest_findings
 from jovian.models import Project, Scan, Upload
@@ -18,7 +19,7 @@ from jovian.models.enums import ScanStatus
 from jovian.scanners.base import ScanCancelled, ScanContext, ScanTarget
 from jovian.scanners.registry import get_scanner
 from jovian.scans import events
-from jovian.scans.secrets import pop_source_token
+from jovian.scans.secrets import pop_scan_secret, pop_source_token
 from jovian.sources import SourceError, clone_repo, extract_zip
 
 log = logging.getLogger(__name__)
@@ -119,6 +120,11 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
                 ctx.progress(2, "Fetching source code")
                 target = replace(target, source_path=prepare_source(db, scan, project, workspace))
                 ctx.check_cancelled()
+            if getattr(scanner, "needs_verified_target", False):
+                # Re-check at run time: a domain may have been removed since the scan was queued.
+                check_target(db, project.organization_id, (scan.config or {}).get("target", ""))
+                headers = pop_scan_secret(scan.id, "auth_headers")
+                target = replace(target, auth_headers=headers if isinstance(headers, dict) else None)
             result = scanner.run(target, ctx)
             ctx.check_cancelled()
 
@@ -134,7 +140,7 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
             scan = db.get(Scan, scan_id)
             scan.status = ScanStatus.CANCELLED
             scan.status_message = "Cancelled"
-        except SourceError as e:  # user-fixable: clear message, no stack trace
+        except (SourceError, TargetError) as e:  # user-fixable: clear message, no stack trace
             db.rollback()
             log.warning("Scan %s source problem: %s", scan_id, e)
             scan = db.get(Scan, scan_id)

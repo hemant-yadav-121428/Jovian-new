@@ -54,6 +54,19 @@ class Settings(BaseSettings):
     sast_ai_triage: bool = True  # only runs when an AI key is configured
     sast_ai_max_findings: int = 50  # most severe first; bounds cost per scan
 
+    # --- DAST (ZAP + nuclei) ---
+    zap_url: str = "http://zap:8090"
+    zap_api_key: str | None = None
+    nuclei_path: str = "nuclei"
+    nuclei_templates_dir: str = "/opt/nuclei-templates"
+    dast_max_minutes: int = 60  # hard cap per scan; config.max_minutes can only lower it
+    dast_default_minutes: int = 20
+    dast_rate_limit: int = 50  # max requests/second from nuclei
+    dast_verification_valid_days: int = 90
+    # Dev/lab only: hosts that may be scanned without ownership verification (e.g. a local
+    # OWASP Juice Shop). Comma-separated host names. Never set this in production.
+    dast_lab_hosts: str = ""
+
     # --- threat intel enrichment (EPSS, CISA KEV) ---
     enable_intel: bool = True
     epss_api_url: str = "https://api.first.org/data/v1/epss"

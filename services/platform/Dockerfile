@@ -33,6 +33,17 @@ RUN OPENGREP_VERSION=${OPENGREP_VERSION} OPENGREP_SHA256=${OPENGREP_SHA256} \
     OPENGREP_RULES_COMMIT=${OPENGREP_RULES_COMMIT} python /tmp/install_sast.py \
     && rm /tmp/install_sast.py
 
+# DAST: nuclei + HTTP templates (both checksum-verified). ZAP runs as its own container.
+ARG NUCLEI_VERSION=3.11.1
+ARG NUCLEI_SHA256=ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6
+ARG NUCLEI_TEMPLATES_VERSION=10.5.4
+ARG NUCLEI_TEMPLATES_SHA256=403b5f3f23386ff59f044f374206125f75d8f777af844c53af12e498a8dc88e2
+COPY tools/install_dast.py /tmp/install_dast.py
+RUN NUCLEI_VERSION=${NUCLEI_VERSION} NUCLEI_SHA256=${NUCLEI_SHA256} \
+    NUCLEI_TEMPLATES_VERSION=${NUCLEI_TEMPLATES_VERSION} NUCLEI_TEMPLATES_SHA256=${NUCLEI_TEMPLATES_SHA256} \
+    python /tmp/install_dast.py \
+    && rm /tmp/install_dast.py
+
 WORKDIR /app
 COPY requirements.lock .
 RUN pip install -r requirements.lock

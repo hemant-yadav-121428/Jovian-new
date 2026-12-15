@@ -1,0 +1,304 @@
+"""DAST engine: ZAP (crawl + passive/active rules) and nuclei templates against a verified target.
+
+Modes:
+- ``passive`` (default, safe for production): crawl, ZAP passive rules, nuclei misconfig /
+  exposure / tech / takeover templates only. No attack payloads.
+- ``active``: adds ZAP active scan and nuclei CVE / injection templates. Only on request.
+Never: DoS, fuzzing, brute force, default-credential logins, or out-of-band (interactsh) callbacks.
+
+One ZAP daemon serves all scans, so DAST scans take turns (Redis lock).
+"""
+import json
+import logging
+import re
+import time
+from collections import defaultdict
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+import redis
+
+from jovian.config import get_settings
+from jovian.dast.zap import ZapClient, ZapError, scope_regex, wait_until
+from jovian.intel import enrich_findings
+from jovian.models.enums import Engine, Severity
+from jovian.scanners.base import FindingData, ScanContext, ScanResult, ScanTarget
+from jovian.scanners.process import ToolError, run_tool
+from jovian.scans.events import client as redis_client
+
+log = logging.getLogger(__name__)
+
+ZAP_LOCK = "jovian:dast:zap-lock"
+MAX_LOCK_WAIT_SECONDS = 2 * 3600
+MAX_INSTANCES = 20
+
+NUCLEI_NEVER = ["dos", "fuzz", "bruteforce", "default-login"]
+NUCLEI_PASSIVE_TAGS = ["misconfig", "exposure", "tech", "takeover"]
+NUCLEI_PASSIVE_EXCLUDE = ["intrusive", "rce", "sqli", "time-based-sqli", "xss", "lfi", "ssrf", "cve"]
+
+_ZAP_RISK = {"High": Severity.HIGH, "Medium": Severity.MEDIUM, "Low": Severity.LOW, "Informational": Severity.INFO}
+_NUCLEI_SEV = {"critical": Severity.CRITICAL, "high": Severity.HIGH, "medium": Severity.MEDIUM,
+               "low": Severity.LOW, "info": Severity.INFO}
+_OWASP_TAG = re.compile(r"^OWASP_(\d{4})_(A\d{2})$")
+_CVE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
+
+
+# --------------------------------------------------------------------------- parsing
+def _origin(url: str) -> str:
+    p = urlsplit(url)
+    return f"{p.scheme}://{p.netloc}"
+
+
+def _without_query(url: str) -> str:
+    p = urlsplit(url)
+    return urlunsplit((p.scheme, p.netloc, p.path or "/", "", ""))
+
+
+def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False) -> list[FindingData]:
+    """ZAP alerts -> findings. Site-wide passive issues (e.g. a missing header on 300 pages)
+    become ONE finding listing example URLs; injection-type issues stay per page + parameter."""
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for a in alerts:
+        if a.get("confidence") == "False Positive":
+            continue
+        severity = _ZAP_RISK.get(a.get("risk", ""), Severity.LOW)
+        if severity == Severity.INFO and not include_informational:
+            continue
+        plugin = str(a.get("pluginId", "0"))
+        # ZAP passive rules (ids below 20000) describe site-wide behaviour (headers, cookies,
+        # disclosure); their "param" is e.g. the header or cookie name, not an injection point.
+        site_wide = plugin.isdigit() and int(plugin) < 20000
+        if site_wide:
+            key = (plugin, _origin(a.get("url", "")), "", a.get("param") or "")
+        else:
+            key = (plugin, _without_query(a.get("url", "")), str(a.get("method", "GET")).upper(), a.get("param") or "")
+        groups[key].append(a)
+
+    findings = []
+    for (plugin, where, method, param), items in groups.items():
+        a = items[0]
+        cwe = str(a.get("cweid", ""))
+        owasp = sorted({f"{m.group(2)}:{m.group(1)}" for t in (a.get("tags") or {}) if (m := _OWASP_TAG.match(t))})
+        urls = sorted({i.get("url", "") for i in items})
+        site_wide = method == ""
+        findings.append(
+            FindingData(
+                rule_id=f"zap.{plugin}",
+                title=str(a.get("alert") or a.get("name") or f"ZAP rule {plugin}")[:500],
+                severity=_ZAP_RISK.get(a.get("risk", ""), Severity.LOW),
+                description=a.get("description") or None,
+                cwe=[f"CWE-{cwe}"] if cwe.isdigit() and int(cwe) > 0 else [],
+                owasp=owasp,
+                location={
+                    "kind": "url",
+                    "method": "GET" if site_wide else method,
+                    "url": (where + "/") if site_wide else where,
+                    "parameter": param or None,
+                },
+                evidence=(a.get("evidence") or a.get("attack") or "")[:2000] or None,
+                remediation=a.get("solution") or None,
+                extra={
+                    "scope": "site" if site_wide else "page",
+                    "confidence": a.get("confidence"),
+                    "attack": (a.get("attack") or "")[:500] or None,
+                    "instances": urls[:MAX_INSTANCES],
+                    "instance_count": len(urls),
+                    "references": [r for r in str(a.get("reference") or "").split("\n") if r.strip()][:10],
+                    "wasc": a.get("wascid"),
+                },
+            )
+        )
+    return findings
+
+
+def parse_nuclei_results(
+    lines: list[str], *, include_informational: bool = False
+) -> tuple[list[FindingData], list[str]]:
+    """nuclei JSONL -> (findings, detected technologies). Request/response bodies and curl
+    commands are dropped: they can contain the auth headers used for the scan."""
+    findings, tech = [], set()
+    seen = set()
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        info = r.get("info") or {}
+        template = str(r.get("template-id") or "unknown")
+        severity = _NUCLEI_SEV.get(str(info.get("severity", "")).lower(), Severity.MEDIUM)
+        tags = info.get("tags") or []
+        tags = tags.split(",") if isinstance(tags, str) else list(tags)
+        if severity == Severity.INFO and "tech" in tags:
+            tech.add(f"{info.get('name') or template}" + (f" ({r['matcher-name']})" if r.get("matcher-name") else ""))
+            continue
+        if severity == Severity.INFO and not include_informational:
+            continue
+        matched = str(r.get("matched-at") or r.get("host") or "")
+        key = (template, r.get("matcher-name"), _without_query(matched) if "://" in matched else matched)
+        if key in seen:
+            continue
+        seen.add(key)
+        cls = info.get("classification") or {}
+        cves = [c.upper() for c in (cls.get("cve-id") or []) if c and _CVE.match(c)]
+        cwes = [c.upper() for c in (cls.get("cwe-id") or []) if c]
+        refs = info.get("reference") or []
+        findings.append(
+            FindingData(
+                rule_id=cves[0] if len(cves) == 1 else f"nuclei.{template}",
+                identity_key=f"nuclei.{template}.{r.get('matcher-name') or ''}",
+                title=str(info.get("name") or template)[:500],
+                severity=severity,
+                description=info.get("description") or None,
+                cvss=float(cls["cvss-score"]) if cls.get("cvss-score") else None,
+                cwe=cwes,
+                location={"kind": "url", "method": "GET",
+                          "url": _without_query(matched) if "://" in matched else matched,
+                          "parameter": None},
+                evidence=", ".join(map(str, r.get("extracted-results") or []))[:1000] or None,
+                remediation=info.get("remediation") or None,
+                extra={
+                    "template": template,
+                    "matcher": r.get("matcher-name"),
+                    "matched_at": matched[:1000],
+                    "cves": cves,
+                    "tags": tags[:20],
+                    "references": (refs if isinstance(refs, list) else [refs])[:10],
+                },
+            )
+        )
+    return findings, sorted(tech)
+
+
+# --------------------------------------------------------------------------- scanner
+class DastScanner:
+    engine = Engine.DAST
+    needs_source = False
+    needs_verified_target = True
+
+    def run(self, target: ScanTarget, ctx: ScanContext) -> ScanResult:
+        settings = get_settings()
+        cfg = target.config
+        url = cfg["target"]
+        origin = _origin(url)
+        mode = cfg.get("mode", "passive")
+        minutes = min(int(cfg.get("max_minutes") or settings.dast_default_minutes), settings.dast_max_minutes)
+        include_info = bool(cfg.get("include_informational"))
+        headers: dict[str, str] = dict(target.auth_headers or {})
+        started = time.monotonic()
+        artifacts: dict[str, Any] = {"engine": "zap+nuclei", "mode": mode, "target": url, "max_minutes": minutes,
+                                     "authenticated": bool(headers)}
+
+        zap = ZapClient()
+        lock = redis_client().lock(ZAP_LOCK, timeout=(minutes + 15) * 60)
+        ctx.progress(3, "Waiting for the web scanner to be free")
+        if not wait_until(lambda: lock.acquire(blocking=False), timeout=MAX_LOCK_WAIT_SECONDS,
+                          check_cancelled=ctx.check_cancelled, interval=5):
+            raise ToolError("The web scanner stayed busy for too long; try again later")
+        try:
+            zap_findings, urls = self._zap(zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts)
+        finally:
+            for name in headers:
+                zap.remove_request_header(name)
+            try:
+                zap.stop_all()
+                zap.new_session()  # drop crawled data and alerts of this scan
+            except ZapError as e:
+                log.warning("ZAP cleanup failed: %s", e)
+            try:
+                lock.release()
+            except redis.exceptions.LockError:
+                pass
+        artifacts["urls_crawled"] = len(urls)
+
+        remaining = max(60, minutes * 60 - (time.monotonic() - started))
+        ctx.progress(80, "Running nuclei templates")
+        nuclei_findings, tech = self._nuclei(url, mode, headers, include_info, remaining, ctx)
+        artifacts["technologies"] = tech
+        artifacts["zap_findings"] = len(zap_findings)
+        artifacts["nuclei_findings"] = len(nuclei_findings)
+
+        findings = zap_findings + nuclei_findings
+        ctx.progress(93, "Checking known exploitation (CISA KEV) and EPSS")
+        artifacts["intel"] = enrich_findings(findings)
+        return ScanResult(findings=findings, artifacts=artifacts)
+
+    def _zap(self, zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts):
+        # User path patterns (e.g. "/logout.*") are anchored to the target origin.
+        excludes = ["^" + re.escape(origin) + p.lstrip("^") for p in cfg.get("exclude_paths") or []]
+        artifacts["zap_version"] = zap.version()
+        zap.new_session()
+        context = f"jovian-{ctx.scan_id}"
+        context_id = zap.new_context(context, [scope_regex(origin)], excludes)
+        for name, value in headers.items():
+            zap.add_request_header(name, value)
+
+        ctx.progress(8, "Crawling the site")
+        try:
+            zap.access(url)
+        except ZapError:
+            raise ToolError(f"Could not reach {url}: the target is down or unreachable from the scanner") from None
+        spider_minutes = max(1, min(5, minutes // 4))
+        sid = zap.spider(url, context, spider_minutes)
+        wait_until(lambda: zap.spider_progress(sid) >= 100, timeout=spider_minutes * 60 + 60,
+                   check_cancelled=ctx.check_cancelled,
+                   on_tick=lambda: ctx.progress(8 + zap.spider_progress(sid) // 5, "Crawling the site"))
+
+        if cfg.get("ajax_spider"):
+            ctx.progress(30, "Crawling JavaScript pages (headless browser)")
+            zap.ajax_spider(url, context, spider_minutes)
+            wait_until(lambda: not zap.ajax_spider_running(), timeout=spider_minutes * 60 + 120,
+                       check_cancelled=ctx.check_cancelled)
+
+        ctx.progress(40, "Passive checks on crawled pages")
+        wait_until(lambda: zap.passive_queue() == 0, timeout=300, check_cancelled=ctx.check_cancelled)
+
+        if mode == "active":
+            active_minutes = max(1, minutes // 2)
+            ctx.progress(45, "Active testing (attack payloads, in scope only)")
+            delay_ms = max(0, 1000 // get_settings().dast_rate_limit)
+            aid = zap.active_scan(url, context_id, active_minutes, delay_ms=delay_ms)
+            wait_until(lambda: zap.active_progress(aid) >= 100, timeout=active_minutes * 60 + 120,
+                       check_cancelled=ctx.check_cancelled,
+                       on_tick=lambda: ctx.progress(45 + zap.active_progress(aid) * 3 // 10, "Active testing"))
+
+        alerts = zap.alerts(origin)
+        artifacts["zap_raw_alerts"] = len(alerts)
+        return parse_zap_alerts(alerts, include_informational=include_info), zap.urls(origin)
+
+    def _nuclei(self, url, mode, headers, include_info, timeout, ctx):
+        settings = get_settings()
+        out = ctx.workspace / "nuclei.jsonl"
+        cmd = [
+            settings.nuclei_path, "-u", url, "-t", settings.nuclei_templates_dir,
+            "-jsonl", "-o", str(out), "-silent", "-nc",
+            "-duc",  # never update templates/binary at scan time
+            "-ni",  # no interactsh: don't send target details to a third-party callback server
+            "-pt", "http",
+            "-rl", str(settings.dast_rate_limit), "-c", "10", "-timeout", "10", "-retries", "1",
+            "-omit-raw",  # requests/responses may contain the auth headers
+        ]
+        if mode == "active":
+            cmd += ["-etags", ",".join(NUCLEI_NEVER)]
+        else:
+            cmd += ["-tags", ",".join(NUCLEI_PASSIVE_TAGS), "-etags", ",".join(NUCLEI_NEVER + NUCLEI_PASSIVE_EXCLUDE)]
+        for name, value in headers.items():
+            cmd += ["-H", f"{name}: {value}"]
+        try:
+            run_tool(cmd, ctx, timeout=timeout, name="nuclei")
+        except ToolError as e:
+            if "timed out" not in str(e):
+                raise
+            log.warning("nuclei hit the scan time limit; keeping partial results")
+        lines = out.read_text(encoding="utf-8").splitlines() if out.exists() else []
+        out.unlink(missing_ok=True)
+        return parse_nuclei_results(lines, include_informational=include_info)
+
+
+def dast_available() -> bool:
+    from shutil import which
+
+    s = get_settings()
+    return bool(s.zap_api_key) and which(s.nuclei_path) is not None

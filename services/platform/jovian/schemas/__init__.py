@@ -112,6 +112,31 @@ class ScanIn(BaseModel):
     config: dict[str, Any] = Field(default_factory=dict)
     # Write-only token for private repositories. Never stored in the database or returned.
     access_token: SecretStr | None = Field(default=None, max_length=1000)
+    # DAST only, write-only: headers sent with every request (e.g. Authorization, Cookie)
+    # to scan behind a login. Held for one use in Redis; never stored or returned.
+    auth_headers: dict[str, SecretStr] | None = Field(default=None, max_length=10)
+
+
+class DomainIn(BaseModel):
+    domain: str = Field(min_length=3, max_length=253)
+
+
+class DomainVerifyIn(BaseModel):
+    method: str | None = Field(default=None, pattern="^(dns|http)$")
+
+
+class DomainOut(ORM):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    domain: str
+    method: str | None
+    verified_at: datetime | None
+    last_checked_at: datetime | None
+    last_error: str | None
+    created_at: datetime
+    verified: bool = False
+    # How to prove ownership (only shown to admins, who can act on it).
+    instructions: dict[str, Any] | None = None
 
 
 class UploadOut(ORM):
