@@ -288,7 +288,10 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
    - [x] Findings: ZAP passive rules grouped per site (e.g. one CSP finding for 79 pages); page/parameter
          findings for injection rules; nuclei tech detections kept as inventory, not findings; EPSS/KEV for CVEs.
    - **Verified live** against OWASP Juice Shop (lab): unverified real domain refused; passive scan with browser
-     crawl: 160 URLs, 361 raw ZAP alerts -> 9 findings. 129 tests pass.
+     crawl: 160 URLs, 361 raw ZAP alerts -> 9 findings; active scan with browser crawl (19 min) found Juice Shop's
+     SQL injection in `/rest/products/search?q=` plus an exposed Prometheus `/metrics` endpoint; without the
+     browser crawl the active phase found nothing (why it is now on by default). An earlier active run crashed
+     Juice Shop (Node heap OOM) — a real reminder why active mode is opt-in and admin-only. 129 tests pass.
    - [ ] Still open: one ZAP for all scans (scans take turns) -> per-scan ZAP containers when load requires;
          OpenAPI/GraphQL import for API scanning; login-script authentication; scan scheduling windows.
 4. [ ] **Threat Modeling** ported onto the AI gateway; editable model.

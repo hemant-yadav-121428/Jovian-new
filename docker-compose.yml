@@ -75,6 +75,8 @@ services:
     environment:
       - JOVIAN_DATABASE_URL=postgresql+psycopg://jovian:${POSTGRES_PASSWORD:-jovian}@postgres:5432/jovian
       - JOVIAN_REDIS_URL=redis://redis:6379/0
+      # --reload can't see file changes made on Windows through the bind mount; poll instead.
+      - WATCHFILES_FORCE_POLLING=true
     depends_on:
       postgres:
         condition: service_healthy
