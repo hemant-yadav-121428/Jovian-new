@@ -1,0 +1,423 @@
+# Jovian — Product Rebuild Plan
+
+Status: draft for planning · Written: 2026-12-15 · Based on a code review of commit `19aee67d`
+
+**Goal:** keep the product idea (SAST, DAST, SCA and Threat Modeling in one platform, with AI as the differentiator) and rebuild everything around it to product grade: secure, reliable under concurrent use, accurate, and good to use.
+
+**Approach:** incremental replacement (strangler pattern), not a big-bang rewrite. There is always a working app.
+
+---
+
+## Contents
+1. [Current state assessment](#1-current-state-assessment)
+2. [Target architecture](#2-target-architecture)
+3. [Engine-by-engine plan](#3-engine-by-engine-plan)
+4. [Frontend and UX plan](#4-frontend-and-ux-plan)
+5. [Platform, security and operations](#5-platform-security-and-operations)
+6. [Roadmap and phases](#6-roadmap-and-phases)
+7. [Decisions needed](#7-decisions-needed)
+8. [Gap review: is this plan enough?](#8-gap-review-is-this-plan-enough)
+9. [Where the product lands after this plan](#9-where-the-product-lands-after-this-plan)
+10. [Improvements beyond this plan](#10-improvements-beyond-this-plan)
+
+---
+
+## 1. Current state assessment
+
+### 1.1 What works today
+- Full stack runs with `docker compose up -d --build` (frontend :4200, core-api :5166, DAST :8000, SCA :9000, Mongo, Mongo Express).
+- Register / login / dashboard / New Analysis modal work end to end.
+- All four engines exist and are wired into one pipeline call (`POST /api/analysis/all`).
+- Threat modeling (repo → architecture YAML → STRIDE threats → C4 diagram) is a real differentiator.
+
+### 1.2 Critical — security holes in a security product
+| # | Problem | Location |
+|---|---|---|
+| C1 | `POST /api/analysis/all` has **no authentication** and trusts `actor_id` from the request body — anyone can start scans as any user | `services/core-api/routes/pipeline.py:21` |
+| C2 | **IDOR:** `/Infoes/by-actor/<actor_id>` checks the JWT but never compares `actor_id` with the token — any user reads anyone's results. `/InfoScan/by-actor/<actor_id>` has no auth at all | `routes/info.py:24`, `routes/info.py:78` |
+| C3 | Endpoints without auth (read and write): `PATCH /Threats/update/<id>`, `GET /sast/by-info/<id>`, `PATCH /sast/update/comment/<id>` | `routes/threat.py:30`, `routes/sast.py:16,35` |
+| C4 | SCA and DAST APIs have **no auth**, are published on host ports, and the browser calls them directly | `services/sca/app.py`, `services/dast/app/main.py` |
+| C5 | DAST scans **any URL** submitted — no proof of ownership. As a product this is a liability (attacking third parties) | `services/dast/app/main.py:86` |
+| C6 | SCA container mounts `/var/run/docker.sock` (root on the host) | `docker-compose.yml` |
+| C7 | Flask runs with `debug=True` / `FLASK_DEBUG=1`; the Werkzeug debugger is remote code execution if reachable | `app.py:35`, `docker-compose.yml` |
+| C8 | `CORS(app)` allows every origin | `app.py:14` |
+| C9 | MongoDB has no authentication and is published on 27017; Mongo Express on 8081 | `docker-compose.yml` |
+| C10 | Secrets were committed to git history (`.env`, NVD key, WPScan token); WPScan token still hardcoded in `services/dast/Dockerfile` | git history |
+| C11 | Password hash stored in `Actor.description`; JWT in localStorage, 1 h expiry, no refresh, no logout invalidation; no frontend route guards | `routes/auth.py`, frontend |
+| C12 | No upload size limit (`MAX_CONTENT_LENGTH` unset), no zip-bomb protection on extraction | `services/file_selection.py:131` |
+
+### 1.3 Architecture — breaks under real use
+| # | Problem | Impact |
+|---|---|---|
+| A1 | Scans run **inside the HTTP request** (`/analysis/all` blocks until all scans finish; SCA timeout 600 s) | Browser / proxy timeouts; one slow scan blocks a worker |
+| A2 | Cleanup deletes **shared** `output/`, `reports/`, `extracted_repo/`; YAML always written to `output/architecture.yaml` | Two concurrent users corrupt each other's scans |
+| A3 | One **global `model_lock`** around every LLM call | All users' AI work is serialized — throughput of one |
+| A4 | **SAST only scans files an LLM selected** (`select_relevant_files`) and analyzes them one by one | Coverage gaps by design; slow |
+| A5 | SAST is 100% LLM (GPT-4o via OpenRouter) | Non-deterministic, expensive, unreliable line numbers, vulnerable to prompt injection from repo content |
+| A6 | No unified finding model — each engine stores its own shape | No dedupe, triage, trends, combined reports |
+| A7 | Data models duplicated across three services and already drifted | Schema bugs between services |
+| A8 | DAST is a shell script chaining unpinned "latest" tools; ~8 GB image | Builds break on upstream changes (happened: NucleiFuzzer rename) |
+| A9 | Repo import supports only github.com / gitlab.com, only `main`/`master` branches | No Azure DevOps (our own platform), no self-hosted, no branch/commit choice |
+| A10 | Data model naming is confusing (`Info`, `InfoScan`, `Actor`, `/Infoes`); no real Project entity (frontend keeps `currentProjectId` etc. in localStorage) | Hard to extend; poor UX |
+
+### 1.4 Code quality and operations
+- `print()` mixed with logging; IST timezone hardcoded instead of storing UTC.
+- Flask dev server in containers; no health checks.
+- Tests: one frontend spec (toast), zero backend tests. No CI.
+- Frontend imports `environment.prod.ts` everywhere (no dev/prod split); DAST page still contains dummy-data processing; large components (400+ lines); low-contrast dashboard heading.
+- Core-api image installs the MS SQL ODBC driver and SQLAlchemy/MySQL deps that are unused (Mongo is the DB).
+- Dead code: `engines/sast/file_handler.py` (imports FastAPI, never used).
+- 85 MB of PlantUML icons committed in the repo.
+
+---
+
+## 2. Target architecture
+
+```
+                 ┌──────────────────────────────┐
+  Browser ──────►│  Frontend (Angular 19)        │
+                 └──────────────┬───────────────┘
+                                │ HTTPS (cookie auth, OpenAPI client)
+                 ┌──────────────▼───────────────┐
+                 │  API (FastAPI)                │  auth · orgs · projects · scans · findings · reports
+                 └───────┬──────────────┬───────┘
+                         │ enqueue       │ SQL
+                 ┌───────▼──────┐  ┌────▼─────────┐
+                 │ Redis queue   │  │ PostgreSQL    │  (JSONB for raw scanner output)
+                 └───────┬──────┘  └──────────────┘
+                         │
+                 ┌───────▼───────────────────────────────────────┐
+                 │ Workers (Celery / arq) — one job per scan       │
+                 │  ┌──────┐ ┌──────┐ ┌──────┐ ┌────────────────┐ │
+                 │  │ SAST │ │ SCA  │ │ DAST │ │ Threat Model   │ │  each = plugin, runs in an
+                 │  └──────┘ └──────┘ └──────┘ └────────────────┘ │  isolated, short-lived container
+                 └───────────────────────┬───────────────────────┘
+                                         │
+                                 ┌───────▼───────┐
+                                 │ AI gateway     │  provider abstraction · rate/concurrency limits ·
+                                 └───────────────┘  caching · cost tracking · prompt versions
+                 Object storage (S3/Azure Blob/MinIO): uploads, reports, diagrams
+```
+
+### 2.1 Key design decisions
+- **API returns immediately.** `POST /scans` validates, stores a `Scan` row with status `queued`, enqueues a job, returns `202 + scan_id`. Progress is streamed via SSE.
+- **Isolated per-scan workspace.** Every job gets its own temp directory (or container volume) keyed by `scan_id`; cleanup deletes only that. Fixes A2.
+- **Scanner plugin interface:**
+  ```python
+  class Scanner(Protocol):
+      kind: Literal["sast", "sca", "dast", "threat_model"]
+      def run(self, target: ScanTarget, ctx: ScanContext) -> ScanResult: ...
+  # ScanResult = findings: list[Finding] + artifacts (SBOM, diagram, raw output) + metrics
+  ```
+- **Unified `Finding` model** (SARIF-compatible):
+  `id, project_id, scan_id, engine, rule_id, title, description, severity, cvss, cwe[], owasp[], location {file, line_start, line_end | url, parameter | package, version}, evidence, remediation, fingerprint, status (open / triaged / false_positive / accepted_risk / fixed), first_seen, last_seen, assignee`.
+  The `fingerprint` enables dedupe across scans and "new since last scan".
+- **PostgreSQL** for users, orgs, projects, scans, findings (relational, constraints, migrations via Alembic). JSONB holds raw engine output.
+- **Object storage** for uploads, reports, diagrams instead of the container filesystem.
+- **Containers per scan job** (Docker API from a dedicated, locked-down runner, or Kubernetes Jobs later) — removes the docker.sock mount from app services.
+
+### 2.2 Domain model (new names)
+`Organization` → `Project` (repo URL / target URL / settings) → `Scan` (engine, status, trigger, timings) → `Finding`.
+`User` ↔ `Membership(role: owner | admin | member | viewer)` ↔ `Organization`.
+`Target` (verified domain for DAST), `Integration` (Azure DevOps, GitHub, Jira), `AuditEvent`.
+
+---
+
+## 3. Engine-by-engine plan
+
+### 3.1 SAST
+| Now | Target |
+|---|---|
+| LLM picks files, LLM finds bugs | **Deterministic baseline:** Semgrep (multi-language rulesets), Bandit (Python), gitleaks (secrets), optionally CodeQL for supported languages |
+| Sequential, one global lock | Parallel per file batch; per-scan concurrency limit |
+| No reliable line numbers | Exact locations from tools |
+| — | **AI layer on top:** triage (false-positive reduction with code context), plain-language explanation, fix suggestion / patch, vulnerability chaining (keep the existing chain logic idea) |
+| — | Scan **all** source files; AI only prioritizes |
+| — | Diff/PR mode: scan only changed files on a pull request |
+
+### 3.2 SCA
+| Now | Target |
+|---|---|
+| OWASP dependency-check on one uploaded file; 250 MB DB in repo | **Trivy** or **OSV-Scanner** over all lockfiles in the repo |
+| — | **SBOM** generation (CycloneDX / SPDX) stored per scan |
+| — | License detection and policy (e.g. block GPL in proprietary projects) |
+| — | Reachability hints via AI (is the vulnerable function actually used?) |
+| — | Fix version recommendation |
+
+### 3.3 DAST
+| Now | Target |
+|---|---|
+| Bash script chaining ZAP, NucleiFuzzer, CMSeeK, WPScan, webanalyze — unpinned | **Official ZAP container** (baseline + full + API scan with OpenAPI import) and **pinned nuclei** with curated templates |
+| Any URL | **Target ownership verification** (DNS TXT record or `/.well-known/jovian-verify` file) before any active scan |
+| No auth support | Authenticated scanning (login script / header / cookie) |
+| No throttling | Rate limits, scan windows, max duration, scope rules (include/exclude paths) |
+| 8 GB image | Separate slim images per tool, pulled per job |
+| — | Passive-only "safe mode" for production targets |
+
+### 3.4 Threat Modeling (differentiator — invest here)
+| Now | Target |
+|---|---|
+| Repo → YAML → STRIDE → PlantUML diagram, one shot | Same pipeline, but the **architecture model is editable** in the UI (components, data flows, trust boundaries) |
+| Static report | Re-run threats after edits; versioned models |
+| Isolated from other engines | **Link threats to real findings** (e.g. "Spoofing on Auth service" ↔ SAST JWT finding ↔ SCA vulnerable `pyjwt`) |
+| — | Map threats to mitigations and to OWASP ASVS controls |
+| — | Export to Microsoft Threat Modeling Tool / OWASP Threat Dragon format |
+
+### 3.5 AI gateway (shared by all engines)
+- One client wrapper for OpenRouter / Azure OpenAI / self-hosted (Ollama/vLLM) — customers can choose where their code goes.
+- Concurrency limits per org and per scan (replace global lock), retries with backoff, timeouts.
+- Cache by `(prompt_version, model, content_hash)`.
+- Token and cost accounting per scan/org; budget limits.
+- Structured outputs (JSON schema), prompt versioning, prompt-injection hardening (treat repo content as data, never instructions).
+- Evaluation harness (see §8).
+
+---
+
+## 4. Frontend and UX plan
+
+Keep Angular 19 + Tailwind (team knowledge), rebuild the information architecture.
+
+- **Navigation:** Dashboard → Projects → Project (overview · scans · findings · threat model · SBOM · settings) → Finding detail.
+- **Unified findings table** across all engines: filter by severity, engine, status, CWE, file; bulk triage; assign; comments.
+- **Scan experience:** new-scan wizard per project, live progress (SSE), cancel, retry, scan history and diff ("12 new, 3 fixed").
+- **Dashboards:** risk score per project, severity trends, mean time to remediate, top CWEs.
+- **Reports:** PDF executive report, technical report, SARIF, CSV, SBOM download.
+- **Design system:** consistent components, dark + light themes, accessible contrast (fix invisible heading), empty states, loading skeletons, error toasts.
+- **Engineering:** route guards, HTTP-only cookie auth with refresh, OpenAPI-generated typed client, `environment.ts` / `environment.prod.ts` split, feature modules < 300 lines, remove dummy data, unit tests + Playwright e2e.
+
+---
+
+## 5. Platform, security and operations
+
+### 5.1 Identity and access
+- Users table with argon2id/bcrypt hashes; email verification; password reset.
+- Access token (short) + refresh token (HTTP-only, rotating); server-side session revocation.
+- Organizations and RBAC; every query scoped by org (row-level checks in one place, not per route).
+- SSO via OIDC (Azure AD / Google) — button already exists; MFA (TOTP).
+- API tokens for CI integrations.
+- Audit log of security-relevant actions.
+
+### 5.2 Integrations
+- **Azure DevOps** (first, it's our platform) and GitHub: repo import, PR checks, PR comments with findings, SARIF upload.
+- Jira / Azure Boards ticket creation from findings.
+- Slack / Teams / email notifications.
+- Scheduled scans (nightly / weekly) and webhook-triggered scans.
+
+### 5.3 Operations
+- CI pipeline (Azure Pipelines): lint, type-check (mypy, `tsc`), tests, image builds, **Trivy scan of our own images**, Semgrep on our own code.
+- Pinned versions everywhere (Python lockfile via uv/pip-tools, `npm ci`, image digests, tool versions).
+- Production servers: gunicorn/uvicorn workers; nginx serving built frontend; health/readiness endpoints.
+- Structured JSON logs, OpenTelemetry traces, Sentry for errors, Prometheus metrics (queue depth, scan duration, LLM cost).
+- Secrets in Azure Key Vault (or equivalent); nothing in images or git.
+- Environments: dev (compose), staging, prod (compose → Kubernetes/AKS when needed).
+- Backups and restore drills for Postgres and object storage.
+- Data retention: customer source code deleted after scan by default; configurable retention for reports.
+
+---
+
+## 6. Roadmap and phases
+
+Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one developer) and should be re-estimated with the team.
+
+### Phase 0 — Stop the bleeding on the current code (S)
+- [ ] Rotate all leaked secrets; move WPScan token out of Dockerfile.
+- [ ] `@jwt_required` on every non-auth route; derive `actor_id` from the token, never from the request (C1–C3).
+- [ ] Ownership checks on all by-id reads/writes (C2).
+- [ ] Stop publishing Mongo, Mongo Express, SCA, DAST ports; route scanner calls through core-api (C4, C9).
+- [ ] Disable Flask debug; restrict CORS to the frontend origin (C7, C8).
+- [ ] `MAX_CONTENT_LENGTH` and zip size/entry limits (C12).
+- [ ] Per-scan workspace directories; remove shared-folder cleanup (A2).
+
+**Done when:** an unauthenticated request to any data endpoint returns 401, user A cannot read user B's data, two scans can run simultaneously without corrupting each other.
+
+### Phase 1 — Foundation (L)
+- [ ] New repo layout for `api/`, `worker/`, `scanners/`, `shared/` (Python), keep `frontend/`.
+- [ ] FastAPI app, Postgres + Alembic migrations, domain model (§2.2).
+- [ ] Auth (§5.1 core: users, orgs, RBAC, cookie tokens).
+- [ ] Redis + worker, scan lifecycle (`queued → running → succeeded/failed/cancelled`), SSE progress.
+- [ ] Unified `Finding` model + fingerprinting.
+- [ ] AI gateway skeleton.
+- [ ] CI pipeline with tests from day one.
+
+**Done when:** a user can create a project, trigger a dummy scanner job, watch progress, and see findings via API, with tests in CI.
+
+### Phase 2 — Engines on the plugin interface (L, one engine at a time)
+1. [ ] **SCA** with Trivy/OSV + SBOM (quickest win).
+2. [ ] **SAST** with Semgrep + gitleaks baseline, then AI triage/explanations.
+3. [ ] **DAST** with ZAP + nuclei, target verification, scope and rate limits.
+4. [ ] **Threat Modeling** ported onto the AI gateway; editable model.
+
+**Done when:** each engine passes its evaluation benchmark (§8.2) and writes unified findings.
+
+### Phase 3 — New frontend (L)
+- [ ] IA from §4, findings table, scan wizard, live progress, reports.
+- [ ] Old UI retired.
+
+### Phase 4 — Product features (M each)
+- [ ] Azure DevOps / GitHub PR integration, scheduled scans, notifications.
+- [ ] Jira / Azure Boards, SSO, MFA, audit log.
+- [ ] Executive reports, compliance mappings, trends.
+- [ ] Multi-tenant hardening, billing/usage limits (if SaaS).
+
+### Phase 5 — Differentiation (L)
+- [ ] Cross-engine correlation and risk prioritization (§10.1).
+- [ ] Threat modeling as flagship: design-time models, requirements/test generation, drift detection (§10.2).
+- [ ] AI security assistant (§10.5).
+
+### Phase 6 — Enterprise readiness (driven by first enterprise customer)
+- [ ] Items in §10.6.
+
+---
+
+## 7. Decisions needed
+
+| Decision | Options | Recommendation |
+|---|---|---|
+| Database | PostgreSQL vs stay on MongoDB | **PostgreSQL** — relational domain, constraints, migrations |
+| Frontend framework | Keep Angular vs switch (React/Next) | **Keep Angular 19** — team knowledge, existing components |
+| Backend framework | FastAPI vs keep Flask | **FastAPI** — async, OpenAPI for free, SCA/DAST already use it |
+| Queue | Celery vs arq vs RQ | **Celery** (mature) or **arq** (simpler, async) |
+| Deployment model | SaaS multi-tenant vs on-prem / single-tenant | Decide early — affects auth, data isolation, LLM choice |
+| LLM provider | OpenRouter vs Azure OpenAI vs self-hosted | Abstract it; default **Azure OpenAI** for enterprise data terms, self-hosted option for on-prem |
+| SAST baseline | Semgrep OSS vs CodeQL | **Semgrep** first (broad languages, simple); CodeQL optional |
+| SCA engine | Trivy vs OSV-Scanner vs keep dependency-check | **Trivy** (SCA + SBOM + licenses + container scanning) |
+
+---
+
+## 8. Gap review: is this plan enough?
+
+Second pass over the plan above, looking for things a product needs that are not covered yet.
+
+### 8.1 Gaps found in the earlier (verbal) plan — now added above
+- SAST coverage limited to LLM-selected files (A4) — added.
+- Git provider limits: no Azure DevOps, only main/master (A9) — added.
+- Flask debug, open CORS, unauthenticated Mongo (C7–C9) — added.
+- Upload / zip limits (C12) — added.
+- Prompt injection from scanned code — added to AI gateway.
+
+### 8.2 Still missing — needed before calling it "product level"
+| Area | What's needed | Why |
+|---|---|---|
+| **Accuracy measurement** | Benchmark suite: OWASP Benchmark, Juice Shop, WebGoat, DVWA, known-vulnerable dependency manifests. Track precision/recall per engine per release. Prompt regression tests. | Without numbers we can't claim the AI adds value or catch regressions when prompts/models change |
+| **Data privacy for customer code** | Clear policy on what is sent to which LLM, DPA with provider, opt-out / self-hosted model option, code deleted after scan | Enterprise buyers will ask first |
+| **Legal authorization for DAST** | Domain verification + terms the user accepts + audit trail of who scanned what | Scanning without permission is illegal in many jurisdictions |
+| **Third-party tool licensing** | Review licenses before commercial distribution: CMSeeK (GPL-3.0), WPScan (API terms restrict commercial use), NucleiFuzzer, nuclei templates (MIT), ZAP (Apache-2.0), Semgrep rules (some rulesets have restrictive licenses) | GPL / commercial-use terms can block shipping |
+| **Finding lifecycle** | Baselines, suppression with justification and expiry, SLA by severity, re-open on regression | Teams need to manage findings over time, not just see them |
+| **Compliance mapping** | Map findings to OWASP Top 10, ASVS, CWE Top 25, PCI DSS, ISO 27001 controls | Reports for auditors and management |
+| **Usage limits and cost control** | Per-org scan quotas, LLM spend caps, max repo size, max scan duration | Protects margin and stability |
+| **Multi-tenant isolation tests** | Automated tests proving org A can't access org B (API and storage) | Most damaging bug class for a security SaaS |
+| **Disaster recovery** | Backups, restore tested, RPO/RTO defined | Basic operational maturity |
+| **User documentation** | Getting started, per-engine docs, API docs, CI integration guides | Adoption |
+| **Telemetry and feedback** | "Was this finding useful / false positive?" feedback feeding AI triage evaluation | Improves accuracy loop |
+| **Accessibility** | WCAG 2.1 AA for the UI | Enterprise procurement requirement |
+
+### 8.3 Optional / later
+- Container image scanning (Trivy already supports it — cheap add-on).
+- IaC scanning (Terraform, Kubernetes manifests, Dockerfiles) via Trivy/Checkov.
+- Secrets scanning in git history (gitleaks full history mode).
+- API security testing from OpenAPI specs (ZAP API scan).
+- AI auto-fix pull requests.
+- IDE plugin (VS Code) for pre-commit SAST.
+
+### 8.4 Verdict
+The phased plan (§6) is **enough to reach a solid, secure MVP** if Phase 0 is done first. To be **product-level** it also needs the items in §8.2 — the most important being **accuracy measurement**, **customer-code privacy**, **DAST authorization**, and **tool licensing review**. These should be scheduled into Phases 1–2, not left for later. §9 rates the resulting product level and §10 lists what goes beyond it.
+
+---
+
+## 9. Where the product lands after this plan
+
+### 9.1 Maturity ladder
+| Level | What it means | Jovian |
+|---|---|---|
+| 1. Proof of concept | Works in a demo, one user at a time, not safe to expose | **Today** |
+| 2. Secure prototype | Safe for internal pilots; no obvious holes | After **Phase 0** |
+| 3. MVP | Real users, concurrent scans, unified findings, deterministic scanners + AI on top, new UI | After **Phases 1–3** |
+| 4. Commercial v1 (SMB / mid-market) | Integrations, reports, finding lifecycle, accuracy measured, privacy and licensing clean, docs | After **Phase 4 + §8.2** |
+| 5. Enterprise-ready | Our own SOC 2 / ISO 27001, SCIM, HA with SLA, on-prem / air-gapped packaging, data residency, scale-tested, support organization | **Not covered** — see §10.6 |
+| 6. Category leader | Unique intelligence and correlation competitors can't easily copy, ecosystem | **Not covered** — see §10.1–10.3 |
+
+**Completing this plan gets Jovian to Level 4:** a credible, sellable unified AppSec platform for small and mid-size teams.
+
+### 9.2 Honest positioning at Level 4
+- **Parity, not advantage, on raw scanning.** Semgrep, Trivy, ZAP and nuclei are open source and used by many competing products. Running them well is table stakes, not a reason to buy.
+- **Real differentiators:** AI threat modeling, AI triage that cuts false positives, and having all four views of one application in one place.
+- **Weak spots versus established vendors:** depth of language/framework rules, curated vulnerability intelligence, proven scale, enterprise compliance, sales and support maturity.
+- **Conclusion:** the plan builds a solid product; **winning** requires turning "four scanners in one UI" into "one answer about application risk" (§10.1–10.2).
+
+### 9.3 Measurable targets for Level 4
+| Metric | Target |
+|---|---|
+| Time from sign-up to first finding | < 10 minutes |
+| SAST + SCA scan time, 100k-LOC repo (p95) | < 10 minutes |
+| False-positive rate after AI triage (on benchmark suite) | < 20% |
+| Findings with exact location and fix guidance | > 95% |
+| API availability | ≥ 99.5% |
+| Cross-tenant access defects | 0 (enforced by automated tests) |
+
+---
+
+## 10. Improvements beyond this plan
+
+### 10.1 Make "four in one" pay off — correlation and prioritization (highest value)
+- **One risk-ranked list per project** combining severity (CVSS), exploit likelihood (FIRST **EPSS**), known exploitation (**CISA KEV**), reachability (is the vulnerable code/package actually used), exposure (is the endpoint internet-facing, confirmed by DAST) and asset criticality. Output: "fix these 10 first, here's why".
+- **SAST ↔ DAST confirmation:** SAST reports SQL injection on `/api/users`; DAST targets that endpoint; confirmed findings are marked **verified exploitable**.
+- **SCA ↔ SAST reachability:** only flag a vulnerable library function as urgent if the code calls it.
+- **Project risk score** with a plain explanation and trend.
+
+### 10.2 Threat modeling as the flagship
+- **Design-time threat modeling** from architecture docs, diagrams or user stories — before code exists (today it needs a repo, which is late in the lifecycle).
+- More methodologies: LINDDUN (privacy), PASTA, attack trees, and **OWASP Top 10 for LLM applications** for AI features.
+- Generate **security requirements and test cases** from threats, push them to Azure Boards / Jira, and verify them with later scans — a closed loop from design to proof.
+- **Architecture drift detection:** alert when the code diverges from the approved threat model (new external call, new data store, removed auth).
+
+### 10.3 Continuous security, not one-off scans
+- **Continuous SBOM monitoring:** when a new CVE is published, alert affected projects immediately without rescanning.
+- **Incremental scans** (only changed files / dependencies) for fast PR feedback.
+- **Policy as code / quality gates:** e.g. "block merge on new critical", "no GPL in this project", per org and per project.
+
+### 10.4 Developer experience
+- **CLI** (`jovian scan`) for any CI system and local use; pre-commit hook.
+- **Auto-fix pull requests** (promoted from §8.3) and grouped dependency upgrade PRs.
+- Findings written for developers: exact code, fix diff, why it matters, how to test the fix.
+- IDE plugin after the CLI.
+
+### 10.5 AI security assistant
+- Ask questions over a project's findings and threat model ("Are we exposed to the new OpenSSL issue?", "What changed in risk since last release?").
+- Natural-language security review summary on each PR.
+- Guardrails: answers cite findings and code locations; no unsupported claims.
+
+### 10.6 Enterprise readiness (to reach Level 5)
+- SOC 2 Type II / ISO 27001 for Jovian as a company and service.
+- SCIM user provisioning, fine-grained roles, customer-managed encryption keys.
+- High-availability deployment with an SLA; region choice for data residency.
+- On-prem / air-gapped package: Helm chart, offline vulnerability databases, local LLM.
+- Independent penetration test of Jovian itself; bug bounty program.
+
+### 10.7 Business and product operations
+- Pricing tiers and usage metering (scans, LOC, LLM usage).
+- Self-serve onboarding and trial with a sample vulnerable project.
+- Product analytics (activation, retention, feature use).
+- Documentation site, release notes, versioned API, status page, support process.
+
+### 10.8 Coverage expansion (only after the core is excellent)
+Container images, IaC (Terraform, Kubernetes), cloud posture (CSPM), API discovery, mobile apps (MobSF), external attack-surface discovery. Each is effectively its own product; adding them early dilutes quality.
+
+### 10.9 Risks to manage
+| Risk | Mitigation |
+|---|---|
+| Scope too large for team size | Make two engines excellent before four are average; sequence strictly |
+| Low moat (open-source engines) | Invest in §10.1 and §10.2 early |
+| LLM cost and model changes | AI gateway budgets + evaluation harness gating every prompt/model change |
+| Legal exposure (DAST, licenses, customer code) | Target verification, license review, privacy policy before first external customer |
+| Rebuild stalls while the old app needs features | Strangler approach; freeze new features on the old code after Phase 0 |
+
+### 10.10 Suggested additions to the roadmap
+| Item | Pull into |
+|---|---|
+| EPSS + CISA KEV enrichment of SCA findings (cheap, high value) | Phase 2 |
+| Quality gates and CLI | Phase 4 |
+| Continuous SBOM monitoring | Phase 4 |
+| SAST ↔ DAST confirmation, SCA reachability, project risk score | **Phase 5 — Differentiation** |
+| Design-time threat modeling, requirements/test generation, drift detection | Phase 5 |
+| AI assistant | Phase 5 |
+| Enterprise readiness (§10.6) | Phase 6, driven by first enterprise customer |

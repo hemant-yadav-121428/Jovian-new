@@ -10,6 +10,7 @@ One place to run SAST, DAST, SCA and threat modeling against a repository or a l
 ├── .env.example              # copy to .env (core-api settings)
 ├── docs/
 │   ├── architecture.md       # components, data model, APIs
+│   ├── product-rebuild-plan.md  # rebuild plan, priorities, gap review
 │   ├── improvements-roadmap.md
 │   └── notes/                # older setup notes
 ├── frontend/                 # Angular 19 + Tailwind UI
