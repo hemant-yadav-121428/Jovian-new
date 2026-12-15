@@ -21,14 +21,18 @@ jovian/
 │   └── routes/          auth · projects (+ organizations) · scans (+ SSE events) · findings
 ├── scanners/
 │   ├── base.py          Scanner plugin interface: run(target, ctx) -> ScanResult
-│   ├── registry.py      engine -> scanner (Phase 2 adds SAST/SCA/DAST/threat model)
+│   ├── registry.py      engine -> scanner (SCA now; SAST/DAST/threat model next)
+│   ├── trivy_sca.py     SCA: Trivy over every lockfile, CycloneDX SBOM, EPSS/KEV enrichment
 │   └── demo.py          deterministic demo scanner for exercising the pipeline
+├── sources/             git clone (GitHub, GitLab, Azure DevOps, any HTTPS git) and safe ZIP extraction
+├── intel/               CISA KEV + FIRST EPSS lookups, cached in Redis
 ├── scans/
 │   ├── runner.py        lifecycle, per-scan workspace, progress, cancellation
 │   └── events.py        Redis pub/sub progress + cancel flags
 ├── findings/
 │   ├── fingerprint.py   stable identity across scans (ignores line shifts, versions)
 │   └── ingest.py        dedupe, new / fixed / reopened, triage kept across rescans
+├── api/ratelimit.py     failed-login throttling (per email and per IP)
 ├── ai/
 │   ├── gateway.py       provider-agnostic calls: cache, concurrency limit, retries, usage
 │   └── providers.py     OpenAI-compatible provider, Redis cache, DB usage recorder
@@ -44,6 +48,15 @@ jovian/
 - **Scans:** `POST /projects/{id}/scans` returns `202` immediately; the worker claims the scan
   atomically (duplicate deliveries are ignored), runs it in its own workspace and streams
   progress to `GET /scans/{id}/events` (SSE).
+- **Scan sources:** `config.source` is `{"type": "repo", "url"?, "branch"?}` (defaults to the project's
+  repo) or `{"type": "upload", "upload_id"}` from `POST /projects/{id}/uploads`. HTTPS only; hosts that
+  resolve to private addresses are refused. Private repos: send `access_token` with the scan request —
+  it is held in Redis for one use and never stored in Postgres, scan config, task arguments or logs.
+- **SCA:** Trivy (pinned v0.77.0, checksum-verified) scans every manifest/lockfile. One finding per
+  (CVE, package, manifest), listing every installed version. `extra` carries `fixed_version`, `purl`,
+  `epss`, `epss_percentile`, `kev`. SBOM: `GET /scans/{id}/sbom`. Filter known-exploited issues with
+  `?kev=true`. The first scan downloads Trivy's database into the `trivy_cache` volume (~2–3 min).
+- **Login throttling:** 10 failures per email / 50 per IP in 15 minutes -> `429` with `Retry-After`.
 - **Findings:** one row per issue per project (`fingerprint`). A full rescan marks missing active
   findings `fixed`; a fixed finding that reappears is reopened; `false_positive` /
   `accepted_risk` (reason required) survive rescans.

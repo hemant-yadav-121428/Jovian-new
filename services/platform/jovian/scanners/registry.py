@@ -3,10 +3,13 @@ from jovian.config import get_settings
 from jovian.models.enums import Engine
 from jovian.scanners.base import Scanner
 from jovian.scanners.demo import DemoScanner
+from jovian.scanners.trivy_sca import TrivyScanner, trivy_available
 
 
 def available_scanners() -> dict[Engine, Scanner]:
     scanners: dict[Engine, Scanner] = {}
+    if trivy_available():
+        scanners[Engine.SCA] = TrivyScanner()
     if get_settings().enable_demo_scanner:
         scanners[Engine.DEMO] = DemoScanner()
     return scanners

@@ -23,6 +23,8 @@ class ScanTarget:
     default_branch: str | None
     target_url: str | None
     config: dict[str, Any]
+    # Checked-out code for scanners with ``needs_source = True`` (prepared by the runner).
+    source_path: Path | None = None
 
 
 @dataclass
@@ -69,5 +71,7 @@ class ScanResult:
 
 class Scanner(Protocol):
     engine: Engine
+    # True if the runner must clone the repo / extract the upload before run().
+    needs_source: bool
 
     def run(self, target: ScanTarget, ctx: ScanContext) -> ScanResult: ...

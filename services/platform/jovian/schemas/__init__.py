@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, SecretStr, field_validator
 
 from jovian.models.enums import Engine, FindingStatus, Role, ScanStatus, ScanTrigger, Severity
 
@@ -107,7 +107,20 @@ class ProjectOut(ORM):
 # --------------------------------------------------------------------------- scans
 class ScanIn(BaseModel):
     engine: Engine
+    # For engines that scan code: {"source": {"type": "repo", "url"?, "branch"?}}
+    # or {"source": {"type": "upload", "upload_id": "..."}}. Defaults to the project's repo.
     config: dict[str, Any] = Field(default_factory=dict)
+    # Write-only token for private repositories. Never stored in the database or returned.
+    access_token: SecretStr | None = Field(default=None, max_length=1000)
+
+
+class UploadOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    filename: str
+    size_bytes: int
+    sha256: str
+    created_at: datetime
 
 
 class ScanOut(ORM):
@@ -142,6 +155,8 @@ class FindingOut(ORM):
     location: dict[str, Any]
     evidence: str | None
     remediation: str | None
+    # Engine details, e.g. fixed_version, purl, epss, epss_percentile, kev, kev_details
+    extra: dict[str, Any]
     fingerprint: str
     status: FindingStatus
     status_reason: str | None

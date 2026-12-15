@@ -26,6 +26,7 @@ def list_findings(
     engine: Annotated[list[Engine] | None, Query()] = None,
     scan_id: uuid.UUID | None = None,
     new_only: bool = False,
+    kev: bool | None = None,
     q: str | None = None,
     page: int = 1,
     size: int = 50,
@@ -44,6 +45,9 @@ def list_findings(
         if new_only:
             seen = seen.where(ScanFinding.is_new.is_(True))
         query = query.where(Finding.id.in_(seen))
+    if kev is not None:
+        query = query.where(Finding.extra["kev"].as_boolean().is_(kev) if kev else
+                            Finding.extra["kev"].as_boolean().is_not(True))
     if q:
         like = f"%{q.strip()[:200]}%"
         query = query.where(Finding.title.ilike(like) | Finding.rule_id.ilike(like))

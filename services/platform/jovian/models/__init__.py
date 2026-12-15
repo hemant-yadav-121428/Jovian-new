@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     Float,
@@ -110,6 +111,20 @@ class Project(IdMixin, TimestampMixin, Base):
     repo_url: Mapped[str | None] = mapped_column(String(1000))
     default_branch: Mapped[str | None] = mapped_column(String(200))
     target_url: Mapped[str | None] = mapped_column(String(1000))
+
+
+class Upload(IdMixin, Base):
+    """A ZIP of source code uploaded for scanning. The file lives in ``upload_dir``."""
+
+    __tablename__ = "uploads"
+
+    project_id: Mapped[uuid.UUID] = _fk("projects.id")
+    uploaded_by_id: Mapped[uuid.UUID | None] = _fk("users.id", ondelete="SET NULL", nullable=True)
+    filename: Mapped[str] = mapped_column(String(300), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_name: Mapped[str] = mapped_column(String(100), nullable=False)  # file name inside upload_dir
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class Scan(IdMixin, TimestampMixin, Base):
@@ -229,5 +244,6 @@ __all__ = [
     "Project",
     "Scan",
     "ScanFinding",
+    "Upload",
     "User",
 ]

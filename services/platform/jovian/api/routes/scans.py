@@ -5,18 +5,21 @@ from collections.abc import AsyncIterator
 import redis.asyncio as aioredis
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
 
 from jovian.api.deps import DB, CurrentUser, audit, project_for, scan_for
 from jovian.config import get_settings
 from jovian.db import SessionLocal
-from jovian.models import Scan
+from jovian.models import Project, Scan, Upload
 from jovian.models.enums import Role, ScanStatus, ScanTrigger
 from jovian.scanners.registry import available_scanners
 from jovian.scans import events
 from jovian.scans.runner import scan_event
+from jovian.scans.secrets import store_source_token
 from jovian.schemas import Page, ScanIn, ScanOut
+from jovian.sources import SourceError, validate_repo_url
 
 router = APIRouter(tags=["scans"])
 
@@ -29,25 +32,77 @@ def list_engines(user: CurrentUser) -> list[str]:
     return [e.value for e in available_scanners()]
 
 
+_SECRET_KEYS = {"token", "access_token", "password", "secret", "api_key", "apikey", "pat"}
+
+
+def _has_secret_keys(value: object) -> bool:
+    if isinstance(value, dict):
+        return any(str(k).lower() in _SECRET_KEYS or _has_secret_keys(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_has_secret_keys(v) for v in value)
+    return False
+
+
+def _unprocessable(detail: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail)
+
+
+def _validated_source(db: Session, project: Project, config: dict) -> dict:
+    """Check the scan source up front so bad input fails fast instead of in the worker."""
+    src = config.get("source") or {"type": "repo"}
+    if not isinstance(src, dict):
+        raise _unprocessable("config.source must be an object")
+    kind = src.get("type", "repo")
+    if kind == "repo":
+        url = src.get("url") or project.repo_url
+        if not url:
+            raise _unprocessable("No repository: set the project's repo_url, pass source.url, or upload a ZIP")
+        try:
+            validate_repo_url(url)
+        except SourceError as e:
+            raise _unprocessable(str(e)) from None
+        return {"type": "repo", "url": src.get("url"), "branch": src.get("branch")}
+    if kind == "upload":
+        try:
+            upload = db.get(Upload, uuid.UUID(str(src.get("upload_id"))))
+        except ValueError:
+            upload = None
+        if upload is None or upload.project_id != project.id:
+            raise _unprocessable("Upload not found for this project")
+        return {"type": "upload", "upload_id": str(upload.id)}
+    raise _unprocessable("source.type must be 'repo' or 'upload'")
+
+
 @router.post("/projects/{project_id}/scans", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED)
 def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: CurrentUser, db: DB) -> ScanOut:
     project = project_for(db, user, project_id, Role.MEMBER)
-    if body.engine not in available_scanners():
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Engine '{body.engine.value}' is not available")
+    scanner = available_scanners().get(body.engine)
+    if scanner is None:
+        raise _unprocessable(f"Engine '{body.engine.value}' is not available")
+    if _has_secret_keys(body.config):
+        raise _unprocessable("Don't put credentials in config; use access_token")
+    config = dict(body.config)
+    if getattr(scanner, "needs_source", False):
+        config["source"] = _validated_source(db, project, config)
+
     scan = Scan(
         project_id=project.id,
         engine=body.engine,
         status=ScanStatus.QUEUED,
         trigger=ScanTrigger.MANUAL,
         requested_by_id=user.id,
-        config=body.config,
+        config=config,
         status_message="Queued",
     )
     db.add(scan)
     db.flush()
     audit(db, request, "scan.start", actor=user, organization_id=project.organization_id,
-          target_type="scan", target_id=scan.id, data={"engine": body.engine.value})
+          target_type="scan", target_id=scan.id,
+          data={"engine": body.engine.value, "private_repo_token": body.access_token is not None})
     db.commit()
+
+    if body.access_token is not None and getattr(scanner, "needs_source", False):
+        store_source_token(scan.id, body.access_token.get_secret_value())
 
     from jovian.worker.celery_app import run_scan
 
@@ -69,6 +124,20 @@ def list_scans(project_id: uuid.UUID, user: CurrentUser, db: DB, page: int = 1, 
 @router.get("/scans/{scan_id}", response_model=ScanOut)
 def get_scan(scan_id: uuid.UUID, user: CurrentUser, db: DB) -> ScanOut:
     return ScanOut.model_validate(scan_for(db, user, scan_id))
+
+
+@router.get("/scans/{scan_id}/sbom")
+def get_sbom(scan_id: uuid.UUID, user: CurrentUser, db: DB) -> JSONResponse:
+    """CycloneDX SBOM produced by an SCA scan."""
+    scan = scan_for(db, user, scan_id)
+    sbom = (scan.artifacts or {}).get("sbom")
+    if sbom is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This scan has no SBOM")
+    return JSONResponse(
+        sbom,
+        media_type="application/vnd.cyclonedx+json",
+        headers={"Content-Disposition": f'attachment; filename="sbom-{scan_id}.cdx.json"'},
+    )
 
 
 @router.post("/scans/{scan_id}/cancel", response_model=ScanOut)

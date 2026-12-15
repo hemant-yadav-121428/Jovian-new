@@ -246,14 +246,24 @@ Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one dev
 - [x] Demo scanner proving the pipeline end to end.
 - [x] CI pipeline (`.github/workflows/ci.yml`, GitHub Actions): platform lint + tests with Postgres/Redis, frontend build,
       legacy compile check. Repository moved to GitHub (private) on 2026-12-15 with secrets stripped from history.
-- [ ] **Still open in Phase 1:** confirm the first GitHub Actions run passes; login rate limiting;
+- [ ] **Still open in Phase 1:** confirm the first GitHub Actions run passes; ~~login rate limiting~~ (done in Phase 2);
       email verification and password reset; organization member invites; AI budget limits per org.
 
 **Verified 2026-12-15:** 41 tests (auth, tenant isolation, roles, scan lifecycle, rescans, cancellation,
 fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → Redis SSE → Postgres succeeded.
 
 ### Phase 2 — Engines on the plugin interface (L, one engine at a time)
-1. [ ] **SCA** with Trivy/OSV + SBOM (quickest win).
+1. [x] **SCA** with Trivy + SBOM — done 2026-12-15 in `services/platform`:
+   - [x] Source input for all engines: git clone (GitHub, GitLab, Azure DevOps, any HTTPS git; branch choice;
+         private repos via one-time token) and ZIP upload; HTTPS-only, no private hosts, safe extraction, size limits.
+   - [x] Trivy over every lockfile; one finding per CVE/package/manifest with all installed versions; fix versions.
+   - [x] CycloneDX SBOM per scan (`GET /scans/{id}/sbom`).
+   - [x] EPSS + CISA KEV enrichment (pulled forward from §10.10), cached daily; `?kev=true` filter.
+   - [x] Login rate limiting (open Phase 1 item).
+   - **Verified live:** 50 CVEs from pinned vulnerable Python deps; upgrading PyYAML marked exactly its 2 CVEs
+     fixed; real clone + scan of OWASP NodeGoat (96 findings). 84 tests pass.
+   - [ ] Still open: license detection/policy; reachability (§10.1); upload retention/cleanup; move SBOMs to
+         object storage; retire the legacy `services/sca` once the frontend uses the platform API.
 2. [ ] **SAST** with Semgrep + gitleaks baseline, then AI triage/explanations.
 3. [ ] **DAST** with ZAP + nuclei, target verification, scope and rate limits.
 4. [ ] **Threat Modeling** ported onto the AI gateway; editable model.

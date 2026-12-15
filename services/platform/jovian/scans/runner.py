@@ -3,19 +3,23 @@ import logging
 import shutil
 import traceback
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import update
+from sqlalchemy.orm import Session
 
 from jovian.config import get_settings
 from jovian.db import SessionLocal
 from jovian.findings.ingest import ingest_findings
-from jovian.models import Project, Scan
+from jovian.models import Project, Scan, Upload
 from jovian.models.enums import ScanStatus
 from jovian.scanners.base import ScanCancelled, ScanContext, ScanTarget
 from jovian.scanners.registry import get_scanner
 from jovian.scans import events
+from jovian.scans.secrets import pop_source_token
+from jovian.sources import SourceError, clone_repo, extract_zip
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +49,31 @@ def _set_progress(scan_id: uuid.UUID, percent: int, message: str | None) -> None
 
 def _cancelled(scan_id: uuid.UUID) -> bool:
     return events.is_cancel_requested(scan_id)
+
+
+def prepare_source(db: Session, scan: Scan, project: Project, workspace: Path) -> Path:
+    """Clone the repo or extract the upload named in ``scan.config["source"]``."""
+    src = (scan.config or {}).get("source") or {"type": "repo"}
+    kind = src.get("type", "repo")
+    if kind == "upload":
+        try:
+            upload = db.get(Upload, uuid.UUID(str(src.get("upload_id"))))
+        except ValueError:
+            upload = None
+        if upload is None or upload.project_id != scan.project_id:
+            raise SourceError("Upload not found for this project")
+        return extract_zip(Path(get_settings().upload_dir) / upload.storage_name, workspace / "src")
+    if kind == "repo":
+        url = src.get("url") or project.repo_url
+        if not url:
+            raise SourceError("No repository: set the project's repo_url, pass source.url, or upload a ZIP")
+        return clone_repo(
+            url,
+            workspace / "src",
+            branch=src.get("branch") or project.default_branch,
+            token=pop_source_token(scan.id),
+        )
+    raise SourceError(f"Unknown source type '{kind}'")
 
 
 def execute_scan(scan_id: uuid.UUID | str) -> None:
@@ -86,6 +115,10 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
                 _is_cancelled=lambda: _cancelled(scan_id),
             )
             ctx.check_cancelled()
+            if getattr(scanner, "needs_source", False):
+                ctx.progress(2, "Fetching source code")
+                target = replace(target, source_path=prepare_source(db, scan, project, workspace))
+                ctx.check_cancelled()
             result = scanner.run(target, ctx)
             ctx.check_cancelled()
 
@@ -101,6 +134,13 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
             scan = db.get(Scan, scan_id)
             scan.status = ScanStatus.CANCELLED
             scan.status_message = "Cancelled"
+        except SourceError as e:  # user-fixable: clear message, no stack trace
+            db.rollback()
+            log.warning("Scan %s source problem: %s", scan_id, e)
+            scan = db.get(Scan, scan_id)
+            scan.status = ScanStatus.FAILED
+            scan.status_message = "Failed"
+            scan.error = str(e)[:2000]
         except Exception as e:  # noqa: BLE001 — any scanner failure fails the scan, not the worker
             db.rollback()
             log.error("Scan %s failed: %s\n%s", scan_id, e, traceback.format_exc())

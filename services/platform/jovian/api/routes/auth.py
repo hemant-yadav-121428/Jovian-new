@@ -12,6 +12,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from jovian.api import ratelimit
 from jovian.api.deps import DB, CurrentUser, audit
 from jovian.config import get_settings
 from jovian.models import AuthSession, Membership, Organization, User
@@ -105,14 +106,28 @@ def register(body: RegisterIn, request: Request, response: Response, db: DB) -> 
 
 @router.post("/login", response_model=AuthOut)
 def login(body: LoginIn, request: Request, response: Response, db: DB) -> AuthOut:
+    ip = request.client.host if request.client else None
+    wait = ratelimit.retry_after_seconds(body.email, ip)
+    if wait is not None:
+        audit(db, request, "user.login_throttled", target_type="email", data={"retry_after": wait})
+        db.commit()
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many failed sign-in attempts. Try again later.",
+            headers={"Retry-After": str(wait)},
+        )
+
     user = db.scalar(select(User).where(User.email == body.email))
     if user is None:
         verify_password(DUMMY_PASSWORD_HASH, body.password)  # equalize timing
+        ratelimit.record_failure(body.email, ip)
         raise INVALID_LOGIN
     if not verify_password(user.password_hash, body.password) or not user.is_active:
+        ratelimit.record_failure(body.email, ip)
         audit(db, request, "user.login_failed", actor=user, target_type="user", target_id=user.id)
         db.commit()
         raise INVALID_LOGIN
+    ratelimit.clear_failures(body.email, ip)
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(body.password)
     user.last_login_at = datetime.now(UTC)

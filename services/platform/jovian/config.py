@@ -28,6 +28,33 @@ class Settings(BaseSettings):
     celery_eager: bool = False  # run tasks inline (tests)
     enable_demo_scanner: bool = True
 
+    # --- scan sources (repo clone / ZIP upload) ---
+    upload_dir: str = "/data/uploads"
+    max_upload_mb: int = 200
+    max_extracted_mb: int = 1024
+    max_zip_entries: int = 50_000
+    max_repo_mb: int = 1024
+    clone_timeout_seconds: int = 300
+    # Dev only: allow cloning from private/loopback addresses (e.g. a local Gitea).
+    allow_private_source_hosts: bool = False
+    source_token_ttl_seconds: int = 2 * 3600
+
+    # --- SCA (Trivy) ---
+    trivy_path: str = "trivy"
+    trivy_cache_dir: str = "/data/trivy-cache"
+    trivy_timeout_seconds: int = 900
+
+    # --- threat intel enrichment (EPSS, CISA KEV) ---
+    enable_intel: bool = True
+    epss_api_url: str = "https://api.first.org/data/v1/epss"
+    kev_feed_url: str = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    intel_cache_seconds: int = 24 * 3600
+
+    # --- login rate limiting ---
+    login_max_failures_per_email: int = 10
+    login_max_failures_per_ip: int = 50
+    login_failure_window_seconds: int = 15 * 60
+
     # --- AI gateway ---
     ai_base_url: str = "https://openrouter.ai/api/v1"
     ai_api_key: str | None = None

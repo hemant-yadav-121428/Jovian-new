@@ -45,6 +45,7 @@ SAMPLES: dict[str, FindingData] = {
 
 class DemoScanner:
     engine = Engine.DEMO
+    needs_source = False
 
     def run(self, target: ScanTarget, ctx: ScanContext) -> ScanResult:
         cfg = target.config

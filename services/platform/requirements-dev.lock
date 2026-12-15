@@ -191,6 +191,10 @@ python-dotenv==1.2.4
     #   -c requirements.lock
     #   pydantic-settings
     #   uvicorn
+python-multipart==0.0.34
+    # via
+    #   -c requirements.lock
+    #   -r requirements.in
 pyyaml==6.0.5
     # via
     #   -c requirements.lock

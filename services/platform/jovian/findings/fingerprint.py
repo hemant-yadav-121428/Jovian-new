@@ -43,11 +43,15 @@ def _location_identity(loc: dict) -> dict:
             "parameter": loc.get("parameter"),
         }
     if kind == "package":
-        return {
+        identity = {
             "kind": "package",
             "ecosystem": str(loc.get("ecosystem", "")).lower(),
             "name": str(loc.get("name", "")).lower(),
         }
+        if loc.get("manifest"):
+            # Same package in two lockfiles of a monorepo = two deployables, two findings.
+            identity["manifest"] = _norm_path(str(loc["manifest"]))
+        return identity
     if kind == "component":
         return {"kind": "component", "name": str(loc.get("name", "")).strip().lower()}
     return {"kind": kind or "unknown", **{k: loc[k] for k in sorted(loc) if k != "kind"}}

@@ -67,6 +67,7 @@ services:
     command: sh -c "alembic upgrade head && uvicorn jovian.api.main:app --host 0.0.0.0 --port 8100 --reload"
     volumes:
       - ./services/platform:/app
+      - platform_uploads:/data/uploads
     ports:
       - "8100:8100"
     env_file:
@@ -92,6 +93,8 @@ services:
     command: celery -A jovian.worker.celery_app worker --loglevel=INFO --concurrency=4
     volumes:
       - ./services/platform:/app
+      - platform_uploads:/data/uploads
+      - trivy_cache:/data/trivy-cache
     env_file:
       - .env
     environment:
@@ -215,6 +218,8 @@ networks:
 volumes:
   mongo_data:
   postgres_data:
+  platform_uploads:
+  trivy_cache:
   sca_dependency_cache:
   sca_uploads:
   sca_reports:

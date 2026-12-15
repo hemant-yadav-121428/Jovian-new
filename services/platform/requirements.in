@@ -1,5 +1,6 @@
 # Runtime dependencies (compile to requirements.lock — see README)
 fastapi
+python-multipart
 uvicorn[standard]
 sqlalchemy>=2.0
 psycopg[binary]

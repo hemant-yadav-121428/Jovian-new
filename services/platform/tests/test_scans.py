@@ -158,6 +158,8 @@ def test_events_stream_for_finished_scan():
     assert data["status"] == "succeeded" and data["progress"] == 100
 
 
-def test_engines_lists_demo():
+def test_engines_lists_available_scanners():
     client, _ = register()
-    assert client.get("/api/v1/engines").json() == ["demo"]
+    engines = client.get("/api/v1/engines").json()
+    assert "demo" in engines
+    assert "sast" not in engines  # not built yet
