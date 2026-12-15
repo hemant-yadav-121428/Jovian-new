@@ -246,7 +246,7 @@ Sizes are relative (S ≈ days, M ≈ 1–2 weeks, L ≈ 3–5 weeks for one dev
 - [x] Demo scanner proving the pipeline end to end.
 - [x] CI pipeline (`.github/workflows/ci.yml`, GitHub Actions): platform lint + tests with Postgres/Redis, frontend build,
       legacy compile check. Repository moved to GitHub (private) on 2026-12-15 with secrets stripped from history.
-- [ ] **Still open in Phase 1:** confirm the first GitHub Actions run passes; ~~login rate limiting~~ (done in Phase 2);
+- [ ] **Still open in Phase 1:** ~~confirm GitHub Actions passes~~ (green 2026-12-15); ~~login rate limiting~~ (done in Phase 2);
       email verification and password reset; organization member invites; AI budget limits per org.
 
 **Verified 2026-12-15:** 41 tests (auth, tenant isolation, roles, scan lifecycle, rescans, cancellation,
