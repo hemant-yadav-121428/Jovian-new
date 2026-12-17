@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { Api, TrendPoint, errorMessage } from '../../api/api.service';
@@ -13,6 +14,30 @@ import { ProjectContext } from './project.page';
   imports: [RouterLink, SeverityBadge, StatusPill, DatePipe, TrendChart],
   template: `
     @if (ctx.summary(); as s) {
+      <div class="relative">
+      @if (scansLoaded() && !hasResults()) {
+        <!-- No results yet: everything below would read 0, so say what to do instead. -->
+        <div class="absolute inset-0 z-10 flex items-start justify-center rounded-xl bg-white/70 pt-24 backdrop-blur-sm dark:bg-slate-950/70">
+          <div class="j-card w-full max-w-md p-6 text-center shadow-lg" role="status">
+            @if (running(); as r) {
+              <div class="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div>
+              <p class="text-lg font-semibold">Your first scan is running</p>
+              <p class="j-muted mt-1">{{ engineLabel[r.engine] }} · {{ r.progress }}%{{ r.status_message ? ' · ' + r.status_message : '' }}</p>
+              <p class="j-muted mt-1 text-sm">Results will appear here when it finishes.</p>
+              <a class="j-btn-secondary mt-4 inline-flex" routerLink="../scans">Watch progress</a>
+            } @else {
+              <p class="text-lg font-semibold">Start by running a scan</p>
+              @if (lastFailed(); as f) {
+                <p class="mt-2 text-sm text-red-600 dark:text-red-400">The last scan ({{ engineLabel[f.engine] }}) failed{{ f.error ? ': ' + f.error : '.' }}</p>
+              } @else {
+                <p class="j-muted mt-1">Scans run when you start them. Pick what to check — code, dependencies, the website or a threat model —
+                  and the issues, trends and reports will show up here.</p>
+              }
+              <a class="j-btn-primary mt-4 inline-flex" routerLink="../scans" [queryParams]="{ new: 1 }">Start a scan</a>
+            }
+          </div>
+        </div>
+      }
       <div class="grid gap-4 md:grid-cols-4">
         <div class="j-card p-5">
           <div class="j-muted">Open issues</div>
@@ -72,8 +97,12 @@ import { ProjectContext } from './project.page';
                 <span class="j-muted">{{ scan.created_at | date: 'short' }}</span><j-status [value]="scan.status" />
               </span>
             </div>
-          } @empty { <p class="j-muted">No scans yet.</p> }
+          } @empty {
+            @if (scansError()) { <p class="text-sm text-red-600 dark:text-red-400">Couldn't load scans. Reload the page to try again.</p> }
+            @else { <p class="j-muted">No scans yet.</p> }
+          }
         </div>
+      </div>
       </div>
     } @else {
       <p class="j-muted">Loading…</p>
@@ -85,7 +114,18 @@ export class OverviewTab implements OnInit {
   private api = inject(Api);
   protected severities: Severity[] = SEVERITIES;
   protected engineLabel = ENGINE_LABEL;
+  private destroyRef = inject(DestroyRef);
   protected recent = signal<Scan[]>([]);
+  protected scansLoaded = signal(false);
+  protected scansError = signal(false);
+  /** Results exist once any scan has succeeded (even one that found nothing). */
+  protected hasResults = computed(() => this.recent().some((s) => s.status === 'succeeded'));
+  protected running = computed(() => this.recent().find((s) => s.status === 'running' || s.status === 'queued') ?? null);
+  protected lastFailed = computed(() => {
+    const last = this.recent()[0];
+    return last && last.status === 'failed' ? last : null;
+  });
+  private watching = new Set<string>();
   protected trend = signal<TrendPoint[]>([]);
   protected busy = signal(false);
   protected reportError = signal<string | null>(null);
@@ -104,8 +144,38 @@ export class OverviewTab implements OnInit {
     const id = this.ctx.project()?.id;
     if (!id) return;
     this.ctx.refreshSummary(id);
-    this.api.scans(id).subscribe((page) => this.recent.set(page.items.slice(0, 6)));
+    this.loadScans(id);
     this.api.findingsTrend(id).subscribe((t) => this.trend.set(t));
+  }
+
+  private loadScans(id: string): void {
+    this.api.scans(id).subscribe({
+      next: (page) => {
+        this.recent.set(page.items.slice(0, 6));
+        this.scansError.set(false);
+        this.scansLoaded.set(true);
+        // Keep the overlay's progress live, and refresh the page data when a scan finishes.
+        page.items.filter((s) => s.status === 'running' || s.status === 'queued').forEach((s) => this.watch(id, s.id));
+      },
+      error: () => this.scansError.set(true), // not "no scans": the overlay stays hidden too
+    });
+  }
+
+  private watch(projectId: string, scanId: string): void {
+    if (this.watching.has(scanId)) return;
+    this.watching.add(scanId);
+    const done = () => {
+      this.watching.delete(scanId);
+      this.ctx.refreshSummary(projectId);
+      this.loadScans(projectId);
+      this.api.findingsTrend(projectId).subscribe((t) => this.trend.set(t));
+    };
+    this.api.scanEvents(scanId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (ev) => this.recent.update((list) =>
+        list.map((s) => (s.id === scanId ? { ...s, status: ev.status, progress: ev.progress, status_message: ev.message } : s))),
+      complete: done,
+      error: done,
+    });
   }
 
   report(kind: 'pdf'): void {

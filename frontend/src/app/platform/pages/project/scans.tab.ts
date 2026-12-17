@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { Api, errorMessage } from '../../api/api.service';
 import { ENGINE_LABEL, Scan } from '../../api/types';
@@ -75,6 +75,7 @@ export class ScansTab implements OnInit {
   protected api = inject(Api);
   private ctx = inject(ProjectContext);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
   protected label = ENGINE_LABEL;
   protected scans = signal<Scan[]>([]);
   protected showNew = signal(false);
@@ -83,6 +84,8 @@ export class ScansTab implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    // "Start a scan" on the overview links here with ?new=1: open the form straight away.
+    if (this.route.snapshot.queryParamMap.get('new')) this.showNew.set(true);
   }
 
   load(): void {

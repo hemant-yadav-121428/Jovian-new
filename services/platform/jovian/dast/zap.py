@@ -1,4 +1,5 @@
 """Minimal client for the ZAP daemon's JSON API (only what DAST needs)."""
+import http.client
 import json
 import re
 import time
@@ -21,18 +22,30 @@ class ZapClient:
         self.key = api_key if api_key is not None else settings.zap_api_key
         self.timeout = timeout
 
+    # Read-only ("view") calls are safe to repeat: a busy ZAP sometimes cuts a large response short.
+    VIEW_ATTEMPTS = 3
+    RETRY_DELAY_SECONDS = 2.0
+
     def call(self, component: str, kind: str, name: str, **params) -> dict:
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
         url = f"{self.base}/JSON/{component}/{kind}/{name}/?{query}"
-        req = urllib.request.Request(url, headers={"X-ZAP-API-Key": self.key or ""})  # noqa: S310 — internal ZAP URL
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310 — internal ZAP URL
-                return json.loads(resp.read() or b"{}")
-        except urllib.error.HTTPError as e:
-            body = e.read().decode(errors="replace")[:300]
-            raise ZapError(f"ZAP {component}.{name} failed: HTTP {e.code} {body}") from None
-        except (urllib.error.URLError, OSError) as e:
-            raise ZapError(f"ZAP is unreachable at {self.base}: {e}") from None
+        attempts = self.VIEW_ATTEMPTS if kind == "view" else 1
+        for attempt in range(1, attempts + 1):
+            req = urllib.request.Request(url, headers={"X-ZAP-API-Key": self.key or ""})  # noqa: S310 — internal ZAP URL
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310 — internal ZAP URL
+                    return json.loads(resp.read() or b"{}")
+            except urllib.error.HTTPError as e:
+                body = e.read().decode(errors="replace")[:300]
+                raise ZapError(f"ZAP {component}.{name} failed: HTTP {e.code} {body}") from None
+            except (http.client.IncompleteRead, json.JSONDecodeError) as e:
+                problem = f"ZAP {component}.{name} sent an incomplete response ({type(e).__name__})"
+            except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+                problem = f"ZAP is unreachable at {self.base}: {e}"
+            if attempt == attempts:
+                raise ZapError(problem + (f" after {attempts} attempts" if attempts > 1 else ""))
+            time.sleep(self.RETRY_DELAY_SECONDS * attempt)
+        raise AssertionError("unreachable")
 
     # --------------------------------------------------------------- setup
     def version(self) -> str:
@@ -112,7 +125,7 @@ class ZapClient:
     def urls(self, base: str) -> list[str]:
         return list(self.call("core", "view", "urls", baseurl=base).get("urls", []))
 
-    def alerts(self, base: str, page: int = 500) -> list[dict]:
+    def alerts(self, base: str, page: int = 100) -> list[dict]:  # ~120 KB per page; 500 was ~600 KB
         out, start = [], 0
         while True:
             batch = self.call(

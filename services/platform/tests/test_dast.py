@@ -389,3 +389,52 @@ def test_zap_busy_lock_is_respected(dast, db):
 def test_user_row_exists(db):  # sanity: fixture users are real rows
     _, body = register()
     assert db.get(User, uuid.UUID(body["user"]["id"])) is not None
+
+
+def test_zap_view_calls_retry_cut_off_responses(monkeypatch):
+    import http.client
+    import io as _io
+
+    from jovian.dast import zap as zap_module
+
+    calls = []
+
+    class Resp(_io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(req, timeout):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            raise http.client.IncompleteRead(b"{", 100)
+        return Resp(b'{"alerts": [{"pluginId": "1"}]}')
+
+    monkeypatch.setattr(zap_module.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(zap_module.ZapClient, "RETRY_DELAY_SECONDS", 0)
+    client = zap_module.ZapClient(base_url="http://zap.invalid", api_key="k")
+    assert client.alerts("http://site") == [{"pluginId": "1"}]
+    assert len(calls) == 2 and "count=100" in calls[0]
+
+
+def test_zap_actions_are_not_retried(monkeypatch):
+    import http.client
+
+    import pytest
+
+    from jovian.dast import zap as zap_module
+
+    calls = []
+
+    def fake_urlopen(req, timeout):
+        calls.append(req.full_url)
+        raise http.client.IncompleteRead(b"", 10)
+
+    monkeypatch.setattr(zap_module.urllib.request, "urlopen", fake_urlopen)
+    client = zap_module.ZapClient(base_url="http://zap.invalid", api_key="k")
+    with pytest.raises(zap_module.ZapError, match="incomplete response"):
+        client.new_session()
+    assert len(calls) == 1
+

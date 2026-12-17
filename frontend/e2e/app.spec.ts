@@ -41,9 +41,13 @@ test('project → demo scan → findings → triage → overview → CSV export'
   await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.getByRole('heading', { name: 'E2E shop' })).toBeVisible();
 
-  // Scan
-  await page.getByRole('link', { name: 'Scans', exact: true }).click();
-  await page.getByRole('button', { name: 'New scan' }).click();
+  // A new project has no results: the overview says to start a scan (scans are always started by hand).
+  await expect(page.getByText('Start by running a scan')).toBeVisible();
+  await page.screenshot({ path: 'test-results/overview-no-scans.png' });
+  await page.getByRole('link', { name: 'Start a scan' }).click();
+
+  // Scan: the button opens the New scan form directly
+  await expect(page.getByRole('heading', { name: 'New scan' })).toBeVisible();
   await page.getByRole('radio', { name: /^Demo/ }).check();
   await page.getByRole('button', { name: 'Start scan' }).click();
   const issues = page.getByRole('link', { name: /^3 issues/ });
@@ -67,6 +71,7 @@ test('project → demo scan → findings → triage → overview → CSV export'
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
   const openCount = page.getByText('Open issues', { exact: true }).locator('xpath=following-sibling::*[1]');
   await expect(openCount).toHaveText('2');
+  await expect(page.getByText('Start by running a scan')).toHaveCount(0); // overlay gone once there are results
   await expect(page.getByRole('img', { name: /Open issues per week/ })).toBeVisible();
 
   // Export
