@@ -3,6 +3,7 @@ import { Component, Injectable, OnInit, inject, input, signal } from '@angular/c
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { API, Api } from '../../api/api.service';
+import { AuthService } from '../../auth/auth.service';
 import { Engine, Project } from '../../api/types';
 
 export interface FindingsSummary {
@@ -18,6 +19,7 @@ export interface FindingsSummary {
 export class ProjectContext {
   private api = inject(Api);
   private http = inject(HttpClient);
+  private auth = inject(AuthService);
   readonly project = signal<Project | null>(null);
   readonly engines = signal<Engine[]>([]);
   readonly summary = signal<FindingsSummary | null>(null);
@@ -25,7 +27,11 @@ export class ProjectContext {
 
   load(id: string): void {
     this.api.project(id).subscribe({
-      next: (p) => this.project.set(p),
+      next: (p) => {
+        this.project.set(p);
+        // Opened from a link into another of the user's workspaces: make that the current one.
+        if (this.auth.org()?.organization_id !== p.organization_id) this.auth.selectOrg(p.organization_id);
+      },
       error: () => this.error.set('Project not found or you no longer have access.'),
     });
     this.api.engines().subscribe((e) => this.engines.set(e));

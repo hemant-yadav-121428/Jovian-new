@@ -25,10 +25,11 @@ import { ThemeService } from '../shared/theme.service';
           </nav>
           <div class="ml-auto flex items-center gap-3">
             @if (auth.memberships().length > 1) {
-              <select class="j-input w-auto py-1.5" aria-label="Organization"
-                      [value]="auth.org()?.organization_id" (change)="switchOrg($event)">
+              <!-- [selected] per option, not [value] on the select: the options don't exist yet when a
+                   select-level value is applied, and the browser then shows the first one. -->
+              <select class="j-input w-auto py-1.5" aria-label="Organization" (change)="switchOrg($event)">
                 @for (m of auth.memberships(); track m.organization_id) {
-                  <option [value]="m.organization_id">{{ m.organization_name }}</option>
+                  <option [value]="m.organization_id" [selected]="m.organization_id === auth.org()?.organization_id">{{ m.organization_name }}</option>
                 }
               </select>
             } @else {
