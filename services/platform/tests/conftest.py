@@ -14,6 +14,8 @@ os.environ["JOVIAN_DATABASE_URL"] = TEST_DB_URL
 os.environ["JOVIAN_REDIS_URL"] = TEST_REDIS_URL
 os.environ["JOVIAN_CELERY_EAGER"] = "true"
 os.environ["JOVIAN_ENABLE_DEMO_SCANNER"] = "true"
+# Never call a real model from tests (cost, quota, data leaving the machine): AI tests use fakes.
+os.environ["JOVIAN_AI_API_KEY"] = ""
 os.environ["JOVIAN_JWT_SECRET"] = "test-secret-" + "x" * 40
 os.environ["JOVIAN_WORKSPACE_DIR"] = "/tmp/jovian-test-workspaces"  # noqa: S108
 

@@ -162,7 +162,7 @@ def test_engines_lists_available_scanners():
     client, _ = register()
     engines = client.get("/api/v1/engines").json()
     assert "demo" in engines
-    assert "threat_model" not in engines  # not built yet
+    assert "threat_model" not in engines  # needs an AI key; tests never have one
 
 
 def test_findings_summary():

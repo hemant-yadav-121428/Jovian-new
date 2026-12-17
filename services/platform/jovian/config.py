@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     ai_base_url: str = "https://openrouter.ai/api/v1"
     ai_api_key: str | None = None
     ai_default_model: str = "openai/gpt-4o-mini"
+    # Thinking models (e.g. Gemini 3.x) spend tokens reasoning before answering; "low" keeps them fast and
+    # leaves room for the answer. Sent only when set (not every provider accepts it).
+    ai_reasoning_effort: str | None = None
     ai_max_concurrency: int = 4
     ai_cache_ttl_seconds: int = 7 * 24 * 3600
     ai_timeout_seconds: float = 120.0

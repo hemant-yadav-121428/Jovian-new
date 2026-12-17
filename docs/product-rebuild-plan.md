@@ -275,8 +275,10 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
          code fenced as untrusted data, strict output schema; advisory only. `?ai_verdict=` filter.
    - **Verified live:** NodeGoat 19 findings in 14 s (incl. its eval injection and a committed private key);
      DVPWA found its SQL injection and MD5 password hashing; rescan stable (0 new / 0 fixed). 100 tests pass.
-   - [ ] Still open: live AI-triage run (needs `JOVIAN_AI_API_KEY`); precision/recall benchmark (§8.2);
-         PR/diff mode; **rules licence before commercial launch** (see §8.2).
+   - [x] Live AI triage (2026-12-17, Gemini `gemini-3.5-flash-lite` on a free AI Studio key): NodeGoat, 10 most
+         severe issues reviewed at ~1 s each; flagged the bcrypt-hash and hand-written-CSRF-token hits as false
+         positives with sound reasons, confirmed the `eval(req.body)` code injection.
+   - [ ] Still open: precision/recall benchmark (§8.2); PR/diff mode; **rules licence before commercial launch** (see §8.2).
 3. [x] **DAST** — done 2026-12-15 in `services/platform`:
    - [x] Domain ownership verification per organization (DNS TXT covers subdomains, HTTP file exact host,
          90-day validity); targets re-checked at run time; no IPs / private hosts; lab exception for dev only.
@@ -302,7 +304,9 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
    - [x] STRIDE threats from a fixed 28-type catalogue with CWEs; invalid/duplicate threats dropped; risk from
          likelihood x impact; stable identity so rescans show new/fixed.
    - [x] Mermaid data-flow diagram (replaces PlantUML PNGs and the 85 MB icon set).
-   - [ ] Still open: live run with a real model; link threats to SAST/SCA/DAST findings (§10.1); design-time
+   - [x] Live run (2026-12-17, Gemini): NodeGoat in ~16 s of AI time, 10 threats matching its known flaws
+         (NoSQL injection, missing admin access control, mass assignment, insecure cookies, stored XSS, IDOR).
+   - [ ] Still open: link threats to SAST/SCA/DAST findings (§10.1); design-time
          modeling from docs (§10.2); retire legacy `core-api` threat modeling once the frontend moves.
 
 **Done when:** each engine passes its evaluation benchmark (§8.2) and writes unified findings.

@@ -121,3 +121,46 @@ def test_default_model_used_and_usage_failure_is_harmless():
 
     gw = AIGateway(provider=provider, default_model="m-default", record_usage=broken_recorder)
     assert gw.complete(REQ).model == "m-default"
+
+
+
+def _provider_returning(content, finish_reason="stop", effort=None, sent=None):
+    """A provider whose OpenAI client is replaced by a stub that records the call."""
+    from types import SimpleNamespace
+
+    from jovian.ai.providers import OpenAICompatibleProvider
+
+    def create(**kwargs):
+        if sent is not None:
+            sent.append(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=content), finish_reason=finish_reason)],
+            model="m",
+            usage=SimpleNamespace(prompt_tokens=3, completion_tokens=2),
+        )
+
+    provider = OpenAICompatibleProvider("http://x.invalid/v1", "k", 5, reasoning_effort=effort)
+    provider._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    return provider
+
+
+def test_provider_sends_reasoning_effort_only_when_set():
+    from jovian.ai.gateway import AIRequest
+
+    sent = []
+    request = AIRequest(purpose="t", messages=[{"role": "user", "content": "hi"}])
+    _provider_returning("{}", sent=sent).complete(request, "m")
+    _provider_returning("{}", effort="low", sent=sent).complete(request, "m")
+    assert "reasoning_effort" not in sent[0]
+    assert sent[1]["reasoning_effort"] == "low"
+
+
+def test_provider_rejects_empty_answers():
+    import pytest
+
+    from jovian.ai.gateway import AIRequest
+    from jovian.ai.providers import EmptyAIResponseError
+
+    request = AIRequest(purpose="t", messages=[{"role": "user", "content": "hi"}])
+    with pytest.raises(EmptyAIResponseError, match="REASONING_EFFORT"):
+        _provider_returning(None, finish_reason="length").complete(request, "m")

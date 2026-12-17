@@ -12,13 +12,18 @@ from jovian.models import AIUsage
 log = logging.getLogger(__name__)
 
 
+class EmptyAIResponseError(RuntimeError):
+    """The model returned no answer (typically: it spent the whole token budget thinking)."""
+
+
 class OpenAICompatibleProvider:
     """Works with any OpenAI-compatible chat completions endpoint."""
 
-    def __init__(self, base_url: str, api_key: str, timeout: float) -> None:
+    def __init__(self, base_url: str, api_key: str, timeout: float, reasoning_effort: str | None = None) -> None:
         import openai
 
         self._openai = openai
+        self._reasoning_effort = reasoning_effort
         self._client = openai.OpenAI(base_url=base_url, api_key=api_key, timeout=timeout, max_retries=0)
 
     def complete(self, request: AIRequest, model: str) -> AIResponse:
@@ -30,6 +35,8 @@ class OpenAICompatibleProvider:
         }
         if request.json_output:
             kwargs["response_format"] = {"type": "json_object"}
+        if self._reasoning_effort:
+            kwargs["reasoning_effort"] = self._reasoning_effort
         try:
             resp = self._client.chat.completions.create(**kwargs)
         except (self._openai.RateLimitError, self._openai.APITimeoutError, self._openai.APIConnectionError) as e:
@@ -39,8 +46,14 @@ class OpenAICompatibleProvider:
                 raise TransientAIError(str(e)) from e
             raise
         usage = getattr(resp, "usage", None)
+        choice = resp.choices[0]
+        if not (choice.message.content or "").strip():
+            raise EmptyAIResponseError(
+                f"{model} returned an empty answer (finish reason: {choice.finish_reason}). If it is a thinking "
+                "model, set JOVIAN_AI_REASONING_EFFORT=low or allow more tokens."
+            )
         return AIResponse(
-            content=resp.choices[0].message.content or "",
+            content=choice.message.content,
             model=getattr(resp, "model", model) or model,
             prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
             completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
@@ -90,7 +103,7 @@ def get_gateway() -> AIGateway:
     if not s.ai_api_key:
         raise RuntimeError("JOVIAN_AI_API_KEY is not set")
     return AIGateway(
-        provider=OpenAICompatibleProvider(s.ai_base_url, s.ai_api_key, s.ai_timeout_seconds),
+        provider=OpenAICompatibleProvider(s.ai_base_url, s.ai_api_key, s.ai_timeout_seconds, s.ai_reasoning_effort),
         default_model=s.ai_default_model,
         cache=RedisCache(s.redis_url),
         cache_ttl_seconds=s.ai_cache_ttl_seconds,
