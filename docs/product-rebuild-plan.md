@@ -338,6 +338,22 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
 - [ ] Still open: frontend unit tests; send invite emails (today the admin copies the link); retire the old UI
       and `core-api` once teams have moved (team decision).
 
+### VAPT accuracy track — next focus (2026-12-17, see [`vapt-review.md`](vapt-review.md))
+Verdict: the vulnerability-assessment half is sound; the penetration-testing half (proof, logic flaws) and
+accuracy measurement are missing. In order:
+- [ ] 1. Accuracy benchmark: ground truth for Juice Shop, NodeGoat, DVPWA, WebGoat, OWASP Benchmark;
+      precision/recall per engine, nightly and before rule/prompt/model changes.
+- [ ] 2. Correlation: one "fix these first" list (dedupe across engines; severity x EPSS/KEV x reachability
+      x exposure, with reasons); CVSS 4.0 where possible.
+- [ ] 3. DAST proof: safe confirming payloads with evidence; OpenAPI/GraphQL import; login flows; ZAP per scan.
+- [ ] 4. SCA: reachability (govulncheck for Go, import-level then function-level for JS/Python); malicious
+      packages (OSV `MAL-`); licence policy; container images; alerts on new CVEs from stored SBOMs.
+- [ ] 5. Logic-flaw review (IDOR, missing authorization, mass assignment) guided by the threat model;
+      "suspected" until proved.
+- [ ] 6. Threat-model loop: threats linked to findings; ASVS requirements and test cases; fact-checks vs SBOM/DAST.
+- [ ] 7. VAPT-style report (scope, method, standards, evidence, reproduction, retest) and a retest button.
+- [ ] Later: AI-assisted pentest agent (strict scope, validated exploits, human sign-off).
+
 ### Phase 4 — Product features (M each)
 - [ ] Azure DevOps / GitHub PR integration, scheduled scans, notifications.
 - [ ] Jira / Azure Boards, SSO, MFA, audit log.

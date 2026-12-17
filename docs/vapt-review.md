@@ -1,0 +1,125 @@
+# VAPT review: are we testing applications the right way?
+
+Written 2026-12-17. Scope: the four engines (SAST, SCA, DAST, threat modeling) and how they add up to
+vulnerability assessment and penetration testing (VAPT). Account features are out of scope here.
+Industry figures below come from 2026 public sources; vendor numbers are marked as vendor claims.
+
+## 1. Short answer
+
+- **Vulnerability assessment (the "VA"): yes, done the right way, at the level of a good open-source stack.**
+  Each engine uses a proven scanner (OpenGrep + gitleaks, Trivy, ZAP + nuclei), findings are normalized,
+  deduplicated, tracked over time (new / fixed / reopened) and enriched (EPSS, CISA KEV, AI triage).
+- **Penetration testing (the "PT"): not yet.** A pentest *proves* issues by exploiting them, chains them,
+  and tests business logic (who can see whose data). We report what scanners *suspect*; only the AI triage
+  and active DAST come close to proof. Calling the product "VAPT" today oversells the PT half.
+- **Accuracy: unknown, because we don't measure it.** We have good anecdotes (NodeGoat, Juice Shop, DVPWA)
+  but no precision/recall numbers. Every serious vendor is judged on these numbers; we can't claim
+  "accurate" or prove that a change made things better without them.
+
+## 2. What's still open per engine
+
+| Engine | Done | Still open (most important first) |
+|---|---|---|
+| **SAST** | OpenGrep rules + gitleaks secrets; noise control; stable identity; AI triage (verdict, reason, fix) | Accuracy benchmark; cross-file taint (open-source engine mostly tracks data within one file); AI reviews only the top 10–50 issues; nothing finds **logic flaws** (IDOR, missing authorization); PR/diff mode; rules licence before selling |
+| **SCA** | Trivy over lockfiles; CycloneDX SBOM; EPSS + KEV; fix versions | **Reachability** (is the vulnerable code actually used?); **malicious packages**; licence policy; repos without lockfiles; container images; alert on new CVEs without rescanning |
+| **DAST** | ZAP + nuclei; passive/active; domain verification; browser crawl; one-time auth headers | **Proof of exploit** for findings; **API scanning** from OpenAPI/GraphQL; real **login flows** (forms, OAuth, token refresh); one ZAP shared by all scans; no business-logic testing |
+| **Threat model** | AI model from code; STRIDE catalogue (28 types); versioned and editable; Mermaid diagram | **Link threats to findings** (proved / mitigated); security requirements and test cases; design-time modeling from docs; per-PR change review; privacy (LINDDUN) and AI-app (OWASP LLM Top 10) threats; fact-checks (it called NodeGoat's MongoDB traffic "SQL") |
+| **Across all four** | One findings model, filters, exports, trend | **Correlation** into one risk-ranked list; consistent severity (CVSS 4.0); evidence and reproduction steps in reports; **retest** workflow; mapping to OWASP Top 10 / ASVS / WSTG |
+
+## 3. How the industry does it, and which approach wins
+
+| Area | Leading approaches (2026) | Best approach | Where we stand |
+|---|---|---|---|
+| **SAST** | Deterministic engines (CodeQL, Semgrep Pro, Checkmarx, Snyk Code); "AI-native" tools (Corgea, ZeroPath and others) using an LLM to find and filter issues | **Engine + LLM filter.** In a January 2026 study on the OWASP Benchmark, even the best engine (CodeQL) flagged 68% of the *safe* test cases, and adding LLM agents on top cut the false-positive rate from over 92% to 6.3% in the best setup. The LLM only judges what the engine found, so logic flaws need a separate review pass. | **Right architecture already** (engine + AI triage). Gaps: no measurement, limited AI coverage, no logic-flaw pass. |
+| **SCA** | Reachability (Endor Labs is seen as the leader; Snyk and Semgrep Supply Chain for fewer languages); malicious-package detection (Socket); EPSS/KEV | **CVE data + reachability + malicious-package detection.** Vendors claim reachability cuts noise by 90%+ (vendor figures). | Good base and EPSS/KEV already; missing reachability and malicious packages. |
+| **DAST** | Invicti "proof-based scanning" (confirms an issue by safely exploiting it); StackHawk API-first in CI; Burp Suite as the manual standard | **Proof plus API-first plus authenticated scanning.** Every tool reviewed fails at business logic, and coverage of undocumented APIs is partial everywhere. | Solid open-source base (same ZAP many tools wrap); missing proof, API import, login flows. |
+| **Pentest (the PT)** | Human pentesters with Burp; AI pentest agents (XBOW and many others) on public benchmarks | **Human-led, AI-assisted, every exploit validated.** Agent scores are mostly self-reported and swing a lot with the harness, so the industry pattern is: agents find and try, proof is checked, humans sign off. | Not present. A later, carefully scoped module. |
+| **Threat modeling** | ThreatModeler (bought IriusRisk; combined platform "Nexus"); threat-model-as-code (Threagile, OWASP pytm); AI tools reviewing each PR | **Continuous and linked:** model as code, a delta review on each meaningful change, requirements and tests generated from threats. | Unusual strength: AI builds the model from code, which most tools don't. Missing: links to findings, requirements and tests, PR deltas. |
+| **Putting it together (ASPM)** | Apiiro (risk graph), OX Security (exposure-based), Aikido (own scanners + dedupe; claims 95% fewer alerts, vendor figure) | **Correlate and rank:** dedupe across engines, then rank by severity × exploit likelihood × reachability × exposure, with a short reason. | Shared model and EPSS/KEV in place; no correlation yet. **This is the main win of having all four engines in one product.** |
+
+**Overall:** the best products don't win on a better scanner. They win by **proving** issues (proof-based DAST,
+reachability, exploit validation) and **ranking** them (correlation). Our architecture (open-source engines,
+one findings model, AI as a filter rather than the source of truth) matches that. What's missing is the
+proof and the ranking.
+
+## 4. Recommended improvements, in order
+
+### Step 1: Measure accuracy first (everything else depends on it)
+- Expected-findings lists ("ground truth") for Juice Shop, NodeGoat, DVPWA, WebGoat and the OWASP Benchmark,
+  plus known-vulnerable dependency manifests.
+- A harness that runs each engine and reports **precision** (how many of our findings are real) and
+  **recall** (how many real issues we found), per engine and per vulnerability class.
+- Run it nightly and before any rule, prompt or model change; fail the run on a drop.
+- Count triage feedback ("false positive", "accepted risk") as a live accuracy signal.
+
+### Step 2: One "fix these first" list (correlation)
+- Merge the same issue seen by several engines. For example, SAST SQL injection in `routes/search.js` plus
+  DAST SQL injection on `/rest/products/search`: one issue marked **confirmed by DAST**.
+- Risk score = severity × exploit likelihood (EPSS, KEV) × reachability × exposure (internet-facing,
+  confirmed by DAST), each with a one-line reason.
+- Use CVSS 4.0 vectors where we can, so severity means the same thing across engines.
+
+### Step 3: Make DAST prove things
+- **Validation pass:** for injection-type findings, re-send a safe confirming payload (a time-delay check for
+  SQL injection, a unique reflected marker for XSS) and attach the request and response as evidence. Mark the
+  issue **proved** or **unconfirmed**.
+- **API scanning:** import OpenAPI and GraphQL definitions so endpoints the crawler can't see get tested.
+- **Real logins:** form, token and OAuth login with a check that the session stays valid during the scan.
+- One ZAP per scan, so scans don't share state or wait for each other.
+
+### Step 4: Make SCA say what matters
+- **Reachability:** Go via `govulncheck` (call-level, official); JavaScript and Python start at import
+  level ("the vulnerable package is imported by your code"), then function level for the top advisories.
+- **Malicious packages:** check OpenSSF malicious-package advisories (OSV `MAL-` entries).
+- Licence detection with a per-project policy; container image scanning (Trivy already supports it).
+- Re-check stored SBOMs when new CVEs appear, without a rescan.
+
+### Step 5: Find logic flaws, guided by the threat model
+- An AI review pass over **routes and authorization checks** (who can read or change what), driven by the
+  threat model's data flows. This is where IDOR, missing access control and mass assignment live, and
+  where scanners are weakest.
+- Treat its output as "suspected, needs proof", never as a confirmed finding; feed it into DAST validation
+  where possible.
+
+### Step 6: Close the threat-model loop
+- Link each threat to the findings that prove or contradict it; show threats as **open / evidence found /
+  mitigated**.
+- Generate security requirements (mapped to OWASP ASVS) and test cases from threats; check them on later
+  scans.
+- Fact-check the model against what we already know: databases and frameworks from the SBOM, endpoints
+  from DAST.
+- Add LINDDUN (privacy) and OWASP LLM Top 10 threats where they apply.
+
+### Step 7: Reports that read like a VAPT report
+- Executive summary, scope and method (which engines, modes, dates), standard references (OWASP Top 10,
+  ASVS, WSTG test IDs, CWE), and for each issue: evidence, reproduction steps, fix and **retest status**.
+- A **retest** button: re-run only what's needed to confirm a fix.
+
+### Later: AI-assisted penetration testing
+An agent that tries to exploit suspected issues inside a strictly verified scope, with rate limits, a kill
+switch, a full action log and human sign-off. Only after steps 1–3 exist, so its results can be measured
+and proved like everything else.
+
+## 5. Things not to do
+- Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
+  breadth without accuracy is what makes alert-heavy tools unpopular.
+- Don't let the AI create findings on its own authority; it filters, explains and suggests, and proof
+  comes from evidence.
+- Don't quote vendor accuracy numbers as targets; set our own from the benchmark.
+
+## Sources
+- [Sifting the Noise: LLM agents in vulnerability false-positive filtering (arXiv, 2026)](https://arxiv.org/html/2601.22952v2)
+- [13 Best SAST Tools in 2026 (Corgea, vendor)](https://corgea.com/learn/best-sast-tools)
+- [SAST false positives 2026: what the evidence shows](https://www.cloudspress.com/sast-false-positives/)
+- [Endor Labs alternatives (reachability)](https://appsecsanta.com/sca-tools/endor-labs-alternatives)
+- [Top 5 SCA tools 2026](https://guptadeepak.com/tools/top-5-sca-tools-2026/)
+- [Best AI code security tools 2026](https://nomadlab.cc/blog/2026/05/best-ai-code-security-tools-2026-snyk-semgrep-endor-labs-socket-aikido)
+- [DAST tools: Burp vs ZAP vs Invicti vs StackHawk (2026)](https://tech-insider.org/dast-tools-burp-suite-vs-owasp-zap-vs-invicti-vs-stackhawk-2026/)
+- [DAST tools compared 2026 (StackHawk, vendor)](https://www.stackhawk.com/blog/dynamic-application-security-testing-tools-comparison/)
+- [AI pentesting agents 2026](https://appsecsanta.com/research/ai-pentesting-agents-2026)
+- [Baselines before architecture: coding agents for pentesting (arXiv)](https://arxiv.org/abs/2607.13085)
+- [After ThreatModeler bought IriusRisk (2026)](https://iancloud.ai/blog/enterprise-threat-modeling-vendor-decision-post-consolidation-2026)
+- [Best threat modeling tools (SecureFlag, 2026)](https://blog.secureflag.com/2026/10/13/best-threat-modeling-tools/)
+- [ASPM explained (OX Security, vendor)](https://www.ox.security/blog/application-security-posture-management-aspm/)
+- [Top ASPM tools 2026 (Aikido, vendor)](https://www.aikido.dev/blog/top-7-aspm-tools)
+- [ASPM tools: correlate SAST, SCA and DAST](https://www.securecoding.com/application-security/aspm-tools/)
