@@ -164,3 +164,42 @@ def test_provider_rejects_empty_answers():
     request = AIRequest(purpose="t", messages=[{"role": "user", "content": "hi"}])
     with pytest.raises(EmptyAIResponseError, match="REASONING_EFFORT"):
         _provider_returning(None, finish_reason="length").complete(request, "m")
+
+
+def test_rate_limits_wait_as_long_as_the_provider_asks(monkeypatch):
+    from jovian.ai import gateway as gw_module
+    from jovian.ai.gateway import AIGateway, AIRequest, AIResponse, TransientAIError
+
+    waits = []
+    monkeypatch.setattr(gw_module.time, "sleep", waits.append)
+
+    class Provider:
+        calls = 0
+
+        def complete(self, request, model):
+            Provider.calls += 1
+            if Provider.calls == 1:
+                raise TransientAIError("429", retry_after=37.0, rate_limited=True)
+            if Provider.calls == 2:
+                raise TransientAIError("429", rate_limited=True)  # no hint: long backoff anyway
+            return AIResponse(content="ok", model=model)
+
+    gw = AIGateway(provider=Provider(), default_model="m", backoff_base_seconds=0.001, max_retries=3)
+    assert gw.complete(AIRequest(purpose="t", messages=[{"role": "user", "content": "x"}])).content == "ok"
+    assert waits[0] == 37.0
+    assert waits[1] >= gw_module.RATE_LIMIT_BASE_SECONDS  # attempt 2: at least the rate-limit base
+
+
+def test_retry_after_is_read_from_header_or_google_body():
+    from types import SimpleNamespace
+
+    from jovian.ai.providers import _retry_after
+
+    with_header = SimpleNamespace(response=SimpleNamespace(headers={"retry-after": "12"}), body=None)
+    google = SimpleNamespace(response=SimpleNamespace(headers={}),
+                             body=[{"error": {"details": [{"@type": "RetryInfo", "retryDelay": "41s"}]}}])
+    nothing = SimpleNamespace(response=None, body=None)
+    assert _retry_after(with_header) == 12.0
+    assert _retry_after(google) == 41.0
+    assert _retry_after(nothing) is None
+

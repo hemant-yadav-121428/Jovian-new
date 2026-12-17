@@ -1,0 +1,49 @@
+# OWASP NodeGoat (Node.js): hand-labelled from its OWASP Top 10 tutorial and the code at this commit.
+# Many fixes exist in comments next to the flaw; only live (uncommented) code is labelled vulnerable.
+name: nodegoat-sast
+engine: sast
+description: OWASP NodeGoat, labelled by hand (JS code patterns, logic, config, secrets)
+source:
+  repo: https://github.com/OWASP/NodeGoat
+  commit: c5cb68a7084e4ae7dcc60e6a98768720a81841e8
+truth:
+  items:
+    # --- injection and dangerous calls
+    - {id: eval-pretax, path: app/routes/contributions.js, lines: 32, cwe: [95, 94], note: "eval(req.body.preTax)"}
+    - {id: eval-aftertax, path: app/routes/contributions.js, lines: 33, cwe: [95, 94]}
+    - {id: eval-roth, path: app/routes/contributions.js, lines: 34, cwe: [95, 94]}
+    - {id: nosql-where, path: app/data/allocations-dao.js, lines: [72, 78], cwe: [943, 89, 74],
+       note: "threshold from the query string concatenated into a MongoDB $where"}
+    - {id: open-redirect, path: app/routes/index.js, lines: 72, cwe: [601], note: "res.redirect(req.query.url)"}
+    - {id: ssrf-research, path: app/routes/research.js, lines: [15, 16], cwe: [918], note: "needle.get(req.query.url + symbol)"}
+    - {id: redos-profile, path: app/routes/profile.js, lines: 59, cwe: [1333, 400, 185], note: "/([0-9]+)+\\#/"}
+    - {id: log-injection, path: app/routes/session.js, lines: 64, cwe: [117], note: "user name logged unescaped"}
+    # --- logic (needs understanding of the app, not just a pattern)
+    - {id: idor-allocations, kind: logic, path: app/routes/allocations.js, lines: [14, 18], cwe: [639, 284, 285],
+       note: "userId taken from the URL instead of the session"}
+    - {id: plaintext-passwords, kind: logic, path: app/data/user-dao.js, lines: 25, cwe: [256, 257, 312, 916, 522],
+       note: "password stored as received; bcrypt line is commented out"}
+    - {id: admin-route-unprotected, kind: logic, path: app/routes/index.js, lines: [55, 56], cwe: [285, 284, 862],
+       note: "/benefits has no isAdmin check (the protected version is commented out)"}
+    # --- configuration
+    - {id: xss-autoescape-off, kind: config, path: server.js, lines: 137, cwe: [79, 116], note: "swig autoescape: false"}
+    - {id: session-cookie-insecure, kind: config, path: server.js, lines: [78, 102], cwe: [614, 1004, 522, 315, 384, 16],
+       note: "session cookie: default name, secure/httpOnly settings commented out"}
+    - {id: csrf-disabled, kind: config, path: server.js, lines: [104, 114], cwe: [352], note: "csurf middleware commented out"}
+    - {id: csrf-benefits-form, kind: config, path: app/views/benefits.html, cwe: [352], note: "POST form without a CSRF token"}
+    - {id: csrf-memos-form, kind: config, path: app/views/memos.html, cwe: [352], note: "POST form without a CSRF token"}
+    - {id: security-headers-off, kind: config, path: server.js, lines: [38, 62], cwe: [693, 1021, 16],
+       note: "helmet protections commented out"}
+    # --- secrets
+    - {id: secret-cookie, kind: secret, path: config/env/all.js, lines: 8, cwe: [798, 321, 259]}
+    - {id: secret-crypto-key, kind: secret, path: config/env/all.js, lines: 9, cwe: [798, 321]}
+    - {id: secret-zap-key-dev, kind: secret, path: config/env/development.js, lines: 6, cwe: [798]}
+    - {id: secret-zap-key-test, kind: secret, path: config/env/test.js, lines: 6, cwe: [798], note: "same key, committed twice"}
+    - {id: private-key, kind: secret, path: artifacts/cert/server.key, cwe: [798, 321]}
+    # --- known false-positive traps
+    - {id: csrf-login-form, label: safe, path: app/views/login.html, cwe: [352],
+       note: "the form does include a _csrf field; the real CSRF problem is csrf-disabled in server.js"}
+    - {id: bcrypt-seed-hashes, label: safe, path: artifacts/db-reset.js, cwe: [798],
+       note: "bcrypt hashes of demo users in a reset script, not usable credentials"}
+    - {id: tutorial-http-link-a2, label: safe, path: app/views/tutorial/a2.html, cwe: [319], note: "links in tutorial text"}
+    - {id: tutorial-http-link-a5, label: safe, path: app/views/tutorial/a5.html, cwe: [319], note: "links in tutorial text"}

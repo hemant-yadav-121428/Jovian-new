@@ -48,8 +48,17 @@ class AIResponse:
         return json.loads(self.content)
 
 
+RATE_LIMIT_BASE_SECONDS = 10.0
+MAX_RATE_LIMIT_WAIT_SECONDS = 90.0
+
+
 class TransientAIError(Exception):
     """Retryable provider failure (rate limit, timeout, 5xx)."""
+
+    def __init__(self, message: str, *, retry_after: float | None = None, rate_limited: bool = False) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after  # seconds the provider asked us to wait, if it said
+        self.rate_limited = rate_limited
 
 
 class AIProvider(Protocol):
@@ -141,6 +150,12 @@ class AIGateway:
                 if attempt > self.max_retries:
                     raise
                 delay = self.backoff_base_seconds * (2 ** (attempt - 1)) * (0.5 + random.random() / 2)  # noqa: S311
+                if isinstance(e, TransientAIError) and e.rate_limited:
+                    # Per-minute quotas need tens of seconds, not the sub-second backoff that suits blips.
+                    wanted = e.retry_after
+                    if wanted is None:
+                        wanted = RATE_LIMIT_BASE_SECONDS * 2 ** (attempt - 1)
+                    delay = min(max(delay, wanted), MAX_RATE_LIMIT_WAIT_SECONDS)
                 log.warning("AI call %s failed (attempt %d): %s; retrying in %.1fs", request.purpose, attempt, e, delay)
                 time.sleep(delay)
 

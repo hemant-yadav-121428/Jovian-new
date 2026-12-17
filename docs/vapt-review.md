@@ -100,7 +100,41 @@ An agent that tries to exploit suspected issues inside a strictly verified scope
 switch, a full action log and human sign-off. Only after steps 1–3 exist, so its results can be measured
 and proved like everything else.
 
-## 5. Things not to do
+## 5. Measured baseline (2026-12-17, step 1 done)
+
+The benchmark (`services/platform/benchmarks`, run with `python -m jovian.benchmark`) gave these first numbers.
+They are now the baseline CI checks against every night.
+
+| Suite | What it measures | Result |
+|---|---|---|
+| OWASP Benchmark (Java, 2,740 labelled cases) | SAST, product defaults | **score 32.6%**, recall 71.0%, precision 68.0% |
+| same, low-confidence rules kept | SAST, noise filter off | **score 49.8%**, recall 90.1%, precision 71.4% |
+| NodeGoat, labelled by hand | SAST | recall **45.5%** (10 of 22), precision **52.6%** |
+| NodeGoat AI triage (16 code findings) | AI filter | removed **all 9** false positives, dismissed **0** real issues |
+| OWASP AI triage (40-finding sample) | AI filter | removed 28% of false positives, dismissed 0 real issues |
+| SCA fixture (Python + npm) | SCA | **8 of 8** advisories found, 0 of 2 version-range traps reported |
+| NodeGoat threat model | Threat model (AI) | **10 of 15** expected threats, all 8 generated threats relevant |
+| Juice Shop, passive 5 min | DAST | recall **40%** (2 of 5), precision 67% |
+
+What the numbers say, and what to change:
+1. **Our SAST noise filter costs more than it saves on the Benchmark.** Dropping low-confidence matches
+   zeroes weak randomness and insecure-cookie detection (rules exist, filter hides them); keeping them adds
+   17 points. Only SQL injection gets noisier. Next: decide per rule/category from benchmark data instead
+   of one blanket filter, and confirm on real-app suites before changing the default.
+2. **SAST misses on NodeGoat** are the textbook issues open rules don't cover: MongoDB `$where` injection,
+   SSRF via `needle.get`, ReDoS, log injection, template autoescape turned off, placeholder secrets in
+   config, and all logic flaws (IDOR, plaintext passwords, unprotected admin route). These are the first
+   targets for our own rules (which also solves the rules-licence issue in §8.2) and for step 5.
+3. **AI triage is a safe, strong filter:** on 56 judged findings it never dismissed a real issue. It is
+   reasonable to hide "AI: false positive" findings by default (still one click away).
+4. **DAST budget split is wrong:** in a 5-minute passive scan the crawl used almost all the time and nuclei
+   hit the limit, missing `/metrics`, `/ftp` and `/api-docs`. Reserve a share of the time for nuclei.
+5. **Threat catalogue gaps:** no threat type for CSRF or open redirect; the model also missed weak password
+   storage, log injection and ReDoS. Add the types; check the prompt on these.
+6. **Labels to add next:** four DAST findings (missing X-Content-Type-Options and anti-clickjacking headers,
+   private IP and timestamp disclosure) need a confident label; more real-app suites (Juice Shop SAST, DVPWA).
+
+## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.
 - Don't let the AI create findings on its own authority; it filters, explains and suggests, and proof

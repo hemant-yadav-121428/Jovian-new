@@ -1,0 +1,24 @@
+# Dependencies pinned to versions with well-known advisories (Python and npm), plus traps: old advisories
+# whose fixed version is *below* the pinned one, which must not be reported (version-range precision).
+name: sca-mixed
+engine: sca
+description: Pinned vulnerable Python and npm packages with known advisories, plus version-range traps
+source:
+  fixture: fixtures/sca-mixed
+# Old pinned versions have many more real advisories than the ones listed: don't count those against precision.
+count_unlabelled: false
+truth:
+  items:
+    - {id: pyyaml-full-load, kind: dependency, package: pyyaml, vuln_id: CVE-2020-14343}
+    - {id: requests-auth-leak, kind: dependency, package: requests, vuln_id: CVE-2018-18074}
+    - {id: jinja2-sandbox, kind: dependency, package: jinja2, vuln_id: CVE-2019-10906}
+    - {id: urllib3-cert-check, kind: dependency, package: urllib3, vuln_id: CVE-2019-11324}
+    - {id: flask-json-dos, kind: dependency, package: flask, vuln_id: CVE-2018-1000656}
+    - {id: lxml-clean-xss, kind: dependency, package: lxml, vuln_id: CVE-2021-28957}
+    - {id: lodash-template-injection, kind: dependency, package: lodash, vuln_id: CVE-2021-23337}
+    - {id: minimist-prototype-pollution, kind: dependency, package: minimist, vuln_id: CVE-2021-44906}
+    # traps: fixed long before the pinned version
+    - {id: requests-old-redirect-auth, label: safe, kind: dependency, package: requests, vuln_id: CVE-2014-1829,
+       note: "fixed in 2.3.0; pinned 2.19.1"}
+    - {id: lodash-old-prototype-pollution, label: safe, kind: dependency, package: lodash, vuln_id: CVE-2019-10744,
+       note: "fixed in 4.17.12; pinned 4.17.15"}

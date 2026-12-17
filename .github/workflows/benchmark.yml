@@ -1,0 +1,55 @@
+# Accuracy benchmark: runs the real engines on code with known answers (OWASP Benchmark, NodeGoat, an
+# SCA fixture) and fails if a headline score drops below services/platform/benchmarks/baseline.json.
+# Nightly and on demand; also on pushes that touch rules, engines or benchmark data.
+name: Accuracy benchmark
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "services/platform/jovian/scanners/**"
+      - "services/platform/jovian/benchmark/**"
+      - "services/platform/benchmarks/**"
+      - "services/platform/Dockerfile"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: Engine accuracy vs baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the engine image (scanners, rules)
+        run: docker build --target dev -t jovian-platform services/platform
+      - name: Run benchmark (no lab, no AI)
+        run: |
+          mkdir -p report && chmod 777 report
+          docker run --rm --network host \
+            -v "$PWD/services/platform:/app:ro" -v "$PWD/report:/report" \
+            -e JOVIAN_JWT_SECRET=ci-only-benchmark-secret-not-used-anywhere-0123456789 \
+            -e JOVIAN_REDIS_URL=redis://localhost:6379/0 \
+            -e JOVIAN_AI_API_KEY= \
+            jovian-platform python -m jovian.benchmark run --compare --out /report
+      - name: Report
+        if: always()
+        run: cat report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: benchmark-report
+          path: report
+          retention-days: 30

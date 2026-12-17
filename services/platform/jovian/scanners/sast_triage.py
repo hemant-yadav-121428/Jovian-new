@@ -118,6 +118,11 @@ def _gateway() -> AIGateway | None:
     return get_gateway()
 
 
+def reviewable(f: FindingData) -> bool:
+    """Only code-rule findings go to the model: a secret finding's source lines contain the secret."""
+    return not f.rule_id.startswith("secret.")
+
+
 def triage_findings(
     findings: list[FindingData],
     source_root: Path,
@@ -131,7 +136,7 @@ def triage_findings(
     if gateway is None:
         return {"status": "skipped", "reason": "AI not configured (set JOVIAN_AI_API_KEY)"}
     limit = get_settings().sast_ai_max_findings
-    chosen = sorted(findings, key=lambda f: -_RANK[f.severity])[:limit]
+    chosen = sorted((f for f in findings if reviewable(f)), key=lambda f: -_RANK[f.severity])[:limit]
     stats = {"status": "done", "reviewed": 0, "true_positive": 0, "false_positive": 0, "needs_review": 0,
              "failed": 0, "cached": 0, "skipped_over_limit": max(0, len(findings) - limit),
              "prompt_version": PROMPT_VERSION}

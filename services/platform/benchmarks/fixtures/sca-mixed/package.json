@@ -1,0 +1,10 @@
+{
+  "name": "jovian-benchmark-sca-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Benchmark fixture: deliberately old versions with well-known advisories. Never install these.",
+  "dependencies": {
+    "lodash": "4.17.15",
+    "minimist": "1.2.0"
+  }
+}

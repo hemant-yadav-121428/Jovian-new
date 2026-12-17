@@ -5,3 +5,5 @@ venv
 .pytest_cache
 .ruff_cache
 .git
+# accuracy benchmark data (incl. deliberately vulnerable fixtures): mounted when needed, never shipped
+benchmarks/

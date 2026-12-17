@@ -1,0 +1,12 @@
+# Variant of owasp-benchmark-java: 2,740 small test cases, each officially labelled "real vulnerability" or "safe"
+# across 11 categories. The industry yardstick for SAST; scored the official way (TPR - FPR per category).
+name: owasp-benchmark-java-all-rules
+engine: sast
+description: Same, with low-confidence rules kept (measures what the noise filter costs and saves)
+source:
+  repo: https://github.com/OWASP-Benchmark/BenchmarkJava
+  commit: 5131fb4b8287dda430c74bff06f11a44816492f1
+config: {include_low_confidence: true}  # the scan option that keeps low-confidence matches
+truth:
+  format: owasp-benchmark
+  file: expectedresults-1.2.csv

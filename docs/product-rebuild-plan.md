@@ -341,8 +341,13 @@ fingerprints, AI gateway) pass; ruff clean; live run through API → Celery → 
 ### VAPT accuracy track — next focus (2026-12-17, see [`vapt-review.md`](vapt-review.md))
 Verdict: the vulnerability-assessment half is sound; the penetration-testing half (proof, logic flaws) and
 accuracy measurement are missing. In order:
-- [ ] 1. Accuracy benchmark: ground truth for Juice Shop, NodeGoat, DVPWA, WebGoat, OWASP Benchmark;
-      precision/recall per engine, nightly and before rule/prompt/model changes.
+- [x] 1. Accuracy benchmark (2026-12-17): `python -m jovian.benchmark` with 6 suites (OWASP Benchmark x2,
+      NodeGoat SAST + AI triage, SCA fixture, NodeGoat threat model, Juice Shop DAST lab); baseline in
+      `benchmarks/baseline.json`; nightly CI job fails on a >2-point drop. First results and what they mean:
+      `vapt-review.md` §5 (OWASP score 32.6%, 49.8% without the noise filter; NodeGoat recall 45%;
+      AI triage dismissed 0 real issues). Still to add: WebGoat/DVPWA/Juice Shop SAST suites, DAST active suite.
+  - [ ] 1a. Quick wins found by the benchmark: per-rule noise filter; DAST time share for nuclei; CSRF and
+        open-redirect threat types; own rules for NodeGoat's misses; hide "AI: false positive" by default.
 - [ ] 2. Correlation: one "fix these first" list (dedupe across engines; severity x EPSS/KEV x reachability
       x exposure, with reasons); CVSS 4.0 where possible.
 - [ ] 3. DAST proof: safe confirming payloads with evidence; OpenAPI/GraphQL import; login flows; ZAP per scan.

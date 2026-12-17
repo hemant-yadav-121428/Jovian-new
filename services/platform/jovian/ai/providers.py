@@ -1,5 +1,6 @@
 """Concrete providers, caches and the default gateway wiring."""
 import logging
+import re
 from functools import lru_cache
 
 import redis
@@ -10,6 +11,19 @@ from jovian.db import SessionLocal
 from jovian.models import AIUsage
 
 log = logging.getLogger(__name__)
+
+
+def _retry_after(err) -> float | None:
+    """How long a rate-limited provider asked us to wait: Retry-After header, or Google's retryDelay."""
+    response = getattr(err, "response", None)
+    header = response.headers.get("retry-after") if response is not None else None
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass
+    match = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", str(getattr(err, "body", "") or err))
+    return float(match.group(1)) if match else None
 
 
 class EmptyAIResponseError(RuntimeError):
@@ -39,7 +53,9 @@ class OpenAICompatibleProvider:
             kwargs["reasoning_effort"] = self._reasoning_effort
         try:
             resp = self._client.chat.completions.create(**kwargs)
-        except (self._openai.RateLimitError, self._openai.APITimeoutError, self._openai.APIConnectionError) as e:
+        except self._openai.RateLimitError as e:
+            raise TransientAIError(str(e), retry_after=_retry_after(e), rate_limited=True) from e
+        except (self._openai.APITimeoutError, self._openai.APIConnectionError) as e:
             raise TransientAIError(str(e)) from e
         except self._openai.APIStatusError as e:
             if e.status_code >= 500:

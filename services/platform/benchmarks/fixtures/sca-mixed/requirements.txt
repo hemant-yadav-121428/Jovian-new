@@ -1,0 +1,7 @@
+# Benchmark fixture: deliberately old versions with well-known advisories. Never install these.
+PyYAML==5.3.1
+requests==2.19.1
+Jinja2==2.10
+urllib3==1.24.1
+Flask==0.12.2
+lxml==4.6.2

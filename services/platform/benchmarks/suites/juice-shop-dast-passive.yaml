@@ -1,0 +1,23 @@
+# OWASP Juice Shop, passive DAST (crawl and observe; no attacks). Needs the lab container:
+#   docker compose --profile lab up -d juice-shop   and   JOVIAN_DAST_LAB_HOSTS=juice-shop
+# Labels cover what Juice Shop is known to have that passive scanning can see; findings we can't judge
+# with confidence stay unlabelled (reported as such) rather than guessed.
+name: juice-shop-dast-passive
+engine: dast
+description: OWASP Juice Shop, passive scan, 5 minutes (lab only)
+lab_only: true
+source:
+  url: http://juice-shop:3000/
+config:
+  mode: passive
+  max_minutes: 5
+  ajax_spider: true
+truth:
+  items:
+    - {id: csp-missing, kind: web, rule: "^zap\\.10038$", note: "no Content-Security-Policy on the app pages"}
+    - {id: cors-wildcard, kind: web, rule: "^zap\\.10098$", note: "Access-Control-Allow-Origin: *"}
+    - {id: metrics-exposed, kind: web, url: "/metrics", note: "Prometheus metrics open to anyone"}
+    - {id: ftp-directory-listing, kind: web, url: "/ftp", note: "browsable /ftp folder with confidential files"}
+    - {id: api-docs-exposed, kind: web, url: "/api-docs", note: "Swagger docs of the B2B API"}
+    - {id: socketio-session-id, label: safe, kind: web, rule: "^zap\\.3$",
+       note: "socket.io's polling 'sid' in the URL, not the app's login session"}
