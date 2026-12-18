@@ -311,6 +311,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/priorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Priorities
+         * @description Open findings merged into issues and ranked: "fix these first, and here's why".
+         */
+        get: operations["priorities_api_v1_projects__project_id__priorities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/findings/trend": {
         parameters: {
             query?: never;
@@ -938,6 +958,57 @@ export interface components {
             page: number;
             /** Size */
             size: number;
+        };
+        /** PrioritiesOut */
+        PrioritiesOut: {
+            /** Issues */
+            issues: components["schemas"]["PriorityIssue"][];
+            /** Total Issues */
+            total_issues: number;
+            /** Total Findings */
+            total_findings: number;
+        };
+        /**
+         * PriorityIssue
+         * @description One piece of work in the "fix these first" list (one or more findings).
+         */
+        PriorityIssue: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Action */
+            action: string | null;
+            /** Score */
+            score: number;
+            severity: components["schemas"]["Severity"];
+            /** Engines */
+            engines: components["schemas"]["Engine"][];
+            /** Where */
+            where: string;
+            /** Locations */
+            locations: string[];
+            /** Count */
+            count: number;
+            /** Kev */
+            kev: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["PriorityReason"][];
+            /** Finding Ids */
+            finding_ids: string[];
+        };
+        /** PriorityReason */
+        PriorityReason: {
+            /** Text */
+            text: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "up" | "down" | "info";
         };
         /** ProjectIn */
         ProjectIn: {
@@ -1806,6 +1877,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    priorities_api_v1_projects__project_id__priorities_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritiesOut"];
                 };
             };
             /** @description Validation Error */

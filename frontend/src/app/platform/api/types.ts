@@ -21,6 +21,9 @@ export type ThreatModelVersion = S['ThreatModelVersionOut'];
 export type Member = S['MemberOut'];
 export type Invite = S['InviteOut'];
 export type InviteCreated = S['InviteCreated'];
+export type PriorityIssue = S['PriorityIssue'];
+export type PriorityReason = S['PriorityReason'];
+export type Priorities = S['PrioritiesOut'];
 
 export type Severity = S['Severity'];
 export type Engine = S['Engine'];

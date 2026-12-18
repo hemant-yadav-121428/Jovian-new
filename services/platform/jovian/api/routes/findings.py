@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import case, func, select
 
 from jovian.api.deps import DB, CurrentUser, audit, finding_for, project_for, role_in_org
+from jovian.findings.priority import prioritize
 from jovian.models import Finding, Project, ScanFinding
 from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, FindingStatus, Role, Severity
-from jovian.schemas import FindingOut, FindingUpdate, Page
+from jovian.schemas import FindingOut, FindingUpdate, Page, PrioritiesOut
 
 router = APIRouter(tags=["findings"])
 
@@ -106,6 +107,28 @@ def findings_summary(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
         "known_exploited": db.scalar(base.where(active, Finding.extra["kev"].as_boolean().is_(True))) or 0,
         # Active findings the AI reviewed and called false positives (hidden by default in the list).
         "ai_dismissed": db.scalar(base.where(active, _ai_verdict() == "false_positive")) or 0,
+    }
+
+
+MAX_PRIORITIZED_FINDINGS = 20_000
+
+
+@router.get("/projects/{project_id}/priorities", response_model=PrioritiesOut)
+def priorities(project_id: uuid.UUID, user: CurrentUser, db: DB, limit: int = 20) -> dict:
+    """Open findings merged into issues and ranked: "fix these first, and here's why"."""
+    project_for(db, user, project_id)
+    rows = db.scalars(
+        select(Finding)
+        .where(Finding.project_id == project_id, Finding.status.in_(ACTIVE_FINDING_STATUSES))
+        .order_by(SEVERITY_ORDER, Finding.last_seen_at.desc())
+        .limit(MAX_PRIORITIZED_FINDINGS)
+    ).all()
+    issues = prioritize(list(rows))
+    limit = max(1, min(limit, 500))
+    return {
+        "issues": [i.as_dict() for i in issues[:limit]],
+        "total_issues": len(issues),
+        "total_findings": len(rows),
     }
 
 

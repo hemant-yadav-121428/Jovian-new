@@ -45,6 +45,9 @@ def test_parse_trivy_report():
     # Two installed versions of the same package + CVE in one lockfile -> one finding listing both.
     assert left_pad.extra["installed_versions"] == ["1.0.0", "1.1.0"]
     assert left_pad.location["version"] == "1.0.0, 1.1.0"
+    assert left_pad.extra["dependency"] == "direct"  # one copy is direct, the other indirect
+    assert unknown.extra["dependency"] == "indirect"
+    assert log4.extra["dependency"] is None  # Trivy didn't say
 
 
 def test_parse_empty_report():

@@ -52,11 +52,14 @@ def parse_trivy_report(report: dict) -> list[FindingData]:
     for result in report.get("Results") or []:
         manifest = result.get("Target", "")
         ecosystem = result.get("Type", "")
+        # With --list-all-pkgs Trivy says whether each package is a direct or an indirect dependency.
+        relationship = {p.get("ID"): p.get("Relationship") for p in result.get("Packages") or [] if p.get("ID")}
         for v in result.get("Vulnerabilities") or []:
             vid = v.get("VulnerabilityID") or "UNKNOWN"
             pkg = v.get("PkgName") or "unknown"
             installed = v.get("InstalledVersion") or ""
             fixed = v.get("FixedVersion") or ""
+            dependency = _dependency(relationship.get(v.get("PkgID")))
             key = (vid, pkg, manifest)
             if key in merged:
                 existing = merged[key]
@@ -64,6 +67,8 @@ def parse_trivy_report(report: dict) -> list[FindingData]:
                 if installed and installed not in versions:
                     versions.append(installed)
                     existing.location["version"] = ", ".join(versions)
+                if dependency == "direct" or existing.extra.get("dependency") is None:
+                    existing.extra["dependency"] = dependency  # direct if any installed copy is
                 continue
             title = f"{vid} in {pkg} {installed}".strip()
             if v.get("Title"):
@@ -99,9 +104,19 @@ def parse_trivy_report(report: dict) -> list[FindingData]:
                     "severity_source": v.get("SeveritySource"),
                     "status": v.get("Status"),
                     "trivy_severity": v.get("Severity"),
+                    "dependency": dependency,
                 },
             )
     return list(merged.values())
+
+
+def _dependency(relationship: str | None) -> str | None:
+    """Trivy's relationship -> "direct" (you can upgrade it) / "indirect" (comes in through another package)."""
+    if relationship in ("direct", "root", "workspace"):
+        return "direct"
+    if relationship == "indirect":
+        return "indirect"
+    return None
 
 
 class TrivyScanner:
@@ -130,7 +145,8 @@ class TrivyScanner:
         first_run = not any(Path(get_settings().trivy_cache_dir).glob("db/*"))
         ctx.progress(10, "Downloading vulnerability database (first run only), then scanning"
                      if first_run else "Scanning dependencies")
-        self._run(["--scanners", "vuln", "--format", "json", "--output", str(report_path), str(source)], ctx)
+        self._run(["--scanners", "vuln", "--list-all-pkgs", "--format", "json", "--output", str(report_path),
+                   str(source)], ctx)
         report = json.loads(report_path.read_text(encoding="utf-8"))
         findings = parse_trivy_report(report)
         manifests = sorted({r.get("Target", "") for r in report.get("Results") or []})

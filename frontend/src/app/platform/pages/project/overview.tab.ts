@@ -4,14 +4,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { Api, TrendPoint, errorMessage } from '../../api/api.service';
-import { ENGINE_LABEL, Engine, SEVERITIES, Scan, Severity } from '../../api/types';
+import { ENGINE_LABEL, Engine, Priorities, SEVERITIES, Scan, Severity } from '../../api/types';
 import { SeverityBadge, StatusPill } from '../../shared/badges';
+import { PriorityList } from '../../shared/priority-list';
 import { TrendChart } from '../../shared/trend-chart';
 import { ProjectContext } from './project.page';
 
 @Component({
   selector: 'j-overview',
-  imports: [RouterLink, SeverityBadge, StatusPill, DatePipe, TrendChart],
+  imports: [RouterLink, SeverityBadge, StatusPill, DatePipe, TrendChart, PriorityList],
   template: `
     @if (ctx.summary(); as s) {
       <div class="relative">
@@ -60,9 +61,24 @@ import { ProjectContext } from './project.page';
         <div class="j-card p-5" [class.ring-2]="s.known_exploited > 0" [class.ring-red-500]="s.known_exploited > 0">
           <div class="j-muted">Known exploited (CISA KEV)</div>
           <div class="mt-1 text-3xl font-semibold" [class.text-red-600]="s.known_exploited > 0">{{ s.known_exploited }}</div>
-          <div class="j-muted mt-1">Fix these first</div>
+          <div class="j-muted mt-1">Always near the top of Fix first</div>
         </div>
       </div>
+
+      @if (priorities(); as p) {
+        @if (p.total_issues) {
+          <div class="j-card mt-4 p-5">
+            <div class="mb-4 flex flex-wrap items-center gap-3">
+              <div>
+                <div class="font-medium">Fix these first</div>
+                <div class="j-muted text-xs">{{ p.total_findings }} open findings merged into {{ p.total_issues }} issues, ranked by risk</div>
+              </div>
+              <a routerLink="../fix-first" class="ml-auto text-sm text-indigo-600 hover:underline">See the full list →</a>
+            </div>
+            <j-priority-list [issues]="p.issues" [projectId]="ctx.project()?.id ?? ''" [compact]="true" />
+          </div>
+        }
+      }
 
       <div class="j-card mt-4 p-5">
         <div class="mb-3 flex flex-wrap items-center gap-3">
@@ -130,6 +146,7 @@ export class OverviewTab implements OnInit {
   });
   private watching = new Set<string>();
   protected trend = signal<TrendPoint[]>([]);
+  protected priorities = signal<Priorities | null>(null);
   protected busy = signal(false);
   protected reportError = signal<string | null>(null);
   protected htmlReport = computed(() => this.api.exportUrl(this.ctx.project()?.id ?? '', 'html'));
@@ -149,6 +166,11 @@ export class OverviewTab implements OnInit {
     this.ctx.refreshSummary(id);
     this.loadScans(id);
     this.api.findingsTrend(id).subscribe((t) => this.trend.set(t));
+    this.loadPriorities(id);
+  }
+
+  private loadPriorities(id: string): void {
+    this.api.priorities(id, 5).subscribe({ next: (p) => this.priorities.set(p), error: () => this.priorities.set(null) });
   }
 
   private loadScans(id: string): void {
@@ -172,6 +194,7 @@ export class OverviewTab implements OnInit {
       this.ctx.refreshSummary(projectId);
       this.loadScans(projectId);
       this.api.findingsTrend(projectId).subscribe((t) => this.trend.set(t));
+      this.loadPriorities(projectId);
     };
     this.api.scanEvents(scanId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (ev) => this.recent.update((list) =>

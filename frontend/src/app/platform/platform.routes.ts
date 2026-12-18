@@ -23,6 +23,7 @@ export const platformRoutes: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'overview' },
           { path: 'overview', loadComponent: () => import('./pages/project/overview.tab').then((m) => m.OverviewTab) },
+          { path: 'fix-first', loadComponent: () => import('./pages/project/fix-first.tab').then((m) => m.FixFirstTab) },
           { path: 'scans', loadComponent: () => import('./pages/project/scans.tab').then((m) => m.ScansTab) },
           { path: 'findings', loadComponent: () => import('./pages/project/findings.tab').then((m) => m.FindingsTab) },
           { path: 'threat-model', loadComponent: () => import('./pages/project/threat-model.tab').then((m) => m.ThreatModelTab) },

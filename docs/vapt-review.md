@@ -164,6 +164,46 @@ Notes:
   fixed + one new on the next scan).
 - "AI judged false alarm" findings are hidden by default in the findings list (toggle shows the count).
 
+## 5b. Step 2 done: the "fix these first" list (2026-12-18)
+
+- **Where:**
+  - "Fix first" tab
+  - top 5 on the overview
+  - top 15 in the PDF/HTML report
+  - API: `GET /projects/{id}/priorities`
+- **Score (0–100), with one line per reason.** Each line raises (▲) or lowers (▼) the score, or only
+  explains it:
+  - **Severity:** the badge's severity, with CVSS shown.
+  - **Known exploitation:** CISA KEV +30; used in ransomware +5.
+  - **Exploit likelihood (EPSS):** ≥50% → +15; ≥10% → +8; under 1% → −8.
+  - **Fix:** fixed version available, or none published yet (−3).
+  - **Dependency:** indirect −6.
+  - **Code findings:** user input traced to the line (data flow) +10; rule confidence ±; AI verdict +8 / −30.
+  - **Location:** test or example code −15; third-party or minified code −15.
+  - **Website findings:** seen on the running app +8.
+  - **Confirmed by another engine:** +20.
+- **Merged into one issue when it's one piece of work:**
+  - **All CVEs in one package@version.** The issue shows the lowest upgrade that fixes them all and flags
+    major-version jumps.
+  - **The same code rule in one file.**
+  - **The same website check across URLs.**
+  - **A code finding and a website finding of the same weakness family** (SQL injection, XSS, path
+    traversal, SSRF…), where the URL's path matches the file. Shown as "Confirmed on the running app". Same
+    family without a route match is only noted, not merged.
+  - **A dependency CVE that nuclei also detects on the running app.**
+- **Threat-model threats** get +10 when a code or website finding of the same kind exists. Library CVEs
+  don't count: they are a different flaw. Threats with nothing behind them get −10 as "design-level: review
+  the design".
+- **Effect on real projects:**
+  - NodeGoat: 96 open findings become 36 issues.
+  - Juice Shop: 144 open findings become 54 issues. Top issue: one Vite upgrade fixes 7 CVEs, one of them
+    known exploited.
+- **Still open:**
+  - Reachability (step 4).
+  - Per-project asset criticality.
+  - CVSS 4.0.
+  - Matching code to routes from route definitions rather than file names.
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

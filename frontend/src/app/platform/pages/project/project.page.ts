@@ -80,6 +80,7 @@ export class ProjectPage implements OnInit {
   protected ctx = inject(ProjectContext);
   protected tabs = [
     { path: 'overview', label: 'Overview' },
+    { path: 'fix-first', label: 'Fix first' },
     { path: 'scans', label: 'Scans' },
     { path: 'findings', label: 'Findings' },
     { path: 'threat-model', label: 'Threat model' },

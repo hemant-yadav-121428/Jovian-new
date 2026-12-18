@@ -8,8 +8,9 @@ from datetime import UTC, datetime
 from html import escape
 
 from jovian.findings.display import where
+from jovian.findings.priority import prioritize
 from jovian.models import Finding, Project, Scan, ThreatModel
-from jovian.models.enums import Engine, Severity
+from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, Severity
 
 ENGINE_LABEL = {Engine.SAST: "Code (SAST)", Engine.SCA: "Dependencies (SCA)", Engine.DAST: "Web app (DAST)",
                 Engine.THREAT_MODEL: "Threat model", Engine.DEMO: "Demo"}
@@ -17,7 +18,7 @@ SEV_ORDER = [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Se
 SEV_COLOR = {Severity.CRITICAL: "#dc2626", Severity.HIGH: "#f97316", Severity.MEDIUM: "#f59e0b",
              Severity.LOW: "#0ea5e9", Severity.INFO: "#64748b"}
 MAX_ROWS = 1000
-TOP_N = 25
+TOP_N = 15
 
 CSS = """
 @page { size: A4; margin: 18mm 16mm 20mm;
@@ -85,21 +86,29 @@ def build_report_html(*, project: Project, findings: list[Finding], fixed_count:
     out.append("</table>")
 
     # ----------------------------------------------------------- top issues
-    top = [f for f in findings if f.severity in (Severity.CRITICAL, Severity.HIGH)][:TOP_N]
+    # Same ranking as the "Fix first" tab: merged across scanners, scored, with the reasons.
+    active = [f for f in findings if f.status in ACTIVE_FINDING_STATUSES]
+    top = prioritize(active)[:TOP_N]
     if top:
-        out.append(f"<h2>Fix first: top {len(top)} critical and high issues</h2>")
-        for f in top:
-            x = f.extra or {}
-            badges = " · ".join(b for b in (
-                "KNOWN EXPLOITED" if x.get("kev") else "",
-                f"EPSS {float(x['epss']) * 100:.1f}%" if x.get("epss") is not None else "",
-                f"CVSS {f.cvss}" if f.cvss else "", ", ".join(f.cwe[:3])) if b)
-            out.append(f"<div class='issue' style='border-left-color:{SEV_COLOR[f.severity]}'>{_sev(f.severity)} "
-                       f"<b>{escape(f.title)}</b><div class='small muted'>{escape(ENGINE_LABEL[f.engine])} · "
-                       f"{_where(f)}{' · ' + escape(badges) if badges else ''}</div>")
-            if f.remediation:
+        out.append(f"<h2>Fix first: top {len(top)} issues</h2><p class='small muted'>Open issues merged across "
+                   "scanners and ranked by risk (0-100): severity, known exploitation (CISA KEV), exploit likelihood "
+                   "(EPSS), fix availability, scanner confidence and confirmation by another scanner. "
+                   "+ raised the score, − lowered it.</p>")
+        for n, issue in enumerate(top, 1):
+            d = issue.as_dict()
+            f = issue.primary.finding
+            engines = ", ".join(ENGINE_LABEL[Engine(e)] for e in d["engines"])
+            more = f" and {len(d['locations']) - 1} more" if len(d["locations"]) > 1 else ""
+            out.append(f"<div class='issue' style='border-left-color:{SEV_COLOR[f.severity]}'>#{n} · score "
+                       f"{d['score']} · {_sev(f.severity)} <b>{escape(d['title'])}</b>"
+                       f"<div class='small muted'>{escape(engines)} · {escape(d['where'])}{more}</div>")
+            if d["action"]:
+                out.append(f"<div class='small'><b>Fix:</b> {escape(d['action'])}</div>")
+            elif f.remediation:
                 out.append(f"<div class='small'><b>Fix:</b> {escape(f.remediation[:600])}</div>")
-            out.append("</div>")
+            sign = {"up": "+", "down": "−", "info": "·"}
+            out.append("<div class='small'>" + "<br>".join(f"{sign[r['effect']]} {escape(r['text'])}"
+                                                            for r in d["reasons"]) + "</div></div>")
 
     # ----------------------------------------------------------- threat model
     if threat_model is not None:

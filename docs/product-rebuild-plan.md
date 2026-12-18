@@ -352,8 +352,26 @@ accuracy measurement are missing. In order:
         finds `/metrics`); XSS/CSRF/open-redirect/password-storage threat types (threats
         10 -> 12 of 15); AI-dismissed findings hidden by default; credential findings masked and kept from AI;
         AI rate-limit waits. Details: `vapt-review.md` §5.
-- [ ] 2. Correlation: one "fix these first" list (dedupe across engines; severity x EPSS/KEV x reachability
-      x exposure, with reasons); CVSS 4.0 where possible.
+- [x] 2. Correlation (2026-12-18): one "fix these first" list (`jovian/findings/priority.py`,
+      `GET /projects/{id}/priorities`, "Fix first" tab, top 5 on the overview, top 15 in the PDF/HTML report).
+      Score 0-100 with one-line reasons:
+      - severity, KEV, EPSS, fix available
+      - direct or indirect dependency (Trivy `--list-all-pkgs`)
+      - taint-tracked, rule confidence, AI verdict, test/vendored code
+      - another engine confirming it
+      Merged into issues:
+      - all CVEs in a package -> one upgrade, with the version that fixes them all
+      - same code rule in one file
+      - same website check across URLs
+      - code finding plus website finding of the same kind on a matching route
+      - dependency CVE plus nuclei detecting it
+      Threats are backed by code or website evidence of the same kind, and marked down when nothing backs them.
+  - [ ] 2a. Still open:
+    - reachability (step 4)
+    - asset criticality per project
+    - CVSS 4.0 vectors
+    - a sort-by-priority option in the findings list
+    - stronger code-to-route matching (route definitions instead of file names)
 - [ ] 3. DAST proof: safe confirming payloads with evidence; OpenAPI/GraphQL import; login flows; ZAP per scan.
 - [ ] 4. SCA: reachability (govulncheck for Go, import-level then function-level for JS/Python); malicious
       packages (OSV `MAL-`); licence policy; container images; alerts on new CVEs from stored SBOMs.

@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import {
   Domain, Engine, Finding, FindingUpdate, Invite, InviteCreated, Member, Organization, Page, Project, ProjectIn,
-  ProjectUpdate, Role, Scan, ScanEvent, ThreatModelVersion, ThreatModelView, Upload,
+  Priorities, ProjectUpdate, Role, Scan, ScanEvent, ThreatModelVersion, ThreatModelView, Upload,
 } from './types';
 
 export const API = '/api/v1';
@@ -124,6 +124,15 @@ export class Api {
   // ---------------------------------------------------------------- findings
   findings(projectId: string, query: FindingQuery = {}): Observable<Page<Finding>> {
     return this.http.get<Page<Finding>>(`${API}/projects/${projectId}/findings`, { params: params(query) });
+  }
+
+  finding(id: string): Observable<Finding> {
+    return this.http.get<Finding>(`${API}/findings/${id}`);
+  }
+
+  /** Open findings merged into issues and ranked: "fix these first, and here's why". */
+  priorities(projectId: string, limit = 20): Observable<Priorities> {
+    return this.http.get<Priorities>(`${API}/projects/${projectId}/priorities`, { params: params({ limit }) });
   }
 
   updateFinding(id: string, body: FindingUpdate): Observable<Finding> {

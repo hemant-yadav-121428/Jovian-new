@@ -1,7 +1,7 @@
 """Request and response models for the HTTP API."""
 import uuid
 from datetime import datetime
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, SecretStr, field_validator
 
@@ -250,6 +250,34 @@ class FindingOut(ORM):
     first_seen_at: datetime
     last_seen_at: datetime
     fixed_at: datetime | None
+
+
+class PriorityReason(BaseModel):
+    text: str
+    effect: Literal["up", "down", "info"]  # raised, lowered or only explained the score
+
+
+class PriorityIssue(BaseModel):
+    """One piece of work in the "fix these first" list (one or more findings)."""
+
+    id: uuid.UUID  # the primary finding
+    title: str
+    action: str | None  # e.g. "Upgrade lodash from 4.17.4 to 4.17.21"
+    score: int  # 0-100
+    severity: Severity
+    engines: list[Engine]
+    where: str
+    locations: list[str]
+    count: int
+    kev: bool
+    reasons: list[PriorityReason]
+    finding_ids: list[uuid.UUID]
+
+
+class PrioritiesOut(BaseModel):
+    issues: list[PriorityIssue]
+    total_issues: int
+    total_findings: int
 
 
 class FindingUpdate(BaseModel):

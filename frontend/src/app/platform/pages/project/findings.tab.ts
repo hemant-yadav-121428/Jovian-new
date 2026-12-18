@@ -191,6 +191,8 @@ export class FindingsTab implements OnInit {
     if (qp.get('severity')) this.severity.set(qp.getAll('severity') as Severity[]);
     if (qp.get('scan_id')) { this.scanId.set(qp.get('scan_id')); this.statusChoice.set('all'); }
     this.load();
+    const findingId = qp.get('finding'); // linked from "Fix these first"
+    if (findingId) this.api.finding(findingId).subscribe({ next: (f) => this.open(f) });
   }
 
   toggle(list: typeof this.severity, value: Severity): void {
