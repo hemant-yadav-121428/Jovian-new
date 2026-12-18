@@ -97,12 +97,15 @@ def score_owasp_benchmark(findings: list[FindingData], cases: dict[str, Benchmar
     """Official-style scoring: per category, a test case counts as reported if any finding in its file
     carries one of the category's CWEs. Score = average over categories of (TPR - FPR)."""
     reported: set[str] = set()
+    by_rule: dict[str, set[tuple[str, bool]]] = defaultdict(set)  # rule -> {(case, real)}
     for f in findings:
         path = str((f.location or {}).get("path") or "")
         name = PurePosixPath(path.replace("\\", "/")).stem
         case = cases.get(name)
         if case and cwe_numbers(f) & OWASP_BENCHMARK_CWES.get(case.category, {case.cwe}):
             reported.add(name)
+            for rule in f.extra.get("rules") or [f.rule_id]:
+                by_rule[rule].add((name, case.real))
     cats: dict[str, CategoryScore] = defaultdict(CategoryScore)
     for case in cases.values():
         c = cats[case.category]
@@ -129,4 +132,10 @@ def score_owasp_benchmark(findings: list[FindingData], cases: dict[str, Benchmar
         "recall": _ratio(tp, tp + fn),
         "cases": len(cases),
         "categories": per_cat,
+        # Which rules produced the reports, and how often on real vs safe cases: evidence for rule policy.
+        "rules": {
+            rule: {"tp": sum(real for _, real in hits), "fp": sum(not real for _, real in hits),
+                   "precision": _ratio(sum(real for _, real in hits), len(hits))}
+            for rule, hits in sorted(by_rule.items(), key=lambda kv: -len(kv[1]))
+        },
     }

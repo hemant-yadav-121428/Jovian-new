@@ -11,8 +11,8 @@ truth:
   items:
     - {id: server-side-injection, kind: threat, threat_types: [injection, remote-code-execution],
        title: "eval|nosql|\\$where|code injection|command injection", note: "eval() and MongoDB $where"}
-    - {id: xss, kind: threat, title: "xss|cross.site scripting|script injection|autoescap"}
-    - {id: weak-auth-passwords, kind: threat, threat_types: [weak-authentication, credential-theft],
+    - {id: xss, kind: threat, threat_types: [cross-site-scripting], title: "xss|cross.site scripting|script injection|autoescap"}
+    - {id: weak-auth-passwords, kind: threat, threat_types: [weak-authentication, credential-theft, weak-password-storage],
        title: "plain.?text password|password storage|brute.?force"}
     - {id: session-hijacking, kind: threat, threat_types: [session-hijacking], title: "session|cookie"}
     - {id: idor, kind: threat, threat_types: [insecure-direct-object-reference], title: "idor|direct object"}
@@ -20,11 +20,13 @@ truth:
        title: "access control|authori[sz]ation|admin"}
     - {id: sensitive-data, kind: threat, threat_types: [unencrypted-at-rest, sensitive-data-exposure],
        title: "ssn|pii|sensitive|unencrypted"}
-    - {id: csrf, kind: threat, title: "csrf|cross.site request forgery"}
+    - {id: csrf, kind: threat, threat_types: [cross-site-request-forgery], title: "csrf|cross.site request forgery"}
     - {id: ssrf, kind: threat, threat_types: [server-side-request-forgery], title: "ssrf|server.side request"}
-    - {id: open-redirect, kind: threat, title: "redirect"}
+    - {id: open-redirect, kind: threat, threat_types: [open-redirect], title: "redirect"}
     - {id: misconfiguration, kind: threat, threat_types: [security-misconfiguration], title: "header|helmet|misconfig"}
     - {id: vulnerable-components, kind: threat, threat_types: [supply-chain-compromise], title: "dependenc|component|library"}
     - {id: unencrypted-transit, kind: threat, threat_types: [unencrypted-transit], title: "https|tls|plaintext transport|unencrypted"}
     - {id: log-injection, kind: threat, threat_types: [log-tampering, insufficient-logging], title: "log"}
     - {id: redos, kind: threat, threat_types: [resource-exhaustion], title: "regex|redos|denial"}
+    - {id: mongodb-no-auth, kind: threat, threat_types: [missing-authentication], title: "mongo",
+       note: "connection string mongodb://localhost:27017/nodegoat has no credentials (found by the model, confirmed in config)"}

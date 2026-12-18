@@ -12,6 +12,7 @@ export interface FindingsSummary {
   by_status: Partial<Record<string, number>>;
   active_total: number;
   known_exploited: number;
+  ai_dismissed: number;
 }
 
 /** Shared state for the project's tabs. */

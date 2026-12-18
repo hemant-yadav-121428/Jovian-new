@@ -134,6 +134,36 @@ What the numbers say, and what to change:
 6. **Labels to add next:** four DAST findings (missing X-Content-Type-Options and anti-clickjacking headers,
    private IP and timestamp disclosure) need a confident label; more real-app suites (Juice Shop SAST, DVPWA).
 
+### After the quick wins (same day)
+
+| Suite | Before | After | What changed |
+|---|---|---|---|
+| OWASP Benchmark, defaults | score 32.6%, recall 71%, precision 68% | **score 50.8%, recall 89%, precision 72.7%** | low-confidence rules kept only where proven precise (`LOW_CONFIDENCE_KEEP`) |
+| NodeGoat SAST | recall 45.5%, precision 52.6% | **recall 77.3%, precision 66.7%** | 6 own rules (`jovian/scanners/rules`): MongoDB `$where`, SSRF, ReDoS, log injection, autoescape off, config secrets |
+| NodeGoat AI triage | removed all false positives, lost 0 | same on the larger set (19 findings) | — |
+| NodeGoat threat model | 10 of 15 | **12 of 15** (+1 real threat found and labelled) | XSS, CSRF, open-redirect, password-storage threat types |
+| Juice Shop DAST, passive 5 min | 2 of 5, precision 67% | **3 of 5, precision 75%** (finds `/metrics`) | nuclei runs first on a fresh target with up to 40% of the time (at least 150 s); stopped gracefully so partial results survive |
+
+Notes:
+- Evidence for the rule policy comes from `tools/rule_evidence.py` (per-rule real/false hits on the
+  Benchmark): weak-random 218/0 and cookie-missing-secure-flag 36/0 are kept; jdbc-sqli 97/81 stays filtered.
+- DAST: just giving nuclei more time wasn't enough. Three causes, all fixed:
+  - Right after ZAP's crawl, Juice Shop answered slowly enough that nuclei gave up on the host after
+    30 errors. Alone, it found 12 matches in about 100 s. Now nuclei runs first, and its host-error limit
+    is raised.
+  - At the time limit nuclei was killed outright, which lost its buffered results file. It now gets
+    SIGINT and 15 s to write its results.
+  - The tool runner piped stderr without reading it, which can stall a chatty tool. stderr now goes to a
+    temp file.
+  `/api-docs` is reported by nuclei as informational (shown only with informational findings on), and no
+  template covers `/ftp` listings (candidates for our own nuclei templates).
+- Threat modeling still misses CSRF and open redirect: the model sees the architecture, not the code, so
+  "CSRF protection switched off" is invisible to it. That moves to the logic-flaw review (step 5).
+- Hard-coded credential findings from code rules now store a masked value and a hash (like gitleaks
+  findings), and are never sent to the AI. Existing such findings get a new identity once (shown as one
+  fixed + one new on the next scan).
+- "AI judged false alarm" findings are hidden by default in the findings list (toggle shows the count).
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

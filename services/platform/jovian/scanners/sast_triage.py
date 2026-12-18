@@ -120,7 +120,9 @@ def _gateway() -> AIGateway | None:
 
 def reviewable(f: FindingData) -> bool:
     """Only code-rule findings go to the model: a secret finding's source lines contain the secret."""
-    return not f.rule_id.startswith("secret.")
+    from jovian.scanners.sast import CREDENTIAL_CWES
+
+    return not f.rule_id.startswith("secret.") and not any(c.split(":")[0] in CREDENTIAL_CWES for c in f.cwe)
 
 
 def triage_findings(

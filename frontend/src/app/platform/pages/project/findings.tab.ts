@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe, JsonPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -42,7 +42,9 @@ import { ProjectContext } from './project.page';
         </select>
       </div>
       <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" [ngModel]="kevOnly()" (ngModelChange)="kevOnly.set($event); apply()" /> Known exploited</label>
-      <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" [ngModel]="hideAiFalsePositives()" (ngModelChange)="hideAiFalsePositives.set($event); apply()" /> AI says real</label>
+      <label class="flex items-center gap-2 pb-2 text-sm" title="Issues the AI reviewed and judged false alarms. Turn off to see them.">
+        <input type="checkbox" [ngModel]="hideAiDismissed()" (ngModelChange)="hideAiDismissed.set($event); apply()" />
+        Hide AI-dismissed{{ aiDismissed() ? ' (' + aiDismissed() + ')' : '' }}</label>
       <button class="j-btn-secondary" (click)="apply()">Apply</button>
       @if (scanId()) { <button class="j-btn-secondary" (click)="clearScan()">Only this scan ✕</button> }
       <span class="ml-auto flex items-center gap-2">
@@ -173,7 +175,9 @@ export class FindingsTab implements OnInit {
   protected statusChoice = signal('active');
   protected engine = signal('');
   protected kevOnly = signal(false);
-  protected hideAiFalsePositives = signal(false);
+  // On by default: in the accuracy benchmark the AI never dismissed a real issue (docs/vapt-review.md §5).
+  protected hideAiDismissed = signal(true);
+  protected aiDismissed = computed(() => this.ctx.summary()?.ai_dismissed ?? 0);
   protected scanId = signal<string | null>(null);
   protected selected = signal<Finding | null>(null);
   protected triageError = signal<string | null>(null);
@@ -228,7 +232,7 @@ export class FindingsTab implements OnInit {
       status: choice === 'all' ? undefined : choice === 'active' ? ['open', 'triaged'] : [choice],
       engine: this.engine() ? [this.engine()] : undefined,
       kev: this.kevOnly() || undefined,
-      ai_verdict: this.hideAiFalsePositives() ? ['true_positive', 'needs_review'] : undefined,
+      hide_ai_dismissed: this.hideAiDismissed() || undefined,
       scan_id: this.scanId() ?? undefined,
       q: this.q.trim() || undefined,
       page: this.page(),

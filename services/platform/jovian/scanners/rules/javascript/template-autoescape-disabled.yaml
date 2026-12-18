@@ -1,0 +1,22 @@
+rules:
+  - id: jovian.js.template-autoescape-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      HTML escaping is turned off for the whole template engine, so any user data shown in a page can
+      run as script in other users' browsers (stored or reflected XSS). Keep autoescaping on and mark
+      only trusted, pre-sanitised HTML as safe.
+    metadata:
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"]
+      owasp: ["A03:2021 - Injection"]
+      category: security
+      confidence: HIGH
+      likelihood: MEDIUM
+      impact: HIGH
+      source: jovian
+    pattern-either:
+      - pattern: "swig.setDefaults({..., autoescape: false, ...})"
+      - pattern: "nunjucks.configure({..., autoescape: false, ...})"
+      - pattern: "nunjucks.configure($PATH, {..., autoescape: false, ...})"
+      - pattern: "new nunjucks.Environment($LOADER, {..., autoescape: false, ...})"
+      - pattern: "$HB.compile($TPL, {..., noEscape: true, ...})"

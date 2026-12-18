@@ -1,0 +1,40 @@
+rules:
+  - id: jovian.js.log-injection
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Request data is written to the log as-is. An attacker can add fake log lines (for example a
+      forged "login succeeded" entry) by sending newlines, or hide their tracks. Strip or encode
+      newlines, or log user values as structured fields.
+    metadata:
+      cwe: ["CWE-117: Improper Output Neutralization for Logs"]
+      owasp: ["A09:2021 - Security Logging and Monitoring Failures"]
+      category: security
+      confidence: MEDIUM
+      likelihood: MEDIUM
+      impact: LOW
+      source: jovian
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.params
+              - pattern: $REQ.headers
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(req|request)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: console.$M(...)
+              - pattern: logger.$M(...)
+              - pattern: log.$M(...)
+              - pattern: winston.$M(...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(log|info|warn|error|debug|trace)$
+    pattern-sanitizers:
+      - pattern: $X.replace(...)
+      - pattern: JSON.stringify(...)

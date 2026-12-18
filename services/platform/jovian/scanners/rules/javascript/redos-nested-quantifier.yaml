@@ -1,0 +1,20 @@
+rules:
+  - id: jovian.js.redos-nested-quantifier
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      This regular expression repeats a group that itself repeats (like (a+)+). On some inputs it
+      takes exponential time, so one request can freeze the server (ReDoS). Remove the outer or inner
+      quantifier, or use a linear-time regex engine.
+    metadata:
+      cwe: ["CWE-1333: Inefficient Regular Expression Complexity"]
+      owasp: ["A06:2017 - Security Misconfiguration"]
+      category: security
+      confidence: MEDIUM
+      likelihood: MEDIUM
+      impact: MEDIUM
+      source: jovian
+    patterns:
+      # A group ending in + or * that is itself followed by +, * or {n,}: the classic catastrophic shape.
+      - pattern-regex: (/|RegExp\(\s*['"`])[^\n]*\([^()\n]*[+*]\)(\+|\*|\{\d+,\})
+      - pattern-not-regex: ^\s*(//|\*)

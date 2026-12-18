@@ -16,7 +16,7 @@ from jovian.threat_model.schema import CATALOGUE, STRIDE, ArchitectureModel, Thr
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "tm-v1"
+PROMPT_VERSION = "tm-v2"  # v2: XSS, CSRF, open redirect, password storage types
 BATCH_CHARS = 60_000
 
 
@@ -59,6 +59,8 @@ _CATALOGUE_TEXT = "\n".join(f"- {k} ({STRIDE[v[0]]}, {v[1]})" for k, v in CATALO
 THREATS_SYSTEM = f"""You are a senior threat modeler applying STRIDE to an architecture model.
 Find realistic threats for this specific system: look at each component, each data flow, and especially flows
 that cross trust boundaries, carry sensitive data, or are unauthenticated or unencrypted.
+For anything with a browser front end, also cover browser-side attacks (cross-site scripting, cross-site request
+forgery, open redirects) and how user passwords are stored.
 
 Each threat's "threat_type" MUST be one of:
 {_CATALOGUE_TEXT}

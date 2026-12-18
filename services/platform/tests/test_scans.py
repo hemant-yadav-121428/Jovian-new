@@ -203,3 +203,22 @@ def test_findings_trend(db):
     assert by_age[14]["critical"] == 1 and by_age[14]["high"] == 1  # all open
     assert by_age[0]["critical"] == 0 and by_age[0]["high"] == 1 and by_age[0]["medium"] == 1  # critical fixed
 
+
+def test_hide_ai_dismissed_keeps_unreviewed_findings(db):
+    from jovian.models import Finding
+
+    client, _ = register()
+    project = make_project(client)
+    run_demo_scan(client, project["id"], findings=ALL)
+    confirmed, dismissed, unreviewed = sorted(db.query(Finding).all(), key=lambda f: f.rule_id)
+    confirmed.extra = {**confirmed.extra, "ai_triage": {"verdict": "true_positive"}}
+    dismissed.extra = {**dismissed.extra, "ai_triage": {"verdict": "false_positive"}}
+    db.commit()  # the third was never reviewed by the AI
+
+    url = f"/api/v1/projects/{project['id']}/findings"
+    shown = {f["rule_id"] for f in client.get(url, params={"hide_ai_dismissed": "true"}).json()["items"]}
+    assert shown == {confirmed.rule_id, unreviewed.rule_id}
+    assert len(client.get(url).json()["items"]) == 3  # off by default in the API (exports, integrations)
+    summary = client.get(f"{url}/summary").json()
+    assert summary["ai_dismissed"] == 1 and summary["active_total"] == 3
+

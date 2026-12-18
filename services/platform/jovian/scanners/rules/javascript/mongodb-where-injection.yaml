@@ -1,0 +1,18 @@
+rules:
+  - id: jovian.js.mongodb-where-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Data is built into a MongoDB $where expression, which the database runs as JavaScript.
+      If any part comes from the user, they can change the query or run code on the database
+      (NoSQL injection). Use normal query operators ($gt, $eq, ...) with typed values instead of $where.
+    metadata:
+      cwe: ["CWE-943: Improper Neutralization of Special Elements in Data Query Logic"]
+      owasp: ["A03:2021 - Injection"]
+      category: security
+      confidence: MEDIUM
+      likelihood: HIGH
+      impact: HIGH
+      source: jovian
+    # A $where value built from a template literal with ${...} or by string concatenation.
+    pattern-regex: \$where['"]?\s*:\s*(`[^`]*\$\{|['"][^'"]*['"]\s*\+|[A-Za-z_$][\w$.]*\s*\+)

@@ -1,0 +1,45 @@
+rules:
+  - id: jovian.js.ssrf-http-client
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A URL taken from the request is fetched by the server. An attacker can make the server call
+      internal services or cloud metadata endpoints (server-side request forgery). Only allow known
+      hosts, or map user choices to fixed URLs on the server.
+    metadata:
+      cwe: ["CWE-918: Server-Side Request Forgery (SSRF)"]
+      owasp: ["A10:2021 - Server-Side Request Forgery (SSRF)"]
+      category: security
+      confidence: MEDIUM
+      likelihood: MEDIUM
+      impact: HIGH
+      source: jovian
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.params
+              - pattern: $REQ.headers
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(req|request)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: needle.$M($URL, ...)
+              - pattern: needle($METHOD, $URL, ...)
+              - pattern: axios.$M($URL, ...)
+              - pattern: axios($URL, ...)
+              - pattern: got($URL, ...)
+              - pattern: got.$M($URL, ...)
+              - pattern: fetch($URL, ...)
+              - pattern: request($URL, ...)
+              - pattern: request.$M($URL, ...)
+              - pattern: superagent.$M($URL, ...)
+              - pattern: http.get($URL, ...)
+              - pattern: https.get($URL, ...)
+              - pattern: http.request($URL, ...)
+              - pattern: https.request($URL, ...)
+          - focus-metavariable: $URL

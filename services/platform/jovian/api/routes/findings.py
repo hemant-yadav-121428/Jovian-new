@@ -29,6 +29,8 @@ class FindingFilters:
     new_only: bool = False
     kev: bool | None = None
     ai_verdict: Annotated[list[str] | None, Query()] = None
+    # Hide only what the AI reviewed and called a false positive; unreviewed findings stay visible.
+    hide_ai_dismissed: bool = False
     q: str | None = None
 
 
@@ -49,7 +51,9 @@ def filtered_findings(project_id: uuid.UUID, f: FindingFilters):
         query = query.where(Finding.extra["kev"].as_boolean().is_(f.kev) if f.kev else
                             Finding.extra["kev"].as_boolean().is_not(True))
     if f.ai_verdict:
-        query = query.where(Finding.extra["ai_triage"]["verdict"].as_string().in_(f.ai_verdict))
+        query = query.where(_ai_verdict().in_(f.ai_verdict))
+    if f.hide_ai_dismissed:
+        query = query.where(func.coalesce(_ai_verdict(), "") != "false_positive")
     if f.q:
         like = f"%{f.q.strip()[:200]}%"
         query = query.where(Finding.title.ilike(like) | Finding.rule_id.ilike(like))
@@ -77,6 +81,10 @@ def list_findings(
     return Page(items=[FindingOut.model_validate(f) for f in items], total=total or 0, page=page, size=size)
 
 
+def _ai_verdict():
+    return Finding.extra["ai_triage"]["verdict"].as_string()
+
+
 @router.get("/projects/{project_id}/findings/summary")
 def findings_summary(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
     """Counts for dashboards: active (open + triaged) findings by severity and engine, all by status."""
@@ -96,6 +104,8 @@ def findings_summary(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
         "by_status": grouped(Finding.status),
         "active_total": db.scalar(base.where(active)) or 0,
         "known_exploited": db.scalar(base.where(active, Finding.extra["kev"].as_boolean().is_(True))) or 0,
+        # Active findings the AI reviewed and called false positives (hidden by default in the list).
+        "ai_dismissed": db.scalar(base.where(active, _ai_verdict() == "false_positive")) or 0,
     }
 
 

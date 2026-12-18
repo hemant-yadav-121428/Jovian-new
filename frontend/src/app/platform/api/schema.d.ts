@@ -311,6 +311,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/findings/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Findings Trend
+         * @description Open issues by severity at the end of each week, oldest first (last point = now).
+         *
+         *     "Open" = first seen on or before the point and not fixed by then. Issues currently marked
+         *     false positive / accepted risk are left out (their history isn't tracked per day).
+         */
+        get: operations["findings_trend_api_v1_projects__project_id__findings_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/{finding_id}": {
         parameters: {
             query?: never;
@@ -1732,6 +1755,7 @@ export interface operations {
                 new_only?: boolean;
                 kev?: boolean | null;
                 ai_verdict?: string[] | null;
+                hide_ai_dismissed?: boolean;
                 q?: string | null;
             };
             header?: never;
@@ -1782,6 +1806,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    findings_trend_api_v1_projects__project_id__findings_trend_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
             /** @description Validation Error */
@@ -2135,6 +2194,7 @@ export interface operations {
                 new_only?: boolean;
                 kev?: boolean | null;
                 ai_verdict?: string[] | null;
+                hide_ai_dismissed?: boolean;
                 q?: string | null;
             };
             header?: never;
@@ -2175,6 +2235,7 @@ export interface operations {
                 new_only?: boolean;
                 kev?: boolean | null;
                 ai_verdict?: string[] | null;
+                hide_ai_dismissed?: boolean;
                 q?: string | null;
             };
             header?: never;
@@ -2215,6 +2276,7 @@ export interface operations {
                 new_only?: boolean;
                 kev?: boolean | null;
                 ai_verdict?: string[] | null;
+                hide_ai_dismissed?: boolean;
                 q?: string | null;
             };
             header?: never;
@@ -2255,6 +2317,7 @@ export interface operations {
                 new_only?: boolean;
                 kev?: boolean | null;
                 ai_verdict?: string[] | null;
+                hide_ai_dismissed?: boolean;
                 q?: string | null;
             };
             header?: never;

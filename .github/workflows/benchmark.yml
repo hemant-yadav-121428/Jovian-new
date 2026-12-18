@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build the engine image (scanners, rules)
         run: docker build --target dev -t jovian-platform services/platform
+      - name: Own SAST rules pass their tests
+        run: docker run --rm -v "$PWD/services/platform:/app:ro" jovian-platform opengrep test /app/jovian/scanners/rules
       - name: Run benchmark (no lab, no AI)
         run: |
           mkdir -p report && chmod 777 report

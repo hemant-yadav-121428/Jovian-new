@@ -438,3 +438,62 @@ def test_zap_actions_are_not_retried(monkeypatch):
         client.new_session()
     assert len(calls) == 1
 
+
+def test_nuclei_keeps_its_share_when_zap_is_slow(monkeypatch, tmp_path):
+    """A crawl that never finishes must not eat nuclei's time (it used to leave nuclei ~60 s)."""
+    from jovian.scanners.base import ScanContext, ScanTarget
+
+    class SlowZap(FakeZap):
+        def spider_progress(self, scan_id):
+            return 10  # never done
+
+        def passive_queue(self):
+            return 500  # never empties
+
+    waits, nuclei_timeouts = [], []
+    monkeypatch.setattr(dast_scanner, "ZapClient", SlowZap)
+    def fake_wait(done, *, timeout, **k):  # one check, then "timed out", recording how long it would wait
+        if done():
+            return True
+        waits.append(timeout)
+        return False
+
+    monkeypatch.setattr(dast_scanner, "wait_until", fake_wait)
+    def fake_nuclei(self, url, mode, headers, info, timeout, ctx):
+        nuclei_timeouts.append(timeout)
+        return [], []
+
+    monkeypatch.setattr(DastScanner, "_nuclei", fake_nuclei)
+    monkeypatch.setattr(get_settings(), "enable_intel", False)
+
+    ctx = ScanContext(scan_id="s1", workspace=tmp_path, _progress=lambda *a: None, _is_cancelled=lambda: False)
+    target = ScanTarget(project_id="p", repo_url=None, default_branch=None, target_url="https://app.example.com/",
+                        config={"target": "https://app.example.com/", "max_minutes": 5, "ajax_spider": True})
+    result = DastScanner().run(target, ctx)
+
+    split = result.artifacts["time_split_seconds"]
+    assert split["nuclei"] == 150 and nuclei_timeouts == [150]
+    assert 295 <= split["zap"] <= 300  # nuclei finished at once: the time it didn't use goes to ZAP
+    assert waits and max(waits) <= split["zap"]  # every ZAP wait capped by ZAP's share
+    assert "stop_all" in SlowZap.instances[-1].calls
+
+
+def test_nuclei_runs_before_zap_on_a_fresh_target(monkeypatch, tmp_path):
+    """After ZAP's crawl a small app was too slow for nuclei to find anything, so nuclei goes first."""
+    from jovian.scanners.base import ScanContext, ScanTarget
+
+    order = []
+
+    class RecordingZap(FakeZap):
+        def access(self, url):
+            order.append("zap")
+
+    monkeypatch.setattr(dast_scanner, "ZapClient", RecordingZap)
+    monkeypatch.setattr(DastScanner, "_nuclei", lambda self, *a: (order.append("nuclei"), ([], []))[1])
+    monkeypatch.setattr(get_settings(), "enable_intel", False)
+    ctx = ScanContext(scan_id="s2", workspace=tmp_path, _progress=lambda *a: None, _is_cancelled=lambda: False)
+    target = ScanTarget(project_id="p", repo_url=None, default_branch=None, target_url="https://app.example.com/",
+                        config={"target": "https://app.example.com/", "max_minutes": 5})
+    DastScanner().run(target, ctx)
+    assert order == ["nuclei", "zap"]
+

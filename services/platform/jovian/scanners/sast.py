@@ -3,8 +3,10 @@
 Noise control:
 - Only rules with ``metadata.category == "security"``.
 - Low-confidence matches below ERROR severity ("audit" noise) are dropped unless
-  ``config.include_low_confidence``. Low-confidence ERRORs are kept: upstream confidence
-  labels miss real issues (e.g. pickle.loads(request.data) is tagged LOW).
+  ``config.include_low_confidence`` or the rule is in LOW_CONFIDENCE_KEEP (proven precise by the
+  accuracy benchmark). Low-confidence ERRORs are kept: upstream confidence labels miss real issues
+  (e.g. pickle.loads(request.data) is tagged LOW).
+- Jovian's own rules (jovian/scanners/rules, each with an `opengrep test` file) run alongside.
 - All rules flagging the same line become ONE finding listing every rule and CWE; the CWE
   shown is the one most rules agree on (upstream CWE tags are inconsistent).
 - Identity = file + the flagged source line, so it is stable when code moves or rules change.
@@ -39,6 +41,26 @@ _SEVERITY = {"ERROR": Severity.HIGH, "WARNING": Severity.MEDIUM, "INFO": Severit
              "CRITICAL": Severity.CRITICAL, "HIGH": Severity.HIGH, "MEDIUM": Severity.MEDIUM, "LOW": Severity.LOW}
 _RANK = {s: i for i, s in enumerate(Severity)}
 _CWE_ID = re.compile(r"CWE-\d+")
+# Low-confidence rules kept anyway because the accuracy benchmark proved them precise (rule: real hits,
+# false alarms on the OWASP Benchmark; see tools/rule_evidence.py). Real-app noise from them (e.g. Random
+# used for non-security purposes) is what AI triage is for. Everything else LOW stays filtered: e.g.
+# java...jdbc-sqli scored 97 real / 81 false and only adds noise next to the taint-tracked SQL rule.
+LOW_CONFIDENCE_KEEP = {
+    "java.lang.security.audit.crypto.weak-random",  # 218 / 0
+    "java.lang.security.audit.cookie-missing-secure-flag",  # 36 / 0
+}
+# Findings about hard-coded secrets: their source line holds the secret, so it is masked and never sent to AI.
+CREDENTIAL_CWES = {"CWE-798", "CWE-259", "CWE-321"}
+_QUOTED = re.compile(r"""(["'`])([^"'`\n]{0,4})[^"'`\n]*\1""")
+
+
+def _hashed(line: str) -> str:
+    return "sha256:" + hashlib.sha256(line.encode()).hexdigest()
+
+
+def _mask_literals(text: str) -> str:
+    """Keep the first 4 characters of each quoted value: 'session_cookie_secret' -> 'sess…[redacted]'."""
+    return _QUOTED.sub(lambda m: f"{m.group(1)}{m.group(2)}…[redacted]{m.group(1)}", text or "")
 
 
 def _as_list(value: Any) -> list[str]:
@@ -59,7 +81,12 @@ def _severity(result: dict) -> Severity:
 
 def _clean_rule_id(check_id: str) -> str:
     """OpenGrep prefixes rule ids with the rules folder path (opt.sast-rules.python...): strip it."""
-    prefix = get_settings().sast_rules_dir.strip("/").replace("/", ".") + "."
+    settings = get_settings()
+    own = settings.sast_own_rules_dir.strip("/").replace("/", ".") + "."
+    if check_id.startswith(own):  # own rules: "<folder>.<sub-folder>.jovian.js.x" -> "jovian.js.x"
+        rest = check_id[len(own):]
+        return rest[rest.find("jovian."):] if "jovian." in rest else rest
+    prefix = settings.sast_rules_dir.strip("/").replace("/", ".") + "."
     return check_id[len(prefix):] if check_id.startswith(prefix) else check_id
 
 
@@ -92,7 +119,8 @@ def parse_opengrep_report(
         if str(meta.get("category", "")).lower() != "security":
             continue
         low_confidence = str(meta.get("confidence", "")).upper() == "LOW"
-        if low_confidence and not include_low_confidence and _severity(r) not in (Severity.HIGH, Severity.CRITICAL):
+        if (low_confidence and not include_low_confidence and r["check_id"] not in LOW_CONFIDENCE_KEEP
+                and _severity(r) not in (Severity.HIGH, Severity.CRITICAL)):
             continue
         key = (_relative(r.get("path", ""), source_root), r["start"]["line"])
         groups.setdefault(key, []).append(r)
@@ -126,6 +154,7 @@ def parse_opengrep_report(
         # so the identity doesn't change when a different rule becomes the representative.
         identity_line = _source_line(source_root, path, line, file_cache) or snippet
         all_cwe = sorted({c for r in results for c in _as_list((r["extra"].get("metadata") or {}).get("cwe"))})
+        credential = bool({m.group(0) for c in all_cwe if (m := _CWE_ID.search(c))} & CREDENTIAL_CWES)
         all_owasp = sorted({o for r in results for o in _as_list((r["extra"].get("metadata") or {}).get("owasp"))})
         findings.append(
             FindingData(
@@ -143,8 +172,9 @@ def parse_opengrep_report(
                     "line_end": best["end"]["line"],
                     "column": best["start"].get("col"),
                 },
-                evidence=snippet[:2000] or None,
-                snippet=identity_line[:500] or None,
+                # Hard-coded credentials: never store the value (as gitleaks findings don't).
+                evidence=(_mask_literals(snippet) if credential else snippet)[:2000] or None,
+                snippet=(_hashed(identity_line) if credential and identity_line else identity_line[:500] or None),
                 remediation=meta.get("fix") or None,
                 extra={
                     "rules": sorted({r["check_id"] for r in results}),
@@ -232,6 +262,7 @@ class SastScanner:
         og_out = ctx.workspace / "opengrep.json"
         cmd = [
             settings.opengrep_path, "scan", "--config", settings.sast_rules_dir,
+            *(["--config", settings.sast_own_rules_dir] if Path(settings.sast_own_rules_dir).is_dir() else []),
             "--json", "--output", str(og_out), "--quiet",
             "--timeout", str(settings.sast_rule_timeout_seconds),
             "--max-target-bytes", str(settings.sast_max_target_kb * 1024),

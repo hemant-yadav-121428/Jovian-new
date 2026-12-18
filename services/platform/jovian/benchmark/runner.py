@@ -234,7 +234,8 @@ def run_suite(suite: Suite, *, ai: bool = False, ai_sample: int = 40) -> dict[st
         result["scores"] = s.summary(strict=suite.count_unlabelled)
         result["missed"] = s.missed
         result["false_positives"] = sorted(set(s.false_positives))
-        result["unlabelled"] = s.unlabelled[:50]
+        if suite.count_unlabelled:  # otherwise they are expected (e.g. more advisories for old packages)
+            result["unlabelled"] = s.unlabelled[:50]
     if ai and suite.engine == "sast":
         if gateway is None:
             result["ai_triage"] = {"status": "skipped", "reason": "no AI key"}

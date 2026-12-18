@@ -43,6 +43,9 @@ import { ProjectContext } from './project.page';
           <div class="j-muted">Open issues</div>
           <div class="mt-1 text-3xl font-semibold">{{ s.active_total }}</div>
           <div class="j-muted mt-1">{{ s.by_status['fixed'] ?? 0 }} fixed so far</div>
+          @if (s.ai_dismissed) {
+            <div class="j-muted mt-1 text-xs">{{ s.ai_dismissed }} of these the AI judged false alarms</div>
+          }
         </div>
         <div class="j-card p-5 md:col-span-2">
           <div class="j-muted mb-3">Open issues by severity</div>

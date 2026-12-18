@@ -346,8 +346,12 @@ accuracy measurement are missing. In order:
       `benchmarks/baseline.json`; nightly CI job fails on a >2-point drop. First results and what they mean:
       `vapt-review.md` §5 (OWASP score 32.6%, 49.8% without the noise filter; NodeGoat recall 45%;
       AI triage dismissed 0 real issues). Still to add: WebGoat/DVPWA/Juice Shop SAST suites, DAST active suite.
-  - [ ] 1a. Quick wins found by the benchmark: per-rule noise filter; DAST time share for nuclei; CSRF and
-        open-redirect threat types; own rules for NodeGoat's misses; hide "AI: false positive" by default.
+  - [x] 1a. Quick wins found by the benchmark (2026-12-17): evidence-based low-confidence rule allowlist
+        (OWASP score 32.6% -> 50.8%); 6 own JS rules with `opengrep test` files (NodeGoat recall 45% -> 77%);
+        nuclei runs first with up to 40% of the time and is stopped gracefully (Juice Shop DAST 2 -> 3 of 5,
+        finds `/metrics`); XSS/CSRF/open-redirect/password-storage threat types (threats
+        10 -> 12 of 15); AI-dismissed findings hidden by default; credential findings masked and kept from AI;
+        AI rate-limit waits. Details: `vapt-review.md` §5.
 - [ ] 2. Correlation: one "fix these first" list (dedupe across engines; severity x EPSS/KEV x reachability
       x exposure, with reasons); CVSS 4.0 where possible.
 - [ ] 3. DAST proof: safe confirming payloads with evidence; OpenAPI/GraphQL import; login flows; ZAP per scan.

@@ -1,5 +1,6 @@
 """Application settings, read from environment variables prefixed with ``JOVIAN_``."""
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -48,6 +49,8 @@ class Settings(BaseSettings):
     opengrep_path: str = "opengrep"
     gitleaks_path: str = "gitleaks"
     sast_rules_dir: str = "/opt/sast-rules"
+    # Jovian's own rules (ours to license; tested with `opengrep test`): run alongside the vendored set.
+    sast_own_rules_dir: str = str(Path(__file__).parent / "scanners" / "rules")
     sast_timeout_seconds: int = 1800
     sast_rule_timeout_seconds: int = 30
     sast_max_target_kb: int = 1000

@@ -17,6 +17,7 @@ export interface FindingQuery {
   new_only?: boolean;
   kev?: boolean;
   ai_verdict?: string[];
+  hide_ai_dismissed?: boolean;
   q?: string;
   page?: number;
   size?: number;

@@ -6,7 +6,9 @@ Modes:
 - ``active``: adds ZAP active scan and nuclei CVE / injection templates. Only on request.
 Never: DoS, fuzzing, brute force, default-credential logins, or out-of-band (interactsh) callbacks.
 
-One ZAP daemon serves all scans, so DAST scans take turns (Redis lock).
+nuclei runs first (it needs no crawl, and a target busy from ZAP's crawl made it miss everything), then
+ZAP gets the rest of the time limit. One ZAP daemon serves all scans, so the ZAP part of DAST scans
+takes turns (Redis lock).
 """
 import json
 import logging
@@ -32,6 +34,13 @@ ZAP_LOCK = "jovian:dast:zap-lock"
 MAX_LOCK_WAIT_SECONDS = 2 * 3600
 MAX_INSTANCES = 20
 
+# Time split: nuclei gets up to this share of the scan's time limit (at least NUCLEI_MIN_SECONDS) and runs
+# first; ZAP's crawl and checks get the rest. Measured: the passive template set (~3,000 templates) takes
+# ~100 s against Juice Shop.
+NUCLEI_SHARE = 0.4
+NUCLEI_MIN_SECONDS = 150
+NUCLEI_MAX_HOST_ERRORS = 500
+NUCLEI_STOP_GRACE_SECONDS = 15
 NUCLEI_NEVER = ["dos", "fuzz", "bruteforce", "default-login"]
 NUCLEI_PASSIVE_TAGS = ["misconfig", "exposure", "tech", "takeover"]
 NUCLEI_PASSIVE_EXCLUDE = ["intrusive", "rce", "sqli", "time-based-sqli", "xss", "lfi", "ssrf", "cve"]
@@ -187,18 +196,33 @@ class DastScanner:
         minutes = min(int(cfg.get("max_minutes") or settings.dast_default_minutes), settings.dast_max_minutes)
         include_info = bool(cfg.get("include_informational"))
         headers: dict[str, str] = dict(target.auth_headers or {})
-        started = time.monotonic()
         artifacts: dict[str, Any] = {"engine": "zap+nuclei", "mode": mode, "target": url, "max_minutes": minutes,
                                      "authenticated": bool(headers)}
 
+        # nuclei runs first, on a fresh target: its passive checks probe fixed paths and don't need the crawl,
+        # while right after ZAP's crawl a small app answers slowly enough that nuclei found nothing
+        # (Juice Shop: 12 matches in ~100 s alone, 0 in 140 s after ZAP). Time nuclei doesn't use goes to ZAP.
+        budget = minutes * 60
+        nuclei_budget = max(NUCLEI_MIN_SECONDS, int(budget * NUCLEI_SHARE))
+        ctx.progress(2, "Running nuclei templates")
+        nuclei_started = time.monotonic()
+        nuclei_findings, tech = self._nuclei(url, mode, headers, include_info, nuclei_budget, ctx)
+        nuclei_used = time.monotonic() - nuclei_started
+        artifacts["nuclei_seconds"] = int(nuclei_used)
+        zap_seconds = int(max(60, budget - nuclei_used))
+        artifacts["time_split_seconds"] = {"zap": zap_seconds, "nuclei": nuclei_budget}
+
         zap = ZapClient()
         lock = redis_client().lock(ZAP_LOCK, timeout=(minutes + 15) * 60)
-        ctx.progress(3, "Waiting for the web scanner to be free")
+        ctx.progress(6, "Waiting for the web scanner to be free")
         if not wait_until(lambda: lock.acquire(blocking=False), timeout=MAX_LOCK_WAIT_SECONDS,
                           check_cancelled=ctx.check_cancelled, interval=5):
             raise ToolError("The web scanner stayed busy for too long; try again later")
+        # ZAP's share starts once the scanner is ours (not while queued behind another scan).
+        zap_deadline = time.monotonic() + zap_seconds
         try:
-            zap_findings, urls = self._zap(zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts)
+            zap_findings, urls = self._zap(zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts,
+                                           zap_deadline)
         finally:
             for name in headers:
                 zap.remove_request_header(name)
@@ -212,10 +236,6 @@ class DastScanner:
             except redis.exceptions.LockError:
                 pass
         artifacts["urls_crawled"] = len(urls)
-
-        remaining = max(60, minutes * 60 - (time.monotonic() - started))
-        ctx.progress(80, "Running nuclei templates")
-        nuclei_findings, tech = self._nuclei(url, mode, headers, include_info, remaining, ctx)
         artifacts["technologies"] = tech
         artifacts["zap_findings"] = len(zap_findings)
         artifacts["nuclei_findings"] = len(nuclei_findings)
@@ -225,7 +245,11 @@ class DastScanner:
         artifacts["intel"] = enrich_findings(findings)
         return ScanResult(findings=findings, artifacts=artifacts)
 
-    def _zap(self, zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts):
+    def _zap(self, zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts, deadline):
+        def left(cap: float) -> float:
+            """Wait at most `cap` seconds, and never past ZAP's share of the time limit."""
+            return max(10.0, min(cap, deadline - time.monotonic()))
+
         # User path patterns (e.g. "/logout.*") are anchored to the target origin.
         excludes = ["^" + re.escape(origin) + p.lstrip("^") for p in cfg.get("exclude_paths") or []]
         artifacts["zap_version"] = zap.version()
@@ -242,28 +266,31 @@ class DastScanner:
             raise ToolError(f"Could not reach {url}: the target is down or unreachable from the scanner") from None
         spider_minutes = max(1, min(5, minutes // 4))
         sid = zap.spider(url, context, spider_minutes)
-        wait_until(lambda: zap.spider_progress(sid) >= 100, timeout=spider_minutes * 60 + 60,
+        wait_until(lambda: zap.spider_progress(sid) >= 100, timeout=left(spider_minutes * 60 + 60),
                    check_cancelled=ctx.check_cancelled,
                    on_tick=lambda: ctx.progress(8 + zap.spider_progress(sid) // 5, "Crawling the site"))
 
         if cfg.get("ajax_spider"):
             ctx.progress(30, "Crawling JavaScript pages (headless browser)")
             zap.ajax_spider(url, context, spider_minutes)
-            wait_until(lambda: not zap.ajax_spider_running(), timeout=spider_minutes * 60 + 120,
+            wait_until(lambda: not zap.ajax_spider_running(), timeout=left(spider_minutes * 60 + 120),
                        check_cancelled=ctx.check_cancelled)
 
         ctx.progress(40, "Passive checks on crawled pages")
-        wait_until(lambda: zap.passive_queue() == 0, timeout=300, check_cancelled=ctx.check_cancelled)
+        wait_until(lambda: zap.passive_queue() == 0, timeout=left(300), check_cancelled=ctx.check_cancelled)
 
         if mode == "active":
-            active_minutes = max(1, minutes // 2)
+            active_minutes = max(1, min(minutes // 2, int(left(minutes * 60) // 60)))
             ctx.progress(45, "Active testing (attack payloads, in scope only)")
             delay_ms = max(0, 1000 // get_settings().dast_rate_limit)
             aid = zap.active_scan(url, context_id, active_minutes, delay_ms=delay_ms)
-            wait_until(lambda: zap.active_progress(aid) >= 100, timeout=active_minutes * 60 + 120,
+            wait_until(lambda: zap.active_progress(aid) >= 100, timeout=left(active_minutes * 60 + 120),
                        check_cancelled=ctx.check_cancelled,
                        on_tick=lambda: ctx.progress(45 + zap.active_progress(aid) * 3 // 10, "Active testing"))
 
+        if time.monotonic() >= deadline:
+            artifacts["zap_time_limit_reached"] = True
+        zap.stop_all()  # anything still crawling or attacking stops here
         alerts = zap.alerts(origin)
         artifacts["zap_raw_alerts"] = len(alerts)
         return parse_zap_alerts(alerts, include_informational=include_info), zap.urls(origin)
@@ -278,6 +305,9 @@ class DastScanner:
             "-ni",  # no interactsh: don't send target details to a third-party callback server
             "-pt", "http",
             "-rl", str(settings.dast_rate_limit), "-c", "10", "-timeout", "10", "-retries", "1",
+            # nuclei skips a host after 30 errors by default; right after ZAP's crawl a small app is slow
+            # and that threshold made nuclei give up on it silently. The time limit still bounds the run.
+            "-mhe", str(NUCLEI_MAX_HOST_ERRORS),
             "-omit-raw",  # requests/responses may contain the auth headers
         ]
         if mode == "active":
@@ -287,7 +317,9 @@ class DastScanner:
         for name, value in headers.items():
             cmd += ["-H", f"{name}: {value}"]
         try:
-            run_tool(cmd, ctx, timeout=timeout, name="nuclei")
+            # SIGINT at the limit lets nuclei flush its buffered results file; a kill lost all of them.
+            run_tool(cmd, ctx, timeout=max(30, timeout - NUCLEI_STOP_GRACE_SECONDS), name="nuclei",
+                     stop_grace_seconds=NUCLEI_STOP_GRACE_SECONDS)
         except ToolError as e:
             if "timed out" not in str(e):
                 raise

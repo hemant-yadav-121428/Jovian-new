@@ -252,3 +252,51 @@ def test_real_sast_scan_end_to_end(monkeypatch):
     # One finding per weakness per line, even though several rules match the subprocess call.
     cmd = [f for f in items if f["rule_id"] == "CWE-78"]
     assert len(cmd) == 1 and len(cmd[0]["extra"]["rules"]) >= 2
+
+
+# --------------------------------------------------------------------------- own rules and credentials
+def test_hardcoded_credential_findings_never_keep_the_value(src, monkeypatch):
+    config = 'module.exports = {\n  cookieSecret: "session_cookie_secret_key_here",\n};\n'
+    (src / "app" / "config.js").write_text(config)
+    report = {"results": [_result("app.jovian.scanners.rules.javascript.jovian.js.hardcoded-config-secret", 2,
+                                  cwe="CWE-798: Use of Hard-coded Credentials", path="app/config.js",
+                                  lines='  cookieSecret: "session_cookie_secret_key_here",')]}
+    from jovian.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "sast_own_rules_dir", "/app/jovian/scanners/rules")
+    [f] = parse_opengrep_report(report, src)
+    assert "session_cookie_secret_key_here" not in (f.evidence or "")
+    assert "sess…[redacted]" in f.evidence
+    assert f.snippet.startswith("sha256:")  # stable identity without the secret
+    assert f.extra["primary_rule"] == "jovian.js.hardcoded-config-secret"  # own-rule id cleaned
+
+    from jovian.scanners.sast_triage import reviewable
+
+    assert not reviewable(f)  # never sent to the AI
+
+
+def test_own_rules_pass_their_opengrep_tests():
+    """Each rule in jovian/scanners/rules has a test file marking lines that must and must not match."""
+    import shutil
+    import subprocess  # noqa: S404
+    from pathlib import Path
+
+    from jovian.config import get_settings
+
+    if not shutil.which(get_settings().opengrep_path):
+        pytest.skip("opengrep not installed here (the platform image and the benchmark CI job have it)")
+    rules = Path(__file__).resolve().parents[1] / "jovian" / "scanners" / "rules"
+    cmd = [get_settings().opengrep_path, "test", str(rules)]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)  # noqa: S603 — fixed command
+    assert proc.returncode == 0, proc.stdout[-2000:] + proc.stderr[-2000:]
+    assert "All tests passed" in proc.stdout + proc.stderr
+
+
+def test_low_confidence_rules_proven_precise_are_kept(src):
+    keep = _result("java.lang.security.audit.crypto.weak-random", 7, severity="WARNING", confidence="LOW",
+                   cwe="CWE-330: Use of Insufficiently Random Values")
+    drop = _result("java.lang.security.audit.sqli.jdbc-sqli", 7, severity="WARNING", confidence="LOW",
+                   cwe="CWE-89: SQL Injection")
+    rules = {r for f in parse_opengrep_report({"results": [keep, drop]}, src) for r in f.extra["rules"]}
+    assert rules == {"java.lang.security.audit.crypto.weak-random"}
+
