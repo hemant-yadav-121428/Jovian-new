@@ -8,6 +8,11 @@ import { ENGINE_LABEL, Engine, FINDING_STATUSES, Finding, FindingStatus, SEVERIT
 import { SeverityBadge, StatusPill } from '../../shared/badges';
 import { ProjectContext } from './project.page';
 
+interface Proof {
+  request: { headers: string; body: string };
+  response: { headers: string; body: string };
+}
+
 @Component({
   selector: 'j-findings',
   imports: [FormsModule, SeverityBadge, StatusPill, DatePipe, DecimalPipe, JsonPipe],
@@ -71,6 +76,7 @@ import { ProjectContext } from './project.page';
                 <div class="font-medium">{{ f.title }}</div>
                 <div class="j-muted text-xs">{{ f.rule_id }}
                   @if (f.extra['kev']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">KEV</span> }
+                  @if (f.extra['proved'] === true) { <span class="ml-1 rounded bg-emerald-600 px-1 text-white">Proved</span> }
                   @if (aiVerdict(f); as v) { <span class="ml-1 rounded px-1" [class]="v === 'false_positive' ? 'bg-slate-200 dark:bg-slate-700' : 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'">AI: {{ v.replace('_', ' ') }}</span> }
                 </div>
               </td>
@@ -109,6 +115,30 @@ import { ProjectContext } from './project.page';
           <div><h3 class="j-label">Where</h3><code class="block break-all rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ where(f) }}</code></div>
           @if (f.description) { <div><h3 class="j-label">What is wrong</h3><p class="whitespace-pre-line">{{ f.description }}</p></div> }
           @if (f.evidence) { <div><h3 class="j-label">Evidence</h3><pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.evidence }}</pre></div> }
+          @if (f.extra['proved'] !== undefined) {
+            <div class="rounded-lg border p-3"
+                 [class]="f.extra['proved'] ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40' : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'">
+              <h3 class="j-label flex items-center gap-2">
+                @if (f.extra['proved']) {
+                  <span class="rounded bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold text-white">Proved</span>
+                  Confirmed on the running app
+                } @else {
+                  <span class="rounded bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">Unconfirmed</span>
+                  Reported but not confirmed with a captured exchange
+                }
+              </h3>
+              @if (proof(f); as p) {
+                <p class="j-muted mt-1 text-xs">The attack request and the response that confirmed it. Credentials and cookies are redacted.</p>
+                <div class="mt-2">
+                  <div class="text-xs font-semibold">Request</div>
+                  <pre class="overflow-x-auto rounded bg-white p-2 text-xs dark:bg-slate-900">{{ p.request.headers }}{{ p.request.body ? '\n\n' + p.request.body : '' }}</pre>
+                  <div class="mt-2 text-xs font-semibold">Response</div>
+                  <pre class="overflow-x-auto rounded bg-white p-2 text-xs dark:bg-slate-900">{{ p.response.headers }}{{ p.response.body ? '\n\n' + p.response.body : '' }}</pre>
+                </div>
+              }
+            </div>
+          }
+          @if (f.extra['attack'] && !proof(f)) { <div><h3 class="j-label">Attack sent</h3><pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.extra['attack'] }}</pre></div> }
           @if (f.remediation) { <div><h3 class="j-label">How to fix</h3><p class="whitespace-pre-line">{{ f.remediation }}</p></div> }
           @if (f.extra['ai_triage']; as ai) {
             <div class="rounded-lg border border-violet-200 bg-violet-50 p-3 dark:border-violet-900 dark:bg-violet-950/40">
@@ -293,6 +323,10 @@ export class FindingsTab implements OnInit {
   aiVerdict(f: Finding): string | null {
     const ai = f.extra['ai_triage'] as { verdict?: string } | undefined;
     return ai?.verdict ?? null;
+  }
+
+  proof(f: Finding): Proof | null {
+    return (f.extra['proof'] as Proof | undefined) ?? null;
   }
 
   asAny(value: unknown): { verdict: string; confidence: number; explanation: string; fix: string } {

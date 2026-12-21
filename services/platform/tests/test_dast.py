@@ -134,7 +134,7 @@ ZAP_ALERTS = [
        "confidence": "High", "cweid": "693", "url": f"https://example.com/page{i}", "method": "GET", "param": "",
        "solution": "Set a CSP header.", "tags": {"OWASP_2021_A05": "x"}} for i in range(30)],
     {"pluginId": "40012", "alert": "Cross Site Scripting (Reflected)", "risk": "High", "confidence": "Medium",
-     "cweid": "79", "url": "https://example.com/search?q=abc", "method": "GET", "param": "q",
+     "cweid": "79", "url": "https://example.com/search?q=abc", "method": "GET", "param": "q", "messageId": "7",
      "attack": "<script>alert(1)</script>", "evidence": "<script>alert(1)</script>",
      "tags": {"OWASP_2021_A03": "x"}},
     {"pluginId": "40012", "alert": "Cross Site Scripting (Reflected)", "risk": "High", "confidence": "Medium",
@@ -146,6 +146,28 @@ ZAP_ALERTS = [
     {"pluginId": "10109", "alert": "Modern Web Application", "risk": "Informational", "confidence": "Medium",
      "url": "https://example.com/", "param": ""},
 ]
+
+
+def test_build_proof_redacts_credentials_keeps_payload():
+    from jovian.dast.proof import build_proof, redact_text
+
+    message = {
+        "requestHeader": "POST /login HTTP/1.1\nHost: app\nAuthorization: Bearer tok123\n"
+                         "Cookie: sid=abc\nX-Api-Key: key123\nContent-Type: application/json",
+        "requestBody": "' OR '1'='1",
+        "responseHeader": "HTTP/1.1 500 Error\nSet-Cookie: sid=newsecret; HttpOnly",
+        "responseBody": "SQL syntax error near ''1'='1'",
+    }
+    proof = build_proof(message, auth_header_names={"X-Custom-Auth"})
+    req = proof["request"]["headers"]
+    assert "Bearer tok123" not in req and "sid=abc" not in req and "key123" not in req
+    assert req.count("[redacted]") == 3  # Authorization, Cookie, X-Api-Key
+    assert "Content-Type: application/json" in req  # ordinary headers kept
+    assert proof["request"]["body"] == "' OR '1'='1"  # the attack payload is shown
+    assert "SQL syntax error" in proof["response"]["body"]  # and the proof it worked
+    assert "newsecret" not in proof["response"]["headers"]  # Set-Cookie redacted
+    cleaned = redact_text("Authorization: Bearer leak")
+    assert "leak" not in cleaned and "[redacted]" in cleaned
 
 
 def test_zap_site_wide_issues_grouped_and_page_issues_kept():
@@ -266,11 +288,30 @@ class FakeZap:
     def active_progress(self, scan_id):
         return 100
 
+    def import_openapi(self, url, target, context_id):
+        self.calls.append("import_openapi")
+        return []
+
+    def import_graphql(self, endpoint):
+        self.calls.append("import_graphql")
+
+    def message(self, message_id):
+        self.calls.append("message")
+        return {
+            "requestHeader": "GET /search?q=<script>alert(1)</script> HTTP/1.1\nHost: example.com\n"
+                             "Authorization: Bearer HDR-SECRET-1\nCookie: session=SECRET",
+            "requestBody": "",
+            "responseHeader": "HTTP/1.1 200 OK\nSet-Cookie: session=SECRET",
+            "responseBody": "<html><script>alert(1)</script></html>",
+        }
+
     def urls(self, base):
         return [base + "/", base + "/search"]
 
     def alerts(self, base):
-        return ZAP_ALERTS
+        import copy
+
+        return copy.deepcopy(ZAP_ALERTS)
 
 
 @pytest.fixture
@@ -332,6 +373,66 @@ def test_active_mode_needs_admin(dast, db):
     r = dast["client"].post(f"/api/v1/projects/{pid}/scans", json=body)  # owner
     assert r.status_code == 202
     assert "active_scan" in FakeZap.instances[-1].calls
+
+
+def test_active_scan_attaches_redacted_proof(dast, db):
+    _verified(db, dast["org"], "example.com")
+    c, pid = dast["client"], dast["project"]["id"]
+    r = c.post(f"/api/v1/projects/{pid}/scans", json={"engine": "dast", "config": {"mode": "active"}})
+    assert r.status_code == 202, r.text
+    scan = c.get(f"/api/v1/scans/{r.json()['id']}").json()
+    assert scan["status"] == "succeeded"
+    assert db.get(Scan, uuid.UUID(scan["id"])).artifacts["proved"] == 1
+
+    items = {f["rule_id"]: f for f in c.get(f"/api/v1/projects/{pid}/findings?size=50").json()["items"]}
+    xss = items["zap.40012"]
+    assert xss["extra"]["proved"] is True
+    proof = xss["extra"]["proof"]
+    assert "<script>alert(1)</script>" in proof["request"]["headers"]  # the payload sent is shown
+    assert "[redacted]" in proof["request"]["headers"]  # but the auth header and cookie are not
+    assert "<script>alert(1)</script>" in proof["response"]["body"]  # and why it confirmed the issue
+    # A passive finding (missing header) is directly observed, so "proved" doesn't apply to it.
+    assert "proved" not in items["zap.10038"]["extra"]
+    blob = json.dumps(xss)
+    assert "HDR-SECRET-1" not in blob and "session=SECRET" not in blob
+
+
+def test_login_check_reports_whether_the_session_is_valid(dast, db, monkeypatch):
+    _verified(db, dast["org"], "example.com")
+    c, pid = dast["client"], dast["project"]["id"]
+
+    def scan_with(page_body):
+        monkeypatch.setattr(dast_scanner, "_fetch_body", lambda url, headers, **k: page_body)
+        r = c.post(f"/api/v1/projects/{pid}/scans", json={
+            "engine": "dast", "config": {"logged_in_regex": "Sign out"},
+            "auth_headers": {"Authorization": "Bearer X"}})
+        assert r.status_code == 202, r.text
+        return db.get(Scan, uuid.UUID(r.json()["id"])).artifacts
+
+    db.expire_all()
+    assert scan_with("<a href='/logout'>Sign out</a>")["authenticated_session_verified"] is True
+    db.expire_all()
+    assert scan_with("<form>Please sign in</form>")["authenticated_session_verified"] is False
+
+
+def test_openapi_definition_is_imported(dast, db):
+    _verified(db, dast["org"], "example.com")
+    c, pid = dast["client"], dast["project"]["id"]
+    r = c.post(f"/api/v1/projects/{pid}/scans", json={
+        "engine": "dast", "config": {"openapi_url": "https://app.example.com/api-docs/swagger.json"}})
+    assert r.status_code == 202, r.text
+    scan = c.get(f"/api/v1/scans/{r.json()['id']}").json()
+    assert scan["config"]["openapi_url"] == "https://app.example.com/api-docs/swagger.json"
+    assert "import_openapi" in FakeZap.instances[-1].calls
+    assert db.get(Scan, uuid.UUID(scan["id"])).artifacts["openapi_import"]["errors"] == []
+
+
+def test_api_definition_must_match_the_target_host(dast, db):
+    _verified(db, dast["org"], "example.com")
+    c, pid = dast["client"], dast["project"]["id"]
+    r = c.post(f"/api/v1/projects/{pid}/scans", json={
+        "engine": "dast", "config": {"openapi_url": "https://other.example.com/openapi.json"}})
+    assert r.status_code == 422 and "same host" in r.text
 
 
 @pytest.mark.parametrize("config, headers, message", [

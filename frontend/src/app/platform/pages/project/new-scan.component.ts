@@ -91,6 +91,27 @@ const DESCRIPTIONS: Partial<Record<Engine, string>> = {
             <label class="j-label" for="hvalue">Header value <span class="font-normal text-slate-400">(used once, never stored)</span></label>
             <input id="hvalue" class="j-input" name="hvalue" type="password" autocomplete="off" [(ngModel)]="headerValue" placeholder="Bearer …" />
           </div>
+
+          <div class="md:col-span-3">
+            <button type="button" class="text-sm text-indigo-600 hover:underline" (click)="showAdvanced = !showAdvanced">
+              {{ showAdvanced ? 'Hide' : 'Show' }} advanced options (API definitions, login check)
+            </button>
+          </div>
+          @if (showAdvanced) {
+            <div class="md:col-span-3">
+              <label class="j-label" for="openapi">OpenAPI / Swagger URL <span class="font-normal text-slate-400">(optional — tests API endpoints the crawler can't see)</span></label>
+              <input id="openapi" class="j-input" name="openapi" [(ngModel)]="openapiUrl" placeholder="https://app.example.com/openapi.json" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="j-label" for="graphql">GraphQL endpoint <span class="font-normal text-slate-400">(optional — introspects and tests the schema)</span></label>
+              <input id="graphql" class="j-input" name="graphql" [(ngModel)]="graphqlUrl" placeholder="https://app.example.com/graphql" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="j-label" for="loggedin">“Logged in” text or pattern <span class="font-normal text-slate-400">(optional — with a login header, checks the session is valid)</span></label>
+              <input id="loggedin" class="j-input" name="loggedin" [(ngModel)]="loggedInRegex" placeholder="Sign out" />
+              <p class="j-muted mt-1 text-xs">Text or a regular expression that only appears when logged in. The scan warns if it isn't found.</p>
+            </div>
+          }
         </fieldset>
       }
 
@@ -134,6 +155,10 @@ export class NewScanComponent {
   ajaxSpider = true;
   headerName = '';
   headerValue = '';
+  showAdvanced = false;
+  openapiUrl = '';
+  graphqlUrl = '';
+  loggedInRegex = '';
   fromModel = false;
   modelVersion: number | null = null;
 
@@ -154,6 +179,9 @@ export class NewScanComponent {
       Object.assign(config, { mode: this.mode, max_minutes: this.maxMinutes, ajax_spider: this.ajaxSpider });
       if (this.targetUrl.trim()) config['target_url'] = this.targetUrl.trim();
       if (this.headerName.trim() && this.headerValue) secrets.auth_headers = { [this.headerName.trim()]: this.headerValue };
+      if (this.openapiUrl.trim()) config['openapi_url'] = this.openapiUrl.trim();
+      if (this.graphqlUrl.trim()) config['graphql_url'] = this.graphqlUrl.trim();
+      if (this.loggedInRegex.trim()) config['logged_in_regex'] = this.loggedInRegex.trim();
     }
     if (engine === 'threat_model' && this.fromModel && this.modelVersion) config['model_version'] = this.modelVersion;
 

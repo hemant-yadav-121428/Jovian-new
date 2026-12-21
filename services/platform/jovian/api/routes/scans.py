@@ -108,6 +108,18 @@ def _validated_dast_config(db: Session, project: Project, user, config: dict) ->
             re.compile(str(pattern))
         except re.error:
             raise _unprocessable(f"Invalid exclude_paths pattern: {pattern}") from None
+    for key in ("logged_in_regex", "logged_out_regex"):
+        if config.get(key):
+            if len(str(config[key])) > 300:
+                raise _unprocessable(f"config.{key} is too long")
+            try:
+                re.compile(str(config[key]))
+            except re.error:
+                raise _unprocessable(f"config.{key} is not a valid regular expression") from None
+    api_defs = {}
+    for key in ("openapi_url", "graphql_url"):
+        if config.get(key):
+            api_defs[key] = _validated_api_def_url(db, project.organization_id, str(config[key]), target)
     return {
         "target": target.url,
         "mode": mode,
@@ -116,8 +128,22 @@ def _validated_dast_config(db: Session, project: Project, user, config: dict) ->
         # Headless-browser crawl is on by default: single-page apps hide most URLs from a plain crawler.
         "ajax_spider": bool(config.get("ajax_spider", True)),
         "include_informational": bool(config.get("include_informational")),
+        "logged_in_regex": str(config.get("logged_in_regex") or "") or None,
+        "logged_out_regex": str(config.get("logged_out_regex") or "") or None,
         "lab_target": target.lab,
+        **api_defs,
     }
+
+
+def _validated_api_def_url(db: Session, org_id: uuid.UUID, raw: str, target) -> str:
+    """An OpenAPI/GraphQL definition URL must point at the same verified host as the scan target."""
+    try:
+        api_target = check_target(db, org_id, raw)
+    except TargetError as e:
+        raise _unprocessable(f"API definition URL: {e}") from None
+    if api_target.origin != target.origin:
+        raise _unprocessable("The API definition URL must be on the same host as the scan target")
+    return api_target.url
 
 
 def _validated_headers(headers: dict | None) -> dict[str, str]:

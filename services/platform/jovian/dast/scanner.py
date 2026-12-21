@@ -21,6 +21,7 @@ from urllib.parse import urlsplit, urlunsplit
 import redis
 
 from jovian.config import get_settings
+from jovian.dast.proof import build_proof, redact_text
 from jovian.dast.zap import ZapClient, ZapError, scope_regex, wait_until
 from jovian.intel import enrich_findings
 from jovian.models.enums import Engine, Severity
@@ -33,6 +34,10 @@ log = logging.getLogger(__name__)
 ZAP_LOCK = "jovian:dast:zap-lock"
 MAX_LOCK_WAIT_SECONDS = 2 * 3600
 MAX_INSTANCES = 20
+# ZAP active-scan rules (the ones that send attack payloads) use plugin ids at or above this; passive
+# rules are below it. Only active-rule alerts can be "proved" with a confirming request/response.
+ACTIVE_RULE_MIN = 40000
+MAX_PROOFS = 50  # cap the request/response fetches so a huge scan doesn't balloon
 
 # Time split: nuclei gets up to this share of the scan's time limit (at least NUCLEI_MIN_SECONDS) and runs
 # first; ZAP's crawl and checks get the rest. Measured: the passive template set (~3,000 templates) takes
@@ -63,6 +68,20 @@ def _without_query(url: str) -> str:
     return urlunsplit((p.scheme, p.netloc, p.path or "/", "", ""))
 
 
+def _fetch_body(url: str, headers: dict[str, str], *, limit: int = 200_000) -> str | None:
+    """GET ``url`` with the scan's auth headers and return the response text (for the login check).
+    Best effort: on any error returns None. The target is already an allowed/verified host."""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(url, headers={"User-Agent": "jovian-dast", **headers})  # noqa: S310
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 — target checked before scan
+            return resp.read(limit).decode("utf-8", errors="replace")
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+
 def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False) -> list[FindingData]:
     """ZAP alerts -> findings. Site-wide passive issues (e.g. a missing header on 300 pages)
     become ONE finding listing example URLs; injection-type issues stay per page + parameter."""
@@ -90,6 +109,23 @@ def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False)
         owasp = sorted({f"{m.group(2)}:{m.group(1)}" for t in (a.get("tags") or {}) if (m := _OWASP_TAG.match(t))})
         urls = sorted({i.get("url", "") for i in items})
         site_wide = method == ""
+        active_rule = plugin.isdigit() and int(plugin) >= ACTIVE_RULE_MIN
+        # An active-scan rule only alerts after a payload confirmed the issue. If we captured the
+        # confirming request/response, the finding is proved; otherwise it's unconfirmed (observed only).
+        proof = next((i["_proof"] for i in items if i.get("_proof")), None)
+        extra: dict[str, Any] = {
+            "scope": "site" if site_wide else "page",
+            "confidence": a.get("confidence"),
+            "attack": redact_text(a.get("attack") or "")[:500] or None,
+            "instances": urls[:MAX_INSTANCES],
+            "instance_count": len(urls),
+            "references": [r for r in str(a.get("reference") or "").split("\n") if r.strip()][:10],
+            "wasc": a.get("wascid"),
+        }
+        if active_rule:
+            extra["proved"] = proof is not None
+            if proof is not None:
+                extra["proof"] = proof
         findings.append(
             FindingData(
                 rule_id=f"zap.{plugin}",
@@ -104,17 +140,9 @@ def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False)
                     "url": (where + "/") if site_wide else where,
                     "parameter": param or None,
                 },
-                evidence=(a.get("evidence") or a.get("attack") or "")[:2000] or None,
+                evidence=redact_text(a.get("evidence") or a.get("attack") or "")[:2000] or None,
                 remediation=a.get("solution") or None,
-                extra={
-                    "scope": "site" if site_wide else "page",
-                    "confidence": a.get("confidence"),
-                    "attack": (a.get("attack") or "")[:500] or None,
-                    "instances": urls[:MAX_INSTANCES],
-                    "instance_count": len(urls),
-                    "references": [r for r in str(a.get("reference") or "").split("\n") if r.strip()][:10],
-                    "wasc": a.get("wascid"),
-                },
+                extra=extra,
             )
         )
     return findings
@@ -264,6 +292,10 @@ class DastScanner:
             zap.access(url)
         except ZapError:
             raise ToolError(f"Could not reach {url}: the target is down or unreachable from the scanner") from None
+
+        self._import_api_defs(zap, origin, context_id, cfg, ctx, artifacts)
+        self._verify_login(zap, url, headers, cfg, artifacts)
+
         spider_minutes = max(1, min(5, minutes // 4))
         sid = zap.spider(url, context, spider_minutes)
         wait_until(lambda: zap.spider_progress(sid) >= 100, timeout=left(spider_minutes * 60 + 60),
@@ -293,7 +325,72 @@ class DastScanner:
         zap.stop_all()  # anything still crawling or attacking stops here
         alerts = zap.alerts(origin)
         artifacts["zap_raw_alerts"] = len(alerts)
+        if mode == "active":
+            artifacts["proved"] = self._attach_proofs(zap, alerts, set(headers))
         return parse_zap_alerts(alerts, include_informational=include_info), zap.urls(origin)
+
+    def _import_api_defs(self, zap, origin, context_id, cfg, ctx, artifacts):
+        """Feed an OpenAPI or GraphQL definition to ZAP so endpoints the crawler can't see get tested."""
+        openapi_url = (cfg.get("openapi_url") or "").strip()
+        graphql_url = (cfg.get("graphql_url") or "").strip()
+        if openapi_url:
+            ctx.progress(9, "Importing the OpenAPI definition")
+            try:
+                errors = zap.import_openapi(openapi_url, origin, context_id)
+                artifacts["openapi_import"] = {"url": openapi_url, "errors": errors}
+            except ZapError as e:
+                log.warning("OpenAPI import failed: %s", e)
+                artifacts["openapi_import"] = {"url": openapi_url, "errors": [str(e)[:300]]}
+        if graphql_url:
+            ctx.progress(9, "Importing the GraphQL schema")
+            try:
+                zap.import_graphql(graphql_url)
+                artifacts["graphql_import"] = {"url": graphql_url, "ok": True}
+            except ZapError as e:
+                log.warning("GraphQL import failed: %s", e)
+                artifacts["graphql_import"] = {"url": graphql_url, "ok": False, "error": str(e)[:300]}
+
+    def _verify_login(self, zap, url, headers, cfg, artifacts):
+        """With auth headers and a 'logged-in' indicator, confirm the session is actually valid.
+
+        ``logged_in_regex`` is matched against the authenticated response; ``logged_out_regex`` (e.g. a
+        login form marker) must be absent. A scan that thinks it's logged in but isn't wastes its time."""
+        pattern = (cfg.get("logged_in_regex") or "").strip()
+        out_pattern = (cfg.get("logged_out_regex") or "").strip()
+        if not headers or not (pattern or out_pattern):
+            return
+        body = _fetch_body(url, headers)
+        if body is None:
+            log.warning("Login check could not read %s", url)
+            return
+        ok = True
+        if pattern:
+            ok = re.search(pattern, body, re.I) is not None
+        if out_pattern and re.search(out_pattern, body, re.I):
+            ok = False
+        artifacts["authenticated_session_verified"] = ok
+        if not ok:
+            log.warning("DAST login check failed: the 'logged-in' indicator was not found on %s", url)
+
+    def _attach_proofs(self, zap, alerts, auth_header_names) -> int:
+        """For confirmed active-scan alerts, fetch and redact the request/response as proof.
+        Mutates ``alerts`` in place, adding ``_proof``. Returns how many were proved."""
+        proved = 0
+        for a in alerts:
+            if proved >= MAX_PROOFS:
+                break
+            plugin = str(a.get("pluginId", "0"))
+            mid = a.get("messageId")
+            if not (plugin.isdigit() and int(plugin) >= ACTIVE_RULE_MIN) or not mid:
+                continue
+            try:
+                message = zap.message(mid)
+            except ZapError as e:
+                log.warning("Could not fetch proof for alert %s: %s", a.get("pluginId"), e)
+                continue
+            a["_proof"] = build_proof(message, auth_header_names=auth_header_names)
+            proved += 1
+        return proved
 
     def _nuclei(self, url, mode, headers, include_info, timeout, ctx):
         settings = get_settings()

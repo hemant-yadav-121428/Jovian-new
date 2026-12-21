@@ -248,6 +248,10 @@ def score_finding(f) -> Scored:
             reasons.append(Reason("The rule that found it has high confidence", 3))
     if engine == "dast":
         reasons.append(Reason("Seen on the running application", 8))
+        if extra.get("proved") is True:
+            reasons.append(Reason("Proved exploitable (confirming request and response captured)", 15))
+        elif extra.get("proved") is False:
+            reasons.append(Reason("Reported but not confirmed with a captured exchange", -6))
         confidence = str(extra.get("confidence") or "").lower()
         if confidence in ("high", "confirmed"):
             reasons.append(Reason("The website scanner is confident", 5))

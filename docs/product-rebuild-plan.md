@@ -372,7 +372,26 @@ accuracy measurement are missing. In order:
     - CVSS 4.0 vectors
     - a sort-by-priority option in the findings list
     - stronger code-to-route matching (route definitions instead of file names)
-- [ ] 3. DAST proof: safe confirming payloads with evidence; OpenAPI/GraphQL import; login flows; ZAP per scan.
+- [x] 3. DAST proof (2026-12-21): the website scan now shows its work.
+      - **Proof of exploit:** when ZAP's active scanner confirms an issue (an attack payload did something),
+        the confirming request and response are captured and attached as evidence; the finding is marked
+        **proved**. Active-rule findings without a captured exchange are marked **unconfirmed**.
+        Credentials and cookies are stripped from the captured request/response and Set-Cookie
+        (`jovian/dast/proof.py`), before anything is written to the database.
+      - **API scanning:** an OpenAPI/Swagger URL or a GraphQL endpoint is imported into ZAP so endpoints
+        the crawler can't see get tested. The definition URL must be on the same verified host as the
+        target. Verified against our own OpenAPI: ZAP learned 49 endpoints from the spec.
+      - **Login check:** with a login header and a "logged-in" text/regex, the scan fetches the target with
+        the header and records whether the session is actually valid (`authenticated_session_verified`).
+      - **Ranking:** a proved finding ranks above an unconfirmed one (step 2).
+      - **UI:** proof panel and "Proved"/"Unconfirmed" badges on findings; advanced scan options (API
+        definitions, login check).
+  - [ ] 3a. Still open:
+    - A dedicated ZAP container per scan (today one ZAP is shared under a Redis lock, with a fresh session
+      per scan). This is an infra change (dynamic container orchestration), deferred.
+    - Form/OAuth login *flows* (filling a login form, token refresh): today we take a login header or
+      verify a header-based session. ZAP's `authhelper`/`sequence` add-ons are installed for this later.
+    - A safe confirming re-check for nuclei-detected and passive injection findings.
 - [ ] 4. SCA: reachability (govulncheck for Go, import-level then function-level for JS/Python); malicious
       packages (OSV `MAL-`); licence policy; container images; alerts on new CVEs from stored SBOMs.
 - [ ] 5. Logic-flaw review (IDOR, missing authorization, mass assignment) guided by the threat model;

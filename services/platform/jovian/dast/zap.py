@@ -121,7 +121,23 @@ class ZapClient:
         except ZapError:
             pass
 
+    # --------------------------------------------------------------- API definitions
+    def import_openapi(self, url: str, target: str, context_id: str) -> list[str]:
+        """Import an OpenAPI/Swagger definition so its endpoints get crawled and tested.
+        Returns any import errors (best effort: a bad spec shouldn't fail the whole scan)."""
+        r = self.call("openapi", "action", "importUrl", url=url, hostOverride=target, contextId=context_id)
+        errors = r.get("importErrors") or r.get("errors") or []
+        return [str(e)[:300] for e in (errors if isinstance(errors, list) else [errors])][:20]
+
+    def import_graphql(self, endpoint: str) -> None:
+        """Point ZAP's GraphQL add-on at an endpoint so its schema is introspected and queried."""
+        self.call("graphql", "action", "importUrl", endurl=endpoint)
+
     # --------------------------------------------------------------- results
+    def message(self, message_id: str) -> dict:
+        """The full HTTP request/response ZAP recorded for an alert (used as proof of a finding)."""
+        return self.call("core", "view", "message", id=str(message_id)).get("message", {})
+
     def urls(self, base: str) -> list[str]:
         return list(self.call("core", "view", "urls", baseurl=base).get("urls", []))
 

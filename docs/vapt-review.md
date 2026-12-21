@@ -204,6 +204,27 @@ Notes:
   - CVSS 4.0.
   - Matching code to routes from route definitions rather than file names.
 
+## 5c. Step 3 done: website scans that prove issues (2026-12-21)
+
+- **Proof of exploit.** When ZAP's active scanner confirms an issue, Jovian fetches the exact request it
+  sent and the response that proved it, and attaches them to the finding as **proof**. The finding is
+  marked **proved**; an active-scan finding we couldn't capture a confirming exchange for is **unconfirmed**.
+  - Redaction runs first (`jovian/dast/proof.py`): Authorization, Cookie, API-key headers and Set-Cookie
+    are replaced with `[redacted]`, so the scan's login is never stored or shown. The attack payload and
+    the response that confirms the bug are kept. Verified against real ZAP: the payload shows, the auth
+    header and cookie don't.
+  - This is the flagship of a VAPT report — "here's the request, here's the response, this is real" — and
+    it feeds the priority list: a proved finding outranks an unconfirmed one.
+- **API scanning.** An OpenAPI/Swagger URL or a GraphQL endpoint is imported into ZAP, so endpoints a
+  crawler can't discover (especially in single-page apps and B2B APIs) still get tested. The definition
+  must be on the same verified host as the target. Verified: ZAP imported our own OpenAPI and learned 49
+  endpoints it would otherwise never see.
+- **Login check.** With a login header and a "logged-in" indicator (text or regex), the scan confirms the
+  session is actually valid before spending its time, and records the result. A scan that silently ran
+  logged-out finds almost nothing — this catches that.
+- **Still missing** (noted in the plan, step 3a): a dedicated ZAP container per scan (infra), full
+  form/OAuth login *flows*, and a safe confirming re-check for passive/nuclei injection findings.
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

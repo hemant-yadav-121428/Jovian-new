@@ -63,6 +63,13 @@ def test_indirect_dependencies_rank_below_direct_ones():
     assert direct.score > indirect.score
 
 
+def test_proved_website_findings_rank_above_unconfirmed_ones():
+    proved = score_finding(web("zap.40018", "http://app/x", proved=True))
+    unconfirmed = score_finding(web("zap.40018", "http://app/x", proved=False))
+    assert proved.score > unconfirmed.score
+    assert any("Proved exploitable" in r.text for r in proved.reasons)
+
+
 # --------------------------------------------------------------------------- grouping
 def test_one_upgrade_is_one_issue():
     issues = prioritize([
