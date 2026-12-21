@@ -15,7 +15,7 @@ from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
 from jovian.findings.ingest import ingest_findings
 from jovian.models import Project, Scan, Upload
-from jovian.models.enums import ScanStatus
+from jovian.models.enums import Engine, ScanStatus
 from jovian.scanners.base import ScanCancelled, ScanContext, ScanTarget, wants_source
 from jovian.scanners.registry import get_scanner
 from jovian.scans import events
@@ -103,12 +103,15 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
             if scanner is None:
                 raise RuntimeError(f"No scanner available for engine '{scan.engine.value}'")
             workspace.mkdir(parents=True, exist_ok=True)
+            config = dict(scan.config or {})
+            if scan.engine == Engine.SCA and project.license_policy:
+                config.setdefault("license_policy", project.license_policy)  # project policy, not user input
             target = ScanTarget(
                 project_id=str(project.id),
                 repo_url=project.repo_url,
                 default_branch=project.default_branch,
                 target_url=project.target_url,
-                config=dict(scan.config or {}),
+                config=config,
             )
             ctx = ScanContext(
                 scan_id=str(scan_id),

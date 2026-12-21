@@ -221,7 +221,14 @@ def score_finding(f) -> Scored:
         elif epss < 0.01 and extra.get("kev") is not True:
             reasons.append(Reason(f"Exploitation unlikely in the next 30 days (EPSS {pct})", -8))
 
+    if extra.get("malicious"):
+        reasons.append(Reason("Flagged as a malicious package (OSV) — remove it now", 40))
     if engine == "sca":
+        reachable = extra.get("reachable")
+        if reachable == "imported":
+            reasons.append(Reason("This package is imported by your code", 8))
+        elif reachable == "not_imported":
+            reasons.append(Reason("Not imported anywhere in your code", -12))
         if extra.get("dependency") == "direct":
             reasons.append(Reason("Direct dependency of your project"))
         elif extra.get("dependency") == "indirect":

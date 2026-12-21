@@ -392,8 +392,27 @@ accuracy measurement are missing. In order:
     - Form/OAuth login *flows* (filling a login form, token refresh): today we take a login header or
       verify a header-based session. ZAP's `authhelper`/`sequence` add-ons are installed for this later.
     - A safe confirming re-check for nuclei-detected and passive injection findings.
-- [ ] 4. SCA: reachability (govulncheck for Go, import-level then function-level for JS/Python); malicious
-      packages (OSV `MAL-`); licence policy; container images; alerts on new CVEs from stored SBOMs.
+- [x] 4. SCA says what matters (2026-12-21). New package `jovian/sca/`.
+      - **Malicious packages:** every package in the tree is checked against OSV; any with a `MAL-`
+        advisory becomes a critical "Malicious package" finding (`sca/osv.py`). These are top of the
+        "fix first" list. Trivy's CVE database doesn't carry `MAL-`.
+      - **Reachability (import-level):** is the vulnerable package actually imported by your code?
+        (`sca/reachability.py`). npm/JS/TS is confident (import name == package name), so a miss is
+        "not imported" and ranks lower; Python confirms a hit but stays "unknown" on a miss (import name
+        differs). `extra["reachable"]` = imported / not_imported / unknown.
+      - **Licence policy:** a per-project policy (`projects.license_policy`) — denied categories
+        (copyleft preset) and/or SPDX ids. Trivy's licence scanner runs when a policy is set, and each
+        breaking dependency becomes a finding (`sca/licenses.py`).
+      - **SBOM re-check:** `GET /projects/{id}/sca/recheck` re-queries OSV against the last scan's SBOM to
+        surface new CVEs and newly-malicious packages without re-cloning (`sca/recheck.py`). On the
+        settings tab.
+      - **UI:** Malicious / Unused badges and reachability, malicious and licence details on findings; a
+        licence-policy editor and a "Re-check now" button in settings.
+  - [ ] 4a. Still open:
+    - **Function-level reachability** and **govulncheck for Go** (needs the Go toolchain in the image).
+    - **Container-image scanning** (`trivy image`): registry auth and image pulls are the real work.
+    - A **scheduled** background re-check that alerts automatically (today it's on-demand).
+    - Python import-name → package-name mapping, to make Python reachability confident too.
 - [ ] 5. Logic-flaw review (IDOR, missing authorization, mass assignment) guided by the threat model;
       "suspected" until proved.
 - [ ] 6. Threat-model loop: threats linked to findings; ASVS requirements and test cases; fact-checks vs SBOM/DAST.

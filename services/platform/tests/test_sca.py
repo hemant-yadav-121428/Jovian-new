@@ -138,10 +138,15 @@ def stub_trivy(monkeypatch):
         else:
             out.write_text(json.dumps(report["current"]))
 
+    from jovian.scanners import trivy_sca
+
     monkeypatch.setattr(TrivyScanner, "_run", fake_run)
     monkeypatch.setattr(registry, "trivy_available", lambda: True)
     monkeypatch.setattr(get_settings(), "enable_intel", False)
     monkeypatch.setattr(get_settings(), "upload_dir", "/tmp/jovian-test-uploads")  # noqa: S108
+    # Never hit the real OSV network from tests; per-test override via report["malicious"].
+    report["malicious"] = {}
+    monkeypatch.setattr(trivy_sca, "malicious_packages", lambda packages, *a, **k: (report["malicious"], []))
     return {"seen": seen, "report": report}
 
 
@@ -171,6 +176,71 @@ def test_sca_scan_from_upload_end_to_end(stub_trivy):
 
     sbom = client.get(f"/api/v1/scans/{scan['id']}/sbom")
     assert sbom.status_code == 200 and sbom.json()["bomFormat"] == "CycloneDX"
+
+
+def test_scan_flags_malicious_packages_and_reachability(stub_trivy):
+    from jovian.sca.osv import Pkg
+
+    client, _ = register()
+    project = make_project(client)
+    # Source that imports left-pad (a vulnerable npm package in the fixture) but not examplelib.
+    files = {"app/index.js": "import pad from 'left-pad';\n", "app/requirements.txt": "examplelib==1.0.0\n"}
+    up = _upload(client, project["id"], _zip_bytes(files)).json()
+    stub_trivy["report"]["malicious"] = {Pkg("npm", "left-pad", "1.0.0"): ["MAL-2025-9"]}
+
+    r = client.post(f"/api/v1/projects/{project['id']}/scans",
+                    json={"engine": "sca", "config": {"source": {"type": "upload", "upload_id": up["id"]}}})
+    scan = client.get(f"/api/v1/scans/{r.json()['id']}").json()
+    assert scan["status"] == "succeeded", scan["error"]
+
+    items = {f["rule_id"]: f for f in client.get(f"/api/v1/projects/{project['id']}/findings").json()["items"]}
+    mal = items["MAL-2025-9"]
+    assert mal["severity"] == "critical" and mal["extra"]["malicious"] is True
+    # left-pad is imported in the JS; examplelib (pip) can't be confirmed from import names.
+    assert items["CVE-2022-0001"]["extra"]["reachable"] == "imported"
+    assert items["CVE-2021-44228"]["extra"]["reachable"] == "unknown"
+
+
+def test_license_policy_raises_findings(stub_trivy):
+    client, _ = register()
+    project = make_project(client)
+    client.patch(f"/api/v1/projects/{project['id']}",
+                 json={"license_policy": {"denied_categories": ["restricted"], "denied_licenses": []}})
+    report = json.loads(json.dumps(FIXTURE))
+    report["Results"].append({"Target": "package-lock.json", "Type": "npm", "Class": "license", "Licenses": [
+        {"PkgName": "gpl-lib", "Name": "GPL-3.0", "Category": "restricted"},
+        {"PkgName": "mit-lib", "Name": "MIT", "Category": "notice"},
+    ]})
+    stub_trivy["report"]["current"] = report
+    up = _upload(client, project["id"], _zip_bytes({"requirements.txt": "x"})).json()
+    r = client.post(f"/api/v1/projects/{project['id']}/scans",
+                    json={"engine": "sca", "config": {"source": {"type": "upload", "upload_id": up["id"]}}})
+    scan = client.get(f"/api/v1/scans/{r.json()['id']}").json()
+    assert scan["status"] == "succeeded", scan["error"]
+    items = {f["rule_id"]: f for f in client.get(f"/api/v1/projects/{project['id']}/findings").json()["items"]}
+    assert "license.GPL-3.0" in items and "license.MIT" not in items  # only the denied category
+    assert items["license.GPL-3.0"]["severity"] == "high"
+
+
+def test_sca_recheck_reports_new_advisories(stub_trivy, monkeypatch):
+    from jovian.api.routes import findings as findings_route
+
+    client, _ = register()
+    project = make_project(client)
+    up = _upload(client, project["id"], _zip_bytes({"requirements.txt": "x"})).json()
+    client.post(f"/api/v1/projects/{project['id']}/scans",
+                json={"engine": "sca", "config": {"source": {"type": "upload", "upload_id": up["id"]}}})
+
+    # The stubbed SBOM has component "examplelib" (no purl) -> add a purl via a fake re-check.
+    def fake_new(sbom, known_ids, fetch=None):
+        assert "CVE-2021-44228" in known_ids  # existing findings are treated as known
+        return ([{"id": "MAL-2026-5", "package": "evil", "version": "1.0.0", "ecosystem": "npm",
+                  "malicious": True, "url": "https://osv.dev/vulnerability/MAL-2026-5"}], [])
+
+    monkeypatch.setattr(findings_route, "new_advisories", fake_new)
+    body = client.get(f"/api/v1/projects/{project['id']}/sca/recheck").json()
+    assert body["status"] == "ok" and body["new_count"] == 1 and body["malicious_count"] == 1
+    assert body["new"][0]["id"] == "MAL-2026-5"
 
 
 def test_upgrade_then_rescan_marks_fixed(stub_trivy):

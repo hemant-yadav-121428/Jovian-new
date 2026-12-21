@@ -181,6 +181,10 @@ export class Api {
     return this.http.get<TrendPoint[]>(`${API}/projects/${projectId}/findings/trend`, { params: params({ days }) });
   }
 
+  scaRecheck(projectId: string): Observable<Recheck> {
+    return this.http.get<Recheck>(`${API}/projects/${projectId}/sca/recheck`);
+  }
+
   // ---------------------------------------------------------------- team
   members(organizationId: string): Observable<Member[]> {
     return this.http.get<Member[]>(`${API}/organizations/${organizationId}/members`);
@@ -236,6 +240,23 @@ export interface TrendPoint {
   medium: number;
   low: number;
   info: number;
+}
+
+export interface Advisory {
+  id: string;
+  package: string;
+  version: string;
+  ecosystem: string;
+  malicious: boolean;
+  url: string;
+}
+
+export interface Recheck {
+  status: 'ok' | 'no_sbom';
+  packages?: number;
+  new: Advisory[];
+  new_count?: number;
+  malicious_count?: number;
 }
 
 export function errorMessage(err: unknown): string {

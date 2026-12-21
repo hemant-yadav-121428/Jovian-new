@@ -127,6 +127,8 @@ class Project(IdMixin, TimestampMixin, Base):
     repo_url: Mapped[str | None] = mapped_column(String(1000))
     default_branch: Mapped[str | None] = mapped_column(String(200))
     target_url: Mapped[str | None] = mapped_column(String(1000))
+    # Dependency-licence policy: {"denied_categories": [...], "denied_licenses": [...]}. Null = no policy.
+    license_policy: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class ThreatModel(IdMixin, Base):

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
-import { Api, errorMessage } from '../../api/api.service';
+import { Api, Recheck, errorMessage } from '../../api/api.service';
 import { ProjectContext } from './project.page';
 
 @Component({
@@ -21,8 +21,49 @@ import { ProjectContext } from './project.page';
       </div>
       <div><label class="j-label" for="t">Website URL (DAST target)</label><input id="t" class="j-input" name="t" [(ngModel)]="form.target_url" />
         <p class="j-muted mt-1">The domain must be verified under Domains before it can be scanned.</p></div>
+      <fieldset class="border-t border-slate-200 pt-4 dark:border-slate-800">
+        <legend class="j-label">Dependency licence policy</legend>
+        <p class="j-muted mb-2 text-sm">Flag dependencies whose licence breaks your policy during dependency scans. Leave off to only list licences.</p>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="copyleft" [(ngModel)]="denyCopyleft" />
+          Disallow copyleft / restricted licences (GPL, AGPL, …) — common for proprietary products
+        </label>
+        <div class="mt-2">
+          <label class="j-label" for="denied">Also disallow specific licences <span class="font-normal text-slate-400">(SPDX ids, comma-separated)</span></label>
+          <input id="denied" class="j-input" name="denied" [(ngModel)]="deniedLicenses" placeholder="e.g. BUSL-1.1, SSPL-1.0" />
+        </div>
+      </fieldset>
       <button class="j-btn-primary" type="submit" [disabled]="busy()">Save</button>
     </form>
+
+    <div class="j-card mt-6 max-w-2xl p-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-semibold">Re-check dependencies for new advisories</h2>
+          <p class="j-muted mt-1 text-sm">Re-checks the latest dependency scan's packages against OSV — new CVEs and newly-flagged malicious packages — without a full rescan.</p>
+        </div>
+        <button class="j-btn-secondary" (click)="recheck()" [disabled]="rechecking()">{{ rechecking() ? 'Checking…' : 'Re-check now' }}</button>
+      </div>
+      @if (recheckResult(); as r) {
+        @if (r.status === 'no_sbom') {
+          <p class="j-muted mt-3 text-sm">No dependency scan with an SBOM yet. Run a dependency scan first.</p>
+        } @else if (r.new_count === 0) {
+          <p class="mt-3 text-sm text-emerald-700 dark:text-emerald-300">No new advisories since the last scan. Checked {{ r.packages }} packages.</p>
+        } @else {
+          <p class="mt-3 text-sm">{{ r.new_count }} new advisor{{ r.new_count === 1 ? 'y' : 'ies' }}@if (r.malicious_count) { , including <b class="text-red-600">{{ r.malicious_count }} malicious</b>} — rescan to pull them into findings.</p>
+          <ul class="mt-2 max-h-64 space-y-1 overflow-y-auto text-sm">
+            @for (a of r.new; track a.id) {
+              <li class="flex items-center gap-2">
+                @if (a.malicious) { <span class="rounded bg-red-600 px-1 text-xs text-white">Malicious</span> }
+                <a class="text-indigo-600 hover:underline" [href]="a.url" target="_blank" rel="noopener">{{ a.id }}</a>
+                <span class="j-muted">{{ a.package }} {{ a.version }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+      @if (recheckError()) { <div class="j-error mt-3">{{ recheckError() }}</div> }
+    </div>
 
     <div class="j-card mt-6 max-w-2xl border-red-200 p-5 dark:border-red-900">
       <h2 class="font-semibold text-red-700 dark:text-red-400">Delete project</h2>
@@ -42,13 +83,21 @@ export class SettingsTab implements OnInit {
   protected saved = signal(false);
   protected error = signal<string | null>(null);
   form = { name: '', description: '', repo_url: '', default_branch: '', target_url: '' };
+  denyCopyleft = false;
+  deniedLicenses = '';
   confirmName = '';
+  protected rechecking = signal(false);
+  protected recheckResult = signal<Recheck | null>(null);
+  protected recheckError = signal<string | null>(null);
 
   ngOnInit(): void {
     const p = this.ctx.project();
     if (p) {
       this.form = { name: p.name, description: p.description ?? '', repo_url: p.repo_url ?? '',
                     default_branch: p.default_branch ?? '', target_url: p.target_url ?? '' };
+      const policy = (p.license_policy ?? {}) as { denied_categories?: string[]; denied_licenses?: string[] };
+      this.denyCopyleft = (policy.denied_categories ?? []).includes('restricted');
+      this.deniedLicenses = (policy.denied_licenses ?? []).join(', ');
     }
   }
 
@@ -58,15 +107,31 @@ export class SettingsTab implements OnInit {
     this.busy.set(true);
     this.saved.set(false);
     this.error.set(null);
+    const licenses = this.deniedLicenses.split(',').map((s) => s.trim()).filter(Boolean);
+    const license_policy = this.denyCopyleft || licenses.length
+      ? { denied_categories: this.denyCopyleft ? ['forbidden', 'restricted'] : [], denied_licenses: licenses }
+      : null;
     this.api.updateProject(p.id, {
       name: this.form.name.trim(),
       description: this.form.description.trim() || null,
       repo_url: this.form.repo_url.trim() || null,
       default_branch: this.form.default_branch.trim() || null,
       target_url: this.form.target_url.trim() || null,
+      license_policy,
     }).subscribe({
       next: (updated) => { this.ctx.project.set(updated); this.saved.set(true); this.busy.set(false); },
       error: (err) => { this.error.set(errorMessage(err)); this.busy.set(false); },
+    });
+  }
+
+  recheck(): void {
+    const p = this.ctx.project();
+    if (!p) return;
+    this.rechecking.set(true);
+    this.recheckError.set(null);
+    this.api.scaRecheck(p.id).subscribe({
+      next: (r) => { this.recheckResult.set(r); this.rechecking.set(false); },
+      error: (err) => { this.recheckError.set(errorMessage(err)); this.rechecking.set(false); },
     });
   }
 

@@ -225,6 +225,31 @@ Notes:
 - **Still missing** (noted in the plan, step 3a): a dedicated ZAP container per scan (infra), full
   form/OAuth login *flows*, and a safe confirming re-check for passive/nuclei injection findings.
 
+## 5d. Step 4 done: dependency scanning that says what matters (2026-12-21)
+
+The dependency scan used to be a flat list of CVEs. Now it adds the context that decides whether a CVE
+matters, and catches risks a CVE feed misses. New package `jovian/sca/`.
+
+- **Malicious packages.** Every package in the tree is checked against OSV, which publishes `MAL-`
+  advisories for malware (typosquats, hijacked releases, cryptominers) that Trivy's CVE database doesn't
+  carry. A hit is a **critical** finding and goes to the very top of the "fix first" list. Verified
+  against OSV: `electron-native-notify@1.1.6` → `MAL-2025-19452`.
+- **Reachability (import-level).** A lockfile pins hundreds of packages; most are pulled in indirectly and
+  many are never used. We answer the cheap, high-value question: does your own code import this package?
+  npm is confident (the import name equals the package name), so an unused vulnerable package is marked
+  **not imported** and ranked down; Python confirms a hit but stays **unknown** on a miss because the
+  import name often differs. Full call-graph/function-level reachability is the follow-up.
+- **Licence policy.** A project can deny licence categories (a copyleft preset) or specific SPDX ids;
+  Trivy's licence scanner then flags each dependency that breaks the policy, with severity from the
+  licence category. Off by default (licences are just listed).
+- **SBOM re-check.** New CVEs and malicious-package advisories appear daily. The re-check re-queries OSV
+  against the last scan's SBOM and reports anything new **without re-cloning** — so a project learns it's
+  newly affected between scans. On-demand today (settings tab); a scheduled alert is the follow-up.
+- **Ranking.** Malicious ≫ everything; a package your code imports outranks one it doesn't; this stacks
+  with the direct/indirect and EPSS/KEV signals from steps 1–2.
+- **Still missing** (plan step 4a): function-level reachability and govulncheck for Go, container-image
+  scanning, and a scheduled background re-check.
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

@@ -127,12 +127,18 @@ class ProjectIn(BaseModel):
     target_url: HttpUrl | None = None
 
 
+class LicensePolicyIn(BaseModel):
+    denied_categories: list[str] = Field(default_factory=list, max_length=20)
+    denied_licenses: list[str] = Field(default_factory=list, max_length=200)
+
+
 class ProjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     repo_url: HttpUrl | None = None
     default_branch: str | None = Field(default=None, max_length=200)
     target_url: HttpUrl | None = None
+    license_policy: LicensePolicyIn | None = None
 
 
 class ProjectOut(ORM):
@@ -143,6 +149,7 @@ class ProjectOut(ORM):
     repo_url: str | None
     default_branch: str | None
     target_url: str | None
+    license_policy: dict[str, Any] | None
     created_at: datetime
     updated_at: datetime
 

@@ -8,8 +8,9 @@ from sqlalchemy import case, func, select
 
 from jovian.api.deps import DB, CurrentUser, audit, finding_for, project_for, role_in_org
 from jovian.findings.priority import prioritize
-from jovian.models import Finding, Project, ScanFinding
-from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, FindingStatus, Role, Severity
+from jovian.models import Finding, Project, Scan, ScanFinding
+from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, FindingStatus, Role, ScanStatus, Severity
+from jovian.sca.recheck import new_advisories
 from jovian.schemas import FindingOut, FindingUpdate, Page, PrioritiesOut
 
 router = APIRouter(tags=["findings"])
@@ -130,6 +131,46 @@ def priorities(project_id: uuid.UUID, user: CurrentUser, db: DB, limit: int = 20
         "total_issues": len(issues),
         "total_findings": len(rows),
     }
+
+
+@router.get("/projects/{project_id}/sca/recheck")
+def sca_recheck(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
+    """Re-check the latest SBOM against OSV for advisories published since the last scan.
+
+    Read-only: it reports new CVEs and newly-flagged malicious packages affecting the pinned
+    dependencies, so you know to rescan — without cloning the code again.
+    """
+    project_for(db, user, project_id)
+    scan = db.scalars(
+        select(Scan)
+        .where(Scan.project_id == project_id, Scan.engine == Engine.SCA, Scan.status == ScanStatus.SUCCEEDED)
+        .order_by(Scan.finished_at.desc())
+        .limit(1)
+    ).first()
+    sbom = (scan.artifacts or {}).get("sbom") if scan else None
+    if not sbom:
+        return {"status": "no_sbom", "new": [], "checked_at": _now_iso()}
+
+    known: set[str] = set()
+    for row in db.scalars(select(Finding).where(Finding.project_id == project_id, Finding.engine == Engine.SCA)):
+        known.add(row.rule_id)
+        known.update(str(i) for i in (row.extra or {}).get("osv_ids", []))
+
+    new, errors = new_advisories(sbom, known)
+    return {
+        "status": "ok",
+        "scan_id": str(scan.id),
+        "packages": len(sbom.get("components") or []),
+        "new": new[:200],
+        "new_count": len(new),
+        "malicious_count": sum(1 for a in new if a["malicious"]),
+        "errors": errors,
+        "checked_at": _now_iso(),
+    }
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat()
 
 
 @router.get("/projects/{project_id}/findings/trend")

@@ -76,7 +76,9 @@ interface Proof {
                 <div class="font-medium">{{ f.title }}</div>
                 <div class="j-muted text-xs">{{ f.rule_id }}
                   @if (f.extra['kev']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">KEV</span> }
+                  @if (f.extra['malicious']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">Malicious</span> }
                   @if (f.extra['proved'] === true) { <span class="ml-1 rounded bg-emerald-600 px-1 text-white">Proved</span> }
+                  @if (f.extra['reachable'] === 'not_imported') { <span class="ml-1 rounded bg-slate-200 px-1 text-slate-600 dark:bg-slate-700 dark:text-slate-300">Unused</span> }
                   @if (aiVerdict(f); as v) { <span class="ml-1 rounded px-1" [class]="v === 'false_positive' ? 'bg-slate-200 dark:bg-slate-700' : 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'">AI: {{ v.replace('_', ' ') }}</span> }
                 </div>
               </td>
@@ -155,6 +157,26 @@ interface Proof {
               @if (f.cvss) { <div><h3 class="j-label">CVSS</h3>{{ f.cvss }}</div> }
             </div>
           }
+          @if (f.extra['malicious']) {
+            <div class="rounded-lg border border-red-300 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40">
+              <h3 class="j-label flex items-center gap-2"><span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">Malicious</span> Flagged by OSV</h3>
+              <p class="mt-1 text-sm">Remove this package now and check anywhere it may have run. Advisories:
+                @for (id of asArray(f.extra['osv_ids']); track id) {
+                  <a class="text-indigo-600 hover:underline" [href]="'https://osv.dev/vulnerability/' + id" target="_blank" rel="noopener">{{ id }}</a>
+                }
+              </p>
+            </div>
+          }
+          @if (f.engine === 'sca' && f.extra['reachable']; as r) {
+            <div><h3 class="j-label">Used in your code</h3>
+              @switch (r) {
+                @case ('imported') { <span class="text-amber-700 dark:text-amber-300">Yes — this package is imported by your code.</span> }
+                @case ('not_imported') { <span class="text-emerald-700 dark:text-emerald-300">Not imported anywhere in your code — likely lower risk.</span> }
+                @default { <span class="j-muted">Couldn't tell from imports (the import name may differ from the package name).</span> }
+              }
+            </div>
+          }
+          @if (f.extra['license']) { <div><h3 class="j-label">Licence</h3>{{ f.extra['license'] }} ({{ f.extra['license_category'] }})</div> }
           @if (f.cwe.length) { <div><h3 class="j-label">Weakness</h3>{{ f.cwe.join(', ') }}</div> }
           <details><summary class="cursor-pointer j-muted">Technical details</summary>
             <pre class="mt-2 overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.extra | json }}</pre></details>
@@ -327,6 +349,10 @@ export class FindingsTab implements OnInit {
 
   proof(f: Finding): Proof | null {
     return (f.extra['proof'] as Proof | undefined) ?? null;
+  }
+
+  asArray(value: unknown): string[] {
+    return Array.isArray(value) ? (value as string[]) : [];
   }
 
   asAny(value: unknown): { verdict: string; confidence: number; explanation: string; fix: string } {

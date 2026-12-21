@@ -331,6 +331,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/sca/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sca Recheck
+         * @description Re-check the latest SBOM against OSV for advisories published since the last scan.
+         *
+         *     Read-only: it reports new CVEs and newly-flagged malicious packages affecting the pinned
+         *     dependencies, so you know to rescan — without cloning the code again.
+         */
+        get: operations["sca_recheck_api_v1_projects__project_id__sca_recheck_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/findings/trend": {
         parameters: {
             query?: never;
@@ -864,6 +887,13 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** LicensePolicyIn */
+        LicensePolicyIn: {
+            /** Denied Categories */
+            denied_categories?: string[];
+            /** Denied Licenses */
+            denied_licenses?: string[];
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -1050,6 +1080,10 @@ export interface components {
             default_branch: string | null;
             /** Target Url */
             target_url: string | null;
+            /** License Policy */
+            license_policy: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -1073,6 +1107,7 @@ export interface components {
             default_branch?: string | null;
             /** Target Url */
             target_url?: string | null;
+            license_policy?: components["schemas"]["LicensePolicyIn"] | null;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -1910,6 +1945,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrioritiesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sca_recheck_api_v1_projects__project_id__sca_recheck_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

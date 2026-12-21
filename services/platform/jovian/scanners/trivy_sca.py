@@ -11,6 +11,9 @@ from typing import Any
 from jovian.config import get_settings
 from jovian.intel import enrich_findings
 from jovian.models.enums import Engine, Severity
+from jovian.sca import reachability
+from jovian.sca.licenses import CATEGORY_SEVERITY, LicenseItem, LicensePolicy, parse_license_results, violations
+from jovian.sca.osv import Pkg, malicious_packages
 from jovian.scanners.base import FindingData, ScanContext, ScanResult, ScanTarget
 from jovian.scanners.process import ToolError, run_tool
 
@@ -119,6 +122,69 @@ def _dependency(relationship: str | None) -> str | None:
     return None
 
 
+def all_packages(report: dict) -> list[Pkg]:
+    """Every package in the tree (from ``--list-all-pkgs``), for the OSV malicious-package check."""
+    seen: dict[tuple[str, str, str], Pkg] = {}
+    for result in report.get("Results") or []:
+        ecosystem = result.get("Type", "")
+        for p in result.get("Packages") or []:
+            name, version = p.get("Name"), p.get("Version")
+            if name and version:
+                seen[(ecosystem, name, version)] = Pkg(ecosystem=ecosystem, name=name, version=version)
+    return list(seen.values())
+
+
+def malicious_findings(found: dict[Pkg, list[str]], manifest_of: dict[tuple[str, str], str]) -> list[FindingData]:
+    """A critical finding for each package OSV flags as malware."""
+    findings = []
+    for pkg, ids in found.items():
+        primary = ids[0]
+        findings.append(FindingData(
+            rule_id=primary,
+            title=f"Malicious package: {pkg.name} {pkg.version}"[:500],
+            severity=Severity.CRITICAL,
+            description=("OSV reports this package version as malicious (for example a typosquat, a hijacked "
+                         "release, or bundled malware). Remove it and audit anywhere it may have run."),
+            cwe=["CWE-506"],  # embedded malicious code
+            location={
+                "kind": "package", "ecosystem": pkg.ecosystem, "name": pkg.name, "version": pkg.version,
+                "manifest": manifest_of.get((pkg.ecosystem, pkg.name), ""),
+            },
+            remediation=f"Remove {pkg.name} {pkg.version} and replace it with a trusted package.",
+            extra={
+                "malicious": True,
+                "osv_ids": ids,
+                "primary_url": f"https://osv.dev/vulnerability/{primary}",
+                "references": [f"https://osv.dev/vulnerability/{i}" for i in ids[:10]],
+                "dependency": None,
+            },
+        ))
+    return findings
+
+
+def license_findings(items: list[LicenseItem], policy: LicensePolicy) -> list[FindingData]:
+    """A finding for each dependency whose licence breaks the project's policy."""
+    findings = []
+    for item in violations(items, policy):
+        sev = CATEGORY_SEVERITY.get((item.category or "").lower(), Severity.LOW)
+        findings.append(FindingData(
+            rule_id=f"license.{item.name}",
+            title=f"Disallowed licence {item.name} in {item.package}"[:500],
+            severity=sev,
+            description=(f"{item.package} is under {item.name} ({item.category}), which this project's "
+                         "licence policy disallows."),
+            location={
+                "kind": "package", "ecosystem": item.ecosystem, "name": item.package,
+                "version": "", "manifest": item.manifest,
+            },
+            remediation=("Replace the dependency with one under an allowed licence, or add an approved "
+                         "exception to the project's licence policy."),
+            extra={"license": item.name, "license_category": item.category, "kind": "license"},
+            identity_key=f"license.{item.name}.{item.package}",
+        ))
+    return findings
+
+
 class TrivyScanner:
     engine = Engine.SCA
     needs_source = True
@@ -141,19 +207,44 @@ class TrivyScanner:
             raise TrivyError("No source code to scan")
         report_path = ctx.workspace / "trivy.json"
         sbom_path = ctx.workspace / "sbom.cdx.json"
+        policy = LicensePolicy.from_config(target.config.get("license_policy"))
 
         first_run = not any(Path(get_settings().trivy_cache_dir).glob("db/*"))
         ctx.progress(10, "Downloading vulnerability database (first run only), then scanning"
                      if first_run else "Scanning dependencies")
-        self._run(["--scanners", "vuln", "--list-all-pkgs", "--format", "json", "--output", str(report_path),
-                   str(source)], ctx)
+        scanners = "vuln,license" if policy.active else "vuln"
+        args = ["--scanners", scanners, "--list-all-pkgs", "--format", "json", "--output", str(report_path)]
+        if policy.active:
+            args.insert(0, "--license-full")
+        self._run([*args, str(source)], ctx)
         report = json.loads(report_path.read_text(encoding="utf-8"))
         findings = parse_trivy_report(report)
         manifests = sorted({r.get("Target", "") for r in report.get("Results") or []})
-
-        packages = {(f.location["manifest"], f.location["name"]) for f in findings}
-        ctx.progress(60, f"Found {len(findings)} vulnerabilities in {len(packages)} packages; building SBOM")
         artifacts: dict[str, Any] = {"engine": "trivy", "manifests": manifests}
+
+        # Where each package lives, for the malicious-package findings.
+        manifest_of = {(f.location["ecosystem"], f.location["name"]): f.location["manifest"] for f in findings}
+
+        ctx.progress(45, "Checking whether vulnerable packages are used in your code")
+        artifacts["reachability"] = reachability.annotate(findings, source)
+
+        if policy.active:
+            lic_findings = license_findings(parse_license_results(report), policy)
+            findings += lic_findings
+            artifacts["license_violations"] = len(lic_findings)
+
+        ctx.progress(55, "Checking for malicious packages (OSV)")
+        packages = all_packages(report)
+        found, osv_errors = malicious_packages(packages)
+        mal = malicious_findings(found, manifest_of)
+        findings += mal
+        artifacts["packages_checked"] = len(packages)
+        artifacts["malicious_packages"] = len(mal)
+        if osv_errors:
+            artifacts["osv_errors"] = osv_errors
+
+        pkg_count = len({(f.location["manifest"], f.location["name"]) for f in findings})
+        ctx.progress(60, f"Found {len(findings)} issues in {pkg_count} packages; building SBOM")
         try:
             self._run(
                 ["--scanners", "vuln", "--skip-db-update", "--format", "cyclonedx",

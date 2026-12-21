@@ -63,6 +63,24 @@ def test_indirect_dependencies_rank_below_direct_ones():
     assert direct.score > indirect.score
 
 
+def test_malicious_packages_rank_at_the_top():
+    mal = finding("sca", "MAL-2025-1", "critical", cwe=["CWE-506"], title="Malicious package: evil 1.0.0",
+                  location={"kind": "package", "ecosystem": "npm", "name": "evil", "version": "1.0.0"},
+                  extra={"malicious": True})
+    cve = package("CVE-1", "lodash", "1.0.0", "high", epss=0.1)
+    issues = prioritize([cve, mal])
+    assert issues[0].primary.finding is mal
+    assert issues[0].score > issues[1].score
+    assert any("malicious package" in t.lower() for t in texts(issues[0]))
+
+
+def test_unused_dependencies_rank_lower():
+    used = score_finding(package("CVE-1", "a", "1.0.0", reachable="imported"))
+    unused = score_finding(package("CVE-1", "b", "1.0.0", reachable="not_imported"))
+    assert used.score > unused.score
+    assert any("Not imported anywhere" in r.text for r in unused.reasons)
+
+
 def test_proved_website_findings_rank_above_unconfirmed_ones():
     proved = score_finding(web("zap.40018", "http://app/x", proved=True))
     unconfirmed = score_finding(web("zap.40018", "http://app/x", proved=False))
