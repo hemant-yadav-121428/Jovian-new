@@ -255,6 +255,24 @@ marked **suspected**, for a person to confirm.
   code it points at is still there. If the AI's answer can't be read, the scan fails instead of looking clean.
 - Logic findings now appear in "Fix first". They were missing from it, and they crashed the PDF report.
 
+## 5f. Step 6 done: the threat-model loop (2026-12-21)
+
+A threat model is a list of guesses until something checks it. The Threat model tab now does.
+
+- **Do the threats hold up?** Each open threat gets one state: *issue found* (a scanner found this kind of issue),
+  *suspected* (only the AI logic review did), *not tested yet*, *needs a person*, or *nothing found*. "Nothing found"
+  is only used when a scan that really looks for that kind of issue has run. The code scan doesn't count for access
+  control, for example: on NodeGoat it found none of the labelled flaws of that kind.
+- **The match is by kind of issue (CWE) within the project**, not by component, and the page says so. A library's
+  CVE is never evidence for a flaw in the app itself.
+- **What to require and how to test it.** Every threat type has OWASP ASVS 5.0.0 requirement ids (a test checks them
+  against the official list) and one manual test. The whole list downloads as a Markdown test plan.
+- **Does the model match reality?** Technologies are checked against the SBOM, and "encrypted" claims for user traffic
+  against the scanned address. On Juice Shop this showed that the AI's model lists MongoDB and Redis, while the
+  dependency list has no driver for either.
+- **On NodeGoat** (code, dependency and logic scans): 10 threats, of which 1 found, 4 suspected, 1 not tested, 2 need a
+  person, 2 nothing found.
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

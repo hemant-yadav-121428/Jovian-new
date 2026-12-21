@@ -259,6 +259,52 @@ class FindingOut(ORM):
     fixed_at: datetime | None
 
 
+class ThreatEvidence(BaseModel):
+    id: uuid.UUID
+    title: str
+    engine: Engine
+    where: str
+    suspected: bool
+
+
+class Requirement(BaseModel):
+    id: str
+    level: int
+    text: str
+
+
+class ThreatCheck(BaseModel):
+    id: uuid.UUID  # the threat's finding
+    title: str
+    threat_type: str
+    severity: Severity
+    # found: a scanner found this kind of issue; suspected: only the logic review did; not_found: a scan that can
+    # see it ran and found nothing; not_tested: no such scan has run; manual: no scan can see it
+    state: Literal["found", "suspected", "not_found", "not_tested", "manual"]
+    evidence: list[ThreatEvidence]
+    evidence_count: int
+    tested_by: list[str]
+    could_be_tested_by: list[str]
+    requirements: list[Requirement]
+    test: str
+
+
+class ModelFact(BaseModel):
+    result: Literal["confirmed", "mismatch", "missing"]
+    element: str | None
+    source: str
+    text: str
+
+
+class ThreatModelVerification(BaseModel):
+    version: int
+    asvs_version: str
+    threats: list[ThreatCheck]
+    facts: list[ModelFact]
+    has_sbom: bool
+    has_website_scan: bool
+
+
 class PriorityReason(BaseModel):
     text: str
     effect: Literal["up", "down", "info"]  # raised, lowered or only explained the score

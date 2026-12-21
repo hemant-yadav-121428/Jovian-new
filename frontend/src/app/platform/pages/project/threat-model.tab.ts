@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { Api, errorMessage } from '../../api/api.service';
-import { ThreatModelVersion, ThreatModelView } from '../../api/types';
+import { ThreatModelVerification, ThreatModelVersion, ThreatModelView } from '../../api/types';
+import { ThreatVerification } from '../../shared/threat-verification';
 import { ThemeService } from '../../shared/theme.service';
 import { ProjectContext } from './project.page';
 
@@ -12,7 +13,7 @@ let renderCount = 0;
 
 @Component({
   selector: 'j-threat-model',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, ThreatVerification],
   template: `
     @if (error() && !view()) {
       <div class="j-error">{{ error() }}</div>
@@ -67,6 +68,9 @@ let renderCount = 0;
             <button class="j-btn-secondary mt-4 w-full" (click)="showThreats()">See threats in Findings</button>
           </div>
         </div>
+        @if (verification(); as check) {
+          <j-threat-verification [data]="check" [projectId]="projectId()" />
+        } @else if (verificationError()) { <div class="j-error mt-4">{{ verificationError() }}</div> }
       }
     } @else {
       <p class="j-muted">Loading…</p>
@@ -82,6 +86,8 @@ export class ThreatModelTab implements OnInit {
   private diagramEl = viewChild<ElementRef<HTMLDivElement>>('diagram');
 
   protected view = signal<ThreatModelView | null>(null);
+  protected verification = signal<ThreatModelVerification | null>(null);
+  protected verificationError = signal<string | null>(null);
   protected versions = signal<ThreatModelVersion[]>([]);
   protected missing = signal(false);
   protected editing = signal(false);
@@ -110,9 +116,21 @@ export class ThreatModelTab implements OnInit {
     if (!id) return;
     this.api.threatModelVersions(id).subscribe((v) => this.versions.set(v));
     this.api.threatModel(id, version).subscribe({
-      next: (v) => { this.view.set(v); this.missing.set(false); this.editing.set(false); },
+      next: (v) => {
+        this.view.set(v);
+        this.missing.set(false);
+        this.editing.set(false);
+        this.api.threatModelVerification(id).subscribe({
+          next: (check) => { this.verification.set(check); this.verificationError.set(null); },
+          error: (err) => this.verificationError.set(errorMessage(err)),
+        });
+      },
       error: (err) => { if (err.status === 404) this.missing.set(true); else this.error.set(errorMessage(err)); },
     });
+  }
+
+  protected projectId(): string {
+    return this.ctx.project()?.id ?? '';
   }
 
   private async render(v: ThreatModelView, host: HTMLElement, dark: boolean): Promise<void> {

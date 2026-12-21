@@ -387,7 +387,13 @@ accuracy measurement are missing. In order:
 - [x] 5. Logic-flaw review (2026-12-21, details in `vapt-review.md` §5e). Engine `logic` (`jovian/logic_review/`), needs
       the AI key. Findings are "suspected". Measured with the `nodegoat-logic` benchmark suite.
   - [ ] 5a. Still open: confirm a suspected flaw automatically; more labelled apps than NodeGoat.
-- [ ] 6. Threat-model loop: threats linked to findings; ASVS requirements and test cases; fact-checks vs SBOM/DAST.
+- [x] 6. Threat-model loop (2026-12-21, details in `vapt-review.md` §5f). On the Threat model tab:
+  - [x] Each open threat compared with scan results (`threat_model/verify.py`): found, suspected, not tested, needs a
+        person, nothing found
+  - [x] ASVS 5.0.0 requirements and a manual test per threat type (`threat_model/guidance.py`); test plan as Markdown
+  - [x] The model's technologies and encryption claims checked against the SBOM and the scanned address
+  - [ ] 6a. Still open: tie a finding to the exact component (today: same kind of issue in the project); tick off tests
+        in the app; include the result in the PDF report (step 7).
 - [ ] 7. VAPT-style report (scope, method, standards, evidence, reproduction, retest) and a retest button.
 - [ ] Later: AI-assisted pentest agent (strict scope, validated exploits, human sign-off).
 

@@ -4,7 +4,8 @@ import { Observable, map } from 'rxjs';
 
 import {
   Domain, Engine, Finding, FindingUpdate, Invite, InviteCreated, Member, Organization, Page, Project, ProjectIn,
-  Priorities, ProjectUpdate, Role, Scan, ScanEvent, ThreatModelVersion, ThreatModelView, Upload,
+  Priorities, ProjectUpdate, Role, Scan, ScanEvent, ThreatModelVerification, ThreatModelVersion,
+  ThreatModelView, Upload,
 } from './types';
 
 export const API = '/api/v1';
@@ -146,6 +147,15 @@ export class Api {
 
   threatModelVersions(projectId: string): Observable<ThreatModelVersion[]> {
     return this.http.get<ThreatModelVersion[]>(`${API}/projects/${projectId}/threat-model/versions`);
+  }
+
+  /** Each open threat against what the scans found, plus the model's statements we can check. */
+  threatModelVerification(projectId: string): Observable<ThreatModelVerification> {
+    return this.http.get<ThreatModelVerification>(`${API}/projects/${projectId}/threat-model/verification`);
+  }
+
+  testPlanUrl(projectId: string): string {
+    return `${API}/projects/${projectId}/threat-model/test-plan.md`;
   }
 
   saveThreatModel(projectId: string, model: unknown, note?: string): Observable<ThreatModelView> {

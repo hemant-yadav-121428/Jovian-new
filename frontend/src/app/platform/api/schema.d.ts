@@ -503,6 +503,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/threat-model/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Threat Model
+         * @description Each open threat against what the scans found, plus the model's statements we can check.
+         */
+        get: operations["verify_threat_model_api_v1_projects__project_id__threat_model_verification_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/threat-model/test-plan.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Test Plan */
+        get: operations["download_test_plan_api_v1_projects__project_id__threat_model_test_plan_md_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/findings/export.csv": {
         parameters: {
             query?: never;
@@ -943,6 +980,20 @@ export interface components {
             organization_name: string;
             role: components["schemas"]["Role"];
         };
+        /** ModelFact */
+        ModelFact: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "confirmed" | "mismatch" | "missing";
+            /** Element */
+            element: string | null;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+        };
         /** OrganizationOut */
         OrganizationOut: {
             /**
@@ -1121,6 +1172,15 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
         };
+        /** Requirement */
+        Requirement: {
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Text */
+            text: string;
+        };
         /**
          * Role
          * @description Organization roles, lowest to highest privilege.
@@ -1197,6 +1257,51 @@ export interface components {
          * @enum {string}
          */
         Severity: "info" | "low" | "medium" | "high" | "critical";
+        /** ThreatCheck */
+        ThreatCheck: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Threat Type */
+            threat_type: string;
+            severity: components["schemas"]["Severity"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "found" | "suspected" | "not_found" | "not_tested" | "manual";
+            /** Evidence */
+            evidence: components["schemas"]["ThreatEvidence"][];
+            /** Evidence Count */
+            evidence_count: number;
+            /** Tested By */
+            tested_by: string[];
+            /** Could Be Tested By */
+            could_be_tested_by: string[];
+            /** Requirements */
+            requirements: components["schemas"]["Requirement"][];
+            /** Test */
+            test: string;
+        };
+        /** ThreatEvidence */
+        ThreatEvidence: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            engine: components["schemas"]["Engine"];
+            /** Where */
+            where: string;
+            /** Suspected */
+            suspected: boolean;
+        };
         /** ThreatModelIn */
         ThreatModelIn: {
             /** Model */
@@ -1227,6 +1332,21 @@ export interface components {
             };
             /** Diagram Mermaid */
             diagram_mermaid: string;
+        };
+        /** ThreatModelVerification */
+        ThreatModelVerification: {
+            /** Version */
+            version: number;
+            /** Asvs Version */
+            asvs_version: string;
+            /** Threats */
+            threats: components["schemas"]["ThreatCheck"][];
+            /** Facts */
+            facts: components["schemas"]["ModelFact"][];
+            /** Has Sbom */
+            has_sbom: boolean;
+            /** Has Website Scan */
+            has_website_scan: boolean;
         };
         /** ThreatModelVersionOut */
         ThreatModelVersionOut: {
@@ -2343,6 +2463,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreatModelVersionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_threat_model_api_v1_projects__project_id__threat_model_verification_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreatModelVerification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_test_plan_api_v1_projects__project_id__threat_model_test_plan_md_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Validation Error */
