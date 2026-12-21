@@ -8,7 +8,7 @@ import { ENGINE_LABEL, Engine, FINDING_STATUSES, Finding, FindingStatus, SEVERIT
 import { SeverityBadge, StatusPill } from '../../shared/badges';
 import { ProjectContext } from './project.page';
 
-interface Proof {
+interface Exchange {
   request: { headers: string; body: string };
   response: { headers: string; body: string };
 }
@@ -77,9 +77,8 @@ interface Proof {
                 <div class="j-muted text-xs">{{ f.rule_id }}
                   @if (f.extra['kev']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">KEV</span> }
                   @if (f.extra['malicious']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">Malicious</span> }
-                  @if (f.extra['proved'] === true) { <span class="ml-1 rounded bg-emerald-600 px-1 text-white">Proved</span> }
                   @if (f.extra['suspected'] === true) { <span class="ml-1 rounded bg-amber-500 px-1 text-white">Suspected</span> }
-                  @if (f.extra['reachable'] === 'not_imported') { <span class="ml-1 rounded bg-slate-200 px-1 text-slate-600 dark:bg-slate-700 dark:text-slate-300">Unused</span> }
+                  @if (f.extra['dependency'] === 'indirect') { <span class="ml-1 rounded bg-slate-200 px-1 text-slate-600 dark:bg-slate-700 dark:text-slate-300">Indirect</span> }
                   @if (aiVerdict(f); as v) { <span class="ml-1 rounded px-1" [class]="v === 'false_positive' ? 'bg-slate-200 dark:bg-slate-700' : 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'">AI: {{ v.replace('_', ' ') }}</span> }
                 </div>
               </td>
@@ -118,30 +117,18 @@ interface Proof {
           <div><h3 class="j-label">Where</h3><code class="block break-all rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ where(f) }}</code></div>
           @if (f.description) { <div><h3 class="j-label">What is wrong</h3><p class="whitespace-pre-line">{{ f.description }}</p></div> }
           @if (f.evidence) { <div><h3 class="j-label">Evidence</h3><pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.evidence }}</pre></div> }
-          @if (f.extra['proved'] !== undefined) {
-            <div class="rounded-lg border p-3"
-                 [class]="f.extra['proved'] ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40' : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'">
-              <h3 class="j-label flex items-center gap-2">
-                @if (f.extra['proved']) {
-                  <span class="rounded bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold text-white">Proved</span>
-                  Confirmed on the running app
-                } @else {
-                  <span class="rounded bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">Unconfirmed</span>
-                  Reported but not confirmed with a captured exchange
-                }
-              </h3>
-              @if (proof(f); as p) {
-                <p class="j-muted mt-1 text-xs">The attack request and the response that confirmed it. Credentials and cookies are redacted.</p>
-                <div class="mt-2">
-                  <div class="text-xs font-semibold">Request</div>
-                  <pre class="overflow-x-auto rounded bg-white p-2 text-xs dark:bg-slate-900">{{ p.request.headers }}{{ p.request.body ? '\n\n' + p.request.body : '' }}</pre>
-                  <div class="mt-2 text-xs font-semibold">Response</div>
-                  <pre class="overflow-x-auto rounded bg-white p-2 text-xs dark:bg-slate-900">{{ p.response.headers }}{{ p.response.body ? '\n\n' + p.response.body : '' }}</pre>
-                </div>
-              }
+          @if (exchange(f); as x) {
+            <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <h3 class="j-label">Request and response recorded by the scanner</h3>
+              <p class="j-muted mt-1 text-xs">What the scanner sent and what came back, so you can judge the finding yourself.
+                It has not been re-tested. Login headers, cookies and secret-looking values are masked.</p>
+              <div class="mt-2 text-xs font-semibold">Request</div>
+              <pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ x.request.headers }}{{ x.request.body ? '\n\n' + x.request.body : '' }}</pre>
+              <div class="mt-2 text-xs font-semibold">Response</div>
+              <pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ x.response.headers }}{{ x.response.body ? '\n\n' + x.response.body : '' }}</pre>
             </div>
           }
-          @if (f.extra['attack'] && !proof(f)) { <div><h3 class="j-label">Attack sent</h3><pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.extra['attack'] }}</pre></div> }
+          @if (f.extra['attack'] && !exchange(f)) { <div><h3 class="j-label">Attack sent</h3><pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.extra['attack'] }}</pre></div> }
           @if (f.extra['review'] === 'ai-logic') {
             <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/40">
               <h3 class="j-label flex items-center gap-2"><span class="rounded bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">Suspected</span> AI logic review{{ f.extra['confidence'] ? ' · ' + f.extra['confidence'] + ' confidence' : '' }}</h3>
@@ -178,7 +165,10 @@ interface Proof {
             <div><h3 class="j-label">Used in your code</h3>
               @switch (r) {
                 @case ('imported') { <span class="text-amber-700 dark:text-amber-300">Yes — this package is imported by your code.</span> }
-                @case ('not_imported') { <span class="text-emerald-700 dark:text-emerald-300">Not imported anywhere in your code — likely lower risk.</span> }
+                @case ('not_imported') {
+                  @if (f.extra['dependency'] === 'indirect') { <span>Not imported directly. Another package brings it in and may still run it, so this alone doesn't make it safe.</span> }
+                  @else { <span>Listed as a dependency, but your code never imports it. Consider removing it.</span> }
+                }
                 @default { <span class="j-muted">Couldn't tell from imports (the import name may differ from the package name).</span> }
               }
             </div>
@@ -354,8 +344,8 @@ export class FindingsTab implements OnInit {
     return ai?.verdict ?? null;
   }
 
-  proof(f: Finding): Proof | null {
-    return (f.extra['proof'] as Proof | undefined) ?? null;
+  exchange(f: Finding): Exchange | null {
+    return (f.extra['exchange'] as Exchange | undefined) ?? null;
   }
 
   asArray(value: unknown): string[] {

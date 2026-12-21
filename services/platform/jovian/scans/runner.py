@@ -133,8 +133,8 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
             ctx.check_cancelled()
 
             db.refresh(scan)
-            summary = ingest_findings(db, scan, result.findings, partial=result.partial)
-            scan.summary = summary.as_dict()
+            summary = ingest_findings(db, scan, result.findings, partial=result.partial, keep_open=result.keep_open)
+            scan.summary = summary.as_dict() | ({"warnings": result.warnings} if result.warnings else {})
             scan.artifacts = result.artifacts
             scan.status = ScanStatus.SUCCEEDED
             scan.progress = 100

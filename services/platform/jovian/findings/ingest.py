@@ -1,5 +1,6 @@
 """Store a scan's findings: dedupe by fingerprint, track new / fixed / reopened."""
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -30,8 +31,9 @@ class IngestSummary:
         }
 
 
-def ingest_findings(db: Session, scan: Scan, findings: list[FindingData], *, partial: bool) -> IngestSummary:
-    """Upsert findings for ``scan``. Caller commits."""
+def ingest_findings(db: Session, scan: Scan, findings: list[FindingData], *, partial: bool,
+                    keep_open: Callable[[Finding], bool] | None = None) -> IngestSummary:
+    """Upsert findings for ``scan``. Caller commits. ``keep_open``: see ``ScanResult.keep_open``."""
     now = datetime.now(UTC)
     by_fp: dict[str, FindingData] = {}
     for f in findings:
@@ -96,6 +98,8 @@ def ingest_findings(db: Session, scan: Scan, findings: list[FindingData], *, par
             )
         )
         for row in stale:
+            if keep_open is not None and keep_open(row):
+                continue
             row.status = FindingStatus.FIXED
             row.fixed_at = now
             row.status_reason = "Fixed: not seen by the latest full scan"

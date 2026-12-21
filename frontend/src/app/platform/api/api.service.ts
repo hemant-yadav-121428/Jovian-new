@@ -252,7 +252,7 @@ export interface Advisory {
 }
 
 export interface Recheck {
-  status: 'ok' | 'no_sbom';
+  status: 'ok' | 'incomplete' | 'no_sbom' | 'no_baseline';
   packages?: number;
   new: Advisory[];
   new_count?: number;

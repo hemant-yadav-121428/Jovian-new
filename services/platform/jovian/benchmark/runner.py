@@ -100,6 +100,14 @@ def benchmark_gateway():
     )
 
 
+_COMMENTS = re.compile(r"/\*.*?\*/|<!--.*?-->|\{#.*?#\}|(?<![:\"'\w\\])//[^\n]*", re.S)
+
+
+def strip_comments(text: str) -> str:
+    """Blank out JS/HTML/template comments, keeping line numbers."""
+    return _COMMENTS.sub(lambda m: "\n" * m.group().count("\n"), text)
+
+
 def run_engine(suite: Suite, source: Path | None, gateway=None) -> tuple[list[FindingData], dict[str, Any]]:
     workspace = Path(tempfile.mkdtemp(prefix="jovian-bench-"))
     ctx = _context(workspace)
@@ -140,6 +148,18 @@ def run_engine(suite: Suite, source: Path | None, gateway=None) -> tuple[list[Fi
             threats, dropped = generate_threats(gateway, model)
             return [threat_to_finding(t, model, 1) for t in threats], {
                 "components": len(model.components), "flows": len(model.flows), "threats_dropped": dropped}
+        if suite.engine == "logic":
+            if gateway is None:
+                raise BenchmarkError(f"{suite.name}: needs an AI key (JOVIAN_AI_API_KEY)")
+            from jovian.logic_review.pipeline import review_code
+            from jovian.logic_review.scanner import flaw_to_finding
+            from jovian.threat_model.context import collect
+
+            code = collect(source)
+            if suite.source.get("strip_comments"):
+                code.files = {path: strip_comments(text) for path, text in code.files.items()}
+            flaws, dropped = review_code(gateway, code)
+            return [flaw_to_finding(f) for f in flaws], {"files_read": len(code.files), "flaws_dropped": dropped}
         raise BenchmarkError(f"{suite.name}: unknown engine {suite.engine}")
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
@@ -218,7 +238,7 @@ def evaluate_triage(labelled: list[tuple[FindingData, bool]], source: Path, gate
 # --------------------------------------------------------------------- suite
 def run_suite(suite: Suite, *, ai: bool = False, ai_sample: int = 40) -> dict[str, Any]:
     started = time.monotonic()
-    gateway = benchmark_gateway() if (ai or suite.engine == "threat_model") else None
+    gateway = benchmark_gateway() if (ai or suite.engine in ("threat_model", "logic")) else None
     source = prepare_source(suite)
     findings, artifacts = run_engine(suite, source, gateway)
     result: dict[str, Any] = {

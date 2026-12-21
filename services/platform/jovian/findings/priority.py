@@ -113,7 +113,7 @@ class Issue:
 
     @property
     def engines(self) -> list[str]:
-        order = ["sast", "sca", "dast", "threat_model", "demo"]
+        order = ["sast", "logic", "sca", "dast", "threat_model", "demo"]
         found = {_engine(m.finding) for m in self.members}
         return [e for e in order if e in found]
 
@@ -227,8 +227,9 @@ def score_finding(f) -> Scored:
         reachable = extra.get("reachable")
         if reachable == "imported":
             reasons.append(Reason("This package is imported by your code", 8))
-        elif reachable == "not_imported":
-            reasons.append(Reason("Not imported anywhere in your code", -12))
+        elif reachable == "not_imported" and extra.get("dependency") != "indirect":
+            # For an indirect package this says nothing new: another package loads it, and it can still run.
+            reasons.append(Reason("Listed as a dependency but never imported by your code", -6))
         if extra.get("dependency") == "direct":
             reasons.append(Reason("Direct dependency of your project"))
         elif extra.get("dependency") == "indirect":
@@ -255,10 +256,8 @@ def score_finding(f) -> Scored:
             reasons.append(Reason("The rule that found it has high confidence", 3))
     if engine == "dast":
         reasons.append(Reason("Seen on the running application", 8))
-        if extra.get("proved") is True:
-            reasons.append(Reason("Proved exploitable (confirming request and response captured)", 15))
-        elif extra.get("proved") is False:
-            reasons.append(Reason("Reported but not confirmed with a captured exchange", -6))
+        if extra.get("exchange"):
+            reasons.append(Reason("The scanner's request and the response are recorded, so it can be checked"))
         confidence = str(extra.get("confidence") or "").lower()
         if confidence in ("high", "confirmed"):
             reasons.append(Reason("The website scanner is confident", 5))
@@ -306,6 +305,7 @@ def prioritize(findings: list) -> list[Issue]:
     issues += _package_issues(by_engine["sca"])
     issues += _grouped(by_engine["sast"] + by_engine["demo"],
                        key=lambda s: (_engine(s.finding), s.finding.rule_id, _path(s.finding) or where_of(s.finding)))
+    issues += _grouped(by_engine["logic"], key=lambda s: (s.finding.rule_id, _path(s.finding)))
     issues += _grouped(by_engine["dast"], key=lambda s: s.finding.rule_id)
     issues += [Issue(primary=s, members=[s]) for s in by_engine["threat_model"]]
 

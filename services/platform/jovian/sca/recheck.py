@@ -2,7 +2,7 @@
 
 The last SCA scan saved a CycloneDX SBOM (the exact set of packages and versions). New CVEs and new
 malicious-package advisories appear every day. This re-asks OSV about those same packages and reports any
-advisory that isn't already an open finding — so a project learns it's newly affected without re-cloning
+advisory OSV didn't list at the time of that scan — so a project learns it's newly affected without re-cloning
 or re-running a full scan. (A scheduled job can call this; here it's an on-demand check.)
 """
 from __future__ import annotations
@@ -42,7 +42,10 @@ def _from_purl(purl: str) -> Pkg | None:
 
 
 def new_advisories(sbom: dict, known_ids: set[str], fetch=None) -> tuple[list[dict], list[str]]:
-    """Advisories affecting the SBOM's packages that aren't already known (open findings).
+    """Advisories affecting the SBOM's packages that aren't in ``known_ids``.
+
+    ``known_ids`` must be the OSV ids saved by the scan. Comparing with our findings doesn't work: they are
+    keyed by CVE while OSV mostly answers with GHSA ids, so every old issue would look new.
 
     Returns (new, errors): each ``new`` item is {id, package, version, ecosystem, malicious, url}.
     """

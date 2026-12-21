@@ -24,7 +24,6 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "sensitive-data-in-response": ("Sensitive data exposed in a response", "CWE-213"),
     "race-condition": ("Race condition / TOCTOU on a sensitive action", "CWE-367"),
     "improper-session-handling": ("Improper session handling", "CWE-384"),
-    "unvalidated-redirect-forward": ("Unvalidated forward to an internal resource", "CWE-601"),
 }
 
 SEVERITIES = ("low", "medium", "high", "critical")
@@ -42,6 +41,7 @@ class LogicFlaw(BaseModel):
     rationale: str = Field(min_length=1, max_length=3000)  # why this is exploitable
     fix: str = Field(default="", max_length=3000)
     threat_type: str | None = None  # related threat-model threat_type, if any
+    code_line: str = ""  # the real line the evidence was found on; always set by us, never by the model
 
     @field_validator("flaw_type")
     @classmethod

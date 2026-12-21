@@ -119,6 +119,9 @@ def _validated_dast_config(db: Session, project: Project, user, config: dict) ->
     api_defs = {}
     for key in ("openapi_url", "graphql_url"):
         if config.get(key):
+            if mode != "active":  # importing calls every operation, POST and DELETE included
+                raise _unprocessable("Importing an API definition calls every endpoint in it, including ones that "
+                                     "change or delete data, so it needs active mode")
             api_defs[key] = _validated_api_def_url(db, project.organization_id, str(config[key]), target)
     return {
         "target": target.url,

@@ -51,6 +51,9 @@ import { ProjectContext } from './project.page';
                     @if (s.summary['new']) { <span class="text-red-600">· {{ s.summary['new'] }} new</span> }
                     @if (s.summary['fixed']) { <span class="text-emerald-600">· {{ s.summary['fixed'] }} fixed</span> }
                   </a>
+                  @for (w of warnings(s); track w) {
+                    <div class="mt-1 max-w-sm text-xs text-amber-700 dark:text-amber-300">⚠ {{ w }}</div>
+                  }
                 }
               </td>
               <td class="px-4 py-3 j-muted">{{ s.created_at | date: 'short' }}</td>
@@ -95,6 +98,11 @@ export class ScansTab implements OnInit {
       this.scans.set(page.items);
       page.items.filter((s) => s.status === 'running' || s.status === 'queued').forEach((s) => this.watch(s.id));
     });
+  }
+
+  warnings(s: Scan): string[] {
+    const w = s.summary['warnings'];
+    return Array.isArray(w) ? (w as string[]) : [];
   }
 
   onStarted(scan: Scan): void {

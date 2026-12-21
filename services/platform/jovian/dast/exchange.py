@@ -1,18 +1,19 @@
-"""Turn a ZAP HTTP message into redacted proof of a finding.
+"""The HTTP request and response behind a ZAP alert, redacted, as evidence on the finding.
 
-When the active scanner confirms an injection-type issue, it records the request it sent and the
-response that proved it. We keep a trimmed, redacted copy as evidence: enough to see what was sent and
-why it confirms the issue, with nothing sensitive in it.
+It shows a reviewer what ZAP sent and what came back. It is the scanner's own evidence, not independent
+proof: nothing is re-tested here.
 
-Redaction, always:
+Redaction runs before anything is written to the database:
 - request headers that carry credentials (Authorization, Cookie, the scan's own auth headers, common API
-  keys) are replaced with a placeholder, so the scan's login is never stored or shown.
-- Set-Cookie values in the response are replaced for the same reason.
-Bodies are truncated. This runs before anything is written to the database.
+  keys) and Set-Cookie values are replaced with a placeholder;
+- secret-looking values in the bodies (passwords, tokens, keys) are masked too.
+Bodies are truncated.
 """
 from __future__ import annotations
 
 import re
+
+from jovian.threat_model.context import redact as redact_secrets
 
 MAX_HEADERS = 4000
 MAX_BODY = 2000
@@ -43,7 +44,7 @@ def _trim(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit] + "\n…[truncated]"
 
 
-def build_proof(message: dict, *, auth_header_names: set[str] | None = None) -> dict:
+def build_exchange(message: dict, *, auth_header_names: set[str] | None = None) -> dict:
     """A redacted {request, response} pair from a ZAP ``core/view/message`` result."""
     extra = {n.lower() for n in (auth_header_names or set())}
     req_headers = _trim(_redact_headers(message.get("requestHeader", ""), extra), MAX_HEADERS)
@@ -51,11 +52,11 @@ def build_proof(message: dict, *, auth_header_names: set[str] | None = None) -> 
     return {
         "request": {
             "headers": req_headers,
-            "body": _trim(message.get("requestBody", ""), MAX_BODY),
+            "body": _trim(redact_secrets(message.get("requestBody", "")), MAX_BODY),
         },
         "response": {
             "headers": _trim(resp_headers, MAX_HEADERS),
-            "body": _trim(message.get("responseBody", ""), MAX_BODY),
+            "body": _trim(redact_secrets(message.get("responseBody", "")), MAX_BODY),
         },
     }
 

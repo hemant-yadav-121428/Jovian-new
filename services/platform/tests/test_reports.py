@@ -66,6 +66,12 @@ def test_html_report_escapes_content_and_blocks_scripts():
     assert "Fix first" in r.text and "SQL query built from user input" in r.text
 
 
+def test_every_engine_can_appear_in_the_report():
+    from jovian.models.enums import Engine
+
+    assert set(pdf_module.ENGINE_LABEL) == set(Engine)  # a missing label crashed the report
+
+
 def test_pdf_report_renders_without_fetching(monkeypatch):
     fetched = []
     real = pdf_module._no_fetch_fetcher

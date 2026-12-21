@@ -1,6 +1,7 @@
 """AI logic-flaw review: validation/dedup, the scanner flow (AI stubbed), and threat-model hints."""
 import io
 import json
+import uuid
 import zipfile
 
 import pytest
@@ -8,10 +9,11 @@ from conftest import make_project, register
 
 from jovian.ai.gateway import AIResponse
 from jovian.config import get_settings
-from jovian.logic_review.pipeline import review_code
-from jovian.logic_review.scanner import flaw_to_finding
+from jovian.logic_review.pipeline import FOCUSES, LogicReviewError, review_code
+from jovian.logic_review.scanner import RELEVANT_THREATS, flaw_to_finding
 from jovian.logic_review.schema import LogicFlaw
 from jovian.threat_model.context import SourceContext
+from jovian.threat_model.schema import CATALOGUE
 
 SECRET = "ghp_LOGICREVIEWSECRET0000000000000000"
 
@@ -51,12 +53,34 @@ def _ctx(files):
 
 # --------------------------------------------------------------------------- pipeline
 def test_review_validates_dedups_and_rejects_invented_paths():
-    ctx = _ctx({"app/routes/users.js": "// code", "app/app.js": "// code"})
+    code = "// top\n\nUser.findById( req.params.id )\nUser.update(req.body)\n"
+    ctx = _ctx({"app/routes/users.js": code, "app/app.js": "// code"})
     flaws, dropped = review_code(FakeGateway([FLAWS]), ctx)
     kinds = sorted(f.flaw_type for f in flaws)
     assert kinds == ["broken-object-level-authorization", "mass-assignment"]
-    assert dropped == 2  # off-catalogue type and invented path (the duplicate is silently deduped)
-    assert flaws[0].file in ctx.files
+    # Dropped: off-catalogue type, invented path, a repeat that quotes no code; the fake answers both passes alike.
+    assert dropped == 3 * len(FOCUSES)
+    # The model said lines 10 and 22; the real lines come from finding its quote in the file.
+    assert [(f.line, f.code_line) for f in flaws] == [
+        (3, "User.findById( req.params.id )"), (4, "User.update(req.body)")]
+
+
+def test_review_drops_quotes_that_are_not_in_the_file():
+    flaws, dropped = review_code(FakeGateway([FLAWS]), _ctx({"app/routes/users.js": "nothing like it here"}))
+    assert flaws == [] and dropped == 5 * len(FOCUSES)
+
+
+def test_unreadable_answer_fails_instead_of_looking_clean():
+    class Broken:
+        def complete(self, request, scan_id=None):
+            return AIResponse(content='{"flaws": [{"flaw_ty', model="m")  # cut off
+
+    with pytest.raises(LogicReviewError, match="could not be read"):
+        review_code(Broken(), _ctx({"a.js": "x"}))
+
+
+def test_hint_threat_types_exist_in_the_catalogue():
+    assert RELEVANT_THREATS <= set(CATALOGUE)
 
 
 def test_review_passes_threat_hints_and_fences_code():
@@ -66,6 +90,7 @@ def test_review_passes_threat_hints_and_fences_code():
     prompt = gw.prompts[0]
     assert "threat model for this system flagged" in prompt and "IDOR in profiles" in prompt
     assert "<<<FILE app/routes/users.js" in prompt  # code is fenced as untrusted data
+    assert len(gw.prompts) == len(FOCUSES) and not any("__FOCUS__" in p for p in gw.prompts)
 
 
 def test_empty_source_makes_no_calls():
@@ -139,6 +164,42 @@ def test_logic_scan_end_to_end(logic, db):
     assert all(f["extra"]["suspected"] is True for f in items.values())
     assert items["logic.broken-object-level-authorization"]["engine"] == "logic"
     assert not any(SECRET in p for p in gw.prompts)  # the secret in the code was redacted before the AI saw it
+
+
+def _run(logic):
+    c, pid = logic["client"], logic["project"]["id"]
+    r = c.post(f"/api/v1/projects/{pid}/scans",
+               json={"engine": "logic", "config": {"source": {"type": "upload", "upload_id": logic["upload"]["id"]}}})
+    return c.get(f"/api/v1/scans/{r.json()['id']}").json()
+
+
+def test_threats_from_the_threat_model_reach_the_prompt(logic, db):
+    """They are stored as findings, not in the model: reading them from the model always gave none."""
+    from jovian.models import Finding, Scan
+    from jovian.models.enums import Engine, FindingStatus, Severity
+
+    for kind, status in (("broken-access-control", FindingStatus.OPEN), ("injection", FindingStatus.OPEN),
+                         ("open-redirect", FindingStatus.FALSE_POSITIVE)):
+        db.add(Finding(project_id=uuid.UUID(logic["project"]["id"]), engine=Engine.THREAT_MODEL, rule_id=f"tm.{kind}",
+                       title=f"Threat about {kind}", severity=Severity.HIGH, fingerprint=kind, status=status,
+                       extra={"threat_type": kind}))
+    db.commit()
+    scan = _run(logic)
+    prompt = logic["gw"].prompts[0]
+    assert "Threat about broken-access-control" in prompt
+    assert "Threat about injection" not in prompt and "Threat about open-redirect" not in prompt
+    assert db.get(Scan, uuid.UUID(scan["id"])).artifacts["threat_hints_used"] == 1
+
+
+def test_not_mentioned_again_is_not_fixed(logic):
+    c, pid = logic["client"], logic["project"]["id"]
+    _run(logic)
+    logic["gw"].replies = [{"flaws": []}]  # the model just doesn't bring it up this time
+    assert _run(logic)["summary"]["fixed"] == 0
+    changed = _zip({"app/routes/users.js": "User.findById(req.session.userId)\nUser.update(req.body)\n",
+                    "app/app.js": "x"})
+    logic["upload"] = c.post(f"/api/v1/projects/{pid}/uploads", files={"file": ("app.zip", changed)}).json()
+    assert _run(logic)["summary"]["fixed"] == 1  # that line of code is gone; the other one isn't
 
 
 def test_logic_engine_listed_when_ai_available(logic):

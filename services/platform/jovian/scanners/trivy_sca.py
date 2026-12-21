@@ -13,7 +13,7 @@ from jovian.intel import enrich_findings
 from jovian.models.enums import Engine, Severity
 from jovian.sca import reachability
 from jovian.sca.licenses import CATEGORY_SEVERITY, LicenseItem, LicensePolicy, parse_license_results, violations
-from jovian.sca.osv import Pkg, malicious_packages
+from jovian.sca.osv import Pkg, advisory_ids, only_malicious
 from jovian.scanners.base import FindingData, ScanContext, ScanResult, ScanTarget
 from jovian.scanners.process import ToolError, run_tool
 
@@ -235,13 +235,18 @@ class TrivyScanner:
 
         ctx.progress(55, "Checking for malicious packages (OSV)")
         packages = all_packages(report)
-        found, osv_errors = malicious_packages(packages)
-        mal = malicious_findings(found, manifest_of)
+        advisories, osv_errors = advisory_ids(packages)
+        mal = malicious_findings(only_malicious(advisories), manifest_of)
         findings += mal
         artifacts["packages_checked"] = len(packages)
         artifacts["malicious_packages"] = len(mal)
+        warnings = []
         if osv_errors:
             artifacts["osv_errors"] = osv_errors
+            warnings.append("The malicious-package check (OSV) was incomplete: " + "; ".join(sorted(set(osv_errors))))
+        else:
+            # What OSV knew at scan time: the baseline for "Re-check for new advisories".
+            artifacts["osv_ids"] = sorted({i for ids in advisories.values() for i in ids})
 
         pkg_count = len({(f.location["manifest"], f.location["name"]) for f in findings})
         ctx.progress(60, f"Found {len(findings)} issues in {pkg_count} packages; building SBOM")
@@ -264,7 +269,9 @@ class TrivyScanner:
         ctx.progress(80, "Checking exploit likelihood (EPSS) and known exploitation (CISA KEV)")
         artifacts["intel"] = enrich_findings(findings)
         ctx.progress(95, "Saving results")
-        return ScanResult(findings=findings, artifacts=artifacts)
+        return ScanResult(findings=findings, artifacts=artifacts, warnings=warnings,
+                          # Without OSV's answer we can't say a malicious package is gone.
+                          keep_open=(lambda f: bool((f.extra or {}).get("malicious"))) if osv_errors else None)
 
 
 def trivy_available() -> bool:

@@ -98,3 +98,23 @@ def test_triage_evaluation_never_sends_secret_findings(monkeypatch, tmp_path):
     result = evaluate_triage([(code, True), (secret, True)], tmp_path, Gateway(), sample=10)
     assert len(sent) == 1 and result["sample"] == 1
 
+
+
+def test_strip_comments_keeps_code_and_line_numbers():
+    from jovian.benchmark.runner import strip_comments
+
+    code = 'a();\n/* Fix for A7\n isAdmin */\nget("http://x/y"); // hint\n<!-- csrf\n-->\nb();'
+    out = strip_comments(code)
+    assert "Fix" not in out and "hint" not in out and "csrf" not in out
+    assert 'get("http://x/y");' in out and out.count("\n") == code.count("\n")
+
+
+def test_a_flaw_can_be_labelled_in_more_than_one_place():
+    from jovian.benchmark.truth import _item
+
+    item = _item({"id": "x", "cwe": [862], "where": [{"path": "routes.js", "lines": 55}, {"path": "handler.js"}]})
+    def at(path, line, cwe="CWE-862"):
+        return FindingData(rule_id="r", title="t", severity=Severity.HIGH, cwe=[cwe],
+                           location={"kind": "file", "path": path, "line_start": line})
+    assert item.matches(at("routes.js", 56)) and item.matches(at("handler.js", 400))
+    assert not item.matches(at("routes.js", 90)) and not item.matches(at("handler.js", 1, "CWE-79"))

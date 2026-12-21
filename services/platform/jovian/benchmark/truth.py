@@ -24,6 +24,8 @@ class TruthItem:
     path: str | None = None
     lines: tuple[int, int] | None = None
     cwe: set[int] = field(default_factory=set)
+    # code: other acceptable places for the same flaw (a missing check can be reported at the route or handler)
+    where: list["TruthItem"] = field(default_factory=list)
     # dependencies (SCA)
     package: str | None = None
     vuln_id: str | None = None
@@ -36,6 +38,8 @@ class TruthItem:
 
     def matches(self, f: FindingData) -> bool:
         loc = f.location or {}
+        if self.where:
+            return any(place.matches(f) for place in self.where)
         if self.package or self.vuln_id:
             if self.package and str(loc.get("name", "")).lower() != self.package.lower():
                 return False
@@ -104,6 +108,7 @@ def _item(raw: dict[str, Any]) -> TruthItem:
         path=raw.get("path"),
         lines=tuple(lines) if lines else None,
         cwe={int(c) for c in raw.get("cwe", [])},
+        where=[_item({"id": raw["id"], "cwe": raw.get("cwe", []), **w}) for w in raw.get("where", [])],
         package=raw.get("package"),
         vuln_id=raw.get("vuln_id"),
         threat_types=set(raw.get("threat_types", [])),

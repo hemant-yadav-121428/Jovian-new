@@ -7,23 +7,28 @@ from __future__ import annotations
 
 import logging
 import uuid
+from pathlib import Path
+
+from sqlalchemy import select
 
 from jovian.config import get_settings
 from jovian.db import SessionLocal
-from jovian.logic_review.pipeline import PROMPT_VERSION, review_code
+from jovian.logic_review.pipeline import PROMPT_VERSION, locate, review_code
 from jovian.logic_review.schema import LogicFlaw
-from jovian.models.enums import Engine, Severity
+from jovian.models import Finding
+from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, Severity
 from jovian.scanners.base import FindingData, ScanContext, ScanResult, ScanTarget
 from jovian.threat_model.context import collect
-from jovian.threat_model.scanner import latest_version
+from jovian.threat_model.schema import CATALOGUE as THREATS
 
 log = logging.getLogger(__name__)
 
-# Threat-model threat_types worth feeding to the review as hints (logic/access-control, not injection).
-_RELEVANT_THREATS = {
-    "broken-access-control", "insecure-direct-object-reference", "mass-assignment",
-    "cross-site-request-forgery", "open-redirect", "privilege-escalation", "broken-authentication",
-    "session-hijacking", "weak-password-storage", "sensitive-data-exposure", "business-logic",
+# Threat types worth feeding to the review as hints (logic/access control, not injection). Ids from the
+# threat catalogue; a test checks they all exist there.
+RELEVANT_THREATS = {
+    "broken-access-control", "insecure-direct-object-reference", "mass-assignment", "privilege-escalation",
+    "cross-site-request-forgery", "open-redirect", "missing-authentication", "weak-authentication",
+    "session-hijacking", "missing-rate-limiting", "sensitive-data-exposure",
 }
 
 
@@ -38,27 +43,40 @@ def flaw_to_finding(flaw: LogicFlaw) -> FindingData:
         location={"kind": "file", "path": flaw.file, "line_start": flaw.line, "line_end": flaw.line},
         evidence=flaw.evidence or None,
         remediation=flaw.fix or None,
-        snippet=flaw.evidence or flaw.title,  # keep identity stable when line numbers shift
+        snippet=flaw.code_line,  # identity: the real code line, not the model's wording, which varies per run
         extra={
             "suspected": True,  # AI-reasoned, not proven: a lead to confirm
             "review": "ai-logic",
             "flaw_type": flaw.flaw_type,
             "flaw_label": flaw.label,
             "confidence": flaw.confidence,
-            "threat_type": flaw.threat_type,
+            "threat_type": flaw.threat_type if flaw.threat_type in THREATS else None,
+            "code_line": flaw.code_line,
         },
     )
 
 
 def _threat_summaries(db, project_id: uuid.UUID) -> list[str]:
-    row = latest_version(db, project_id)
-    if row is None:
-        return []
-    summaries = []
-    for t in (row.model or {}).get("threats", []):  # models may not carry threats; guard anyway
-        if t.get("threat_type") in _RELEVANT_THREATS:
-            summaries.append(f"{t.get('threat_type')}: {t.get('title', '')}")
-    return summaries
+    """Open threats of the relevant kinds. Threats are stored as findings, not inside the model."""
+    rows = db.scalars(select(Finding).where(
+        Finding.project_id == project_id, Finding.engine == Engine.THREAT_MODEL,
+        Finding.status.in_(ACTIVE_FINDING_STATUSES)).order_by(Finding.rule_id, Finding.title))
+    return [f"{r.extra['threat_type']}: {r.title}" for r in rows
+            if (r.extra or {}).get("threat_type") in RELEVANT_THREATS]
+
+
+def _still_there(root: Path, files: dict[str, str]):
+    """An AI review doesn't mention everything every time, so "not mentioned" isn't "fixed". Keep a finding
+    open for as long as the line of code it points at is still in the file."""
+    def keep(row: Finding) -> bool:
+        name, line = (row.location or {}).get("path") or "", (row.extra or {}).get("code_line")
+        path = (root / name).resolve()
+        if not line or not path.is_relative_to(root.resolve()) or not path.is_file():
+            return False
+        # ``files`` has secrets masked, exactly as the AI quoted them; the file on disk covers what wasn't sent.
+        texts = [files.get(name, ""), path.read_text(encoding="utf-8", errors="replace")]
+        return any(locate(line, text) is not None for text in texts)
+    return keep
 
 
 class LogicReviewScanner:
@@ -95,7 +113,8 @@ class LogicReviewScanner:
             "threat_hints_used": len(threat_summaries),
         }
         ctx.progress(95, "Saving results")
-        return ScanResult(findings=findings, artifacts=artifacts)
+        return ScanResult(findings=findings, artifacts=artifacts,
+                          keep_open=_still_there(target.source_path, source.files))
 
 
 def logic_review_available() -> bool:

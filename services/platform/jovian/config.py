@@ -72,6 +72,9 @@ class Settings(BaseSettings):
 
     # --- threat intel enrichment (EPSS, CISA KEV) ---
     enable_intel: bool = True
+    # Look dependencies up on osv.dev (malicious packages, new advisories). This sends every package name and
+    # version, private package names included, to that service. Turn off if that isn't acceptable.
+    enable_osv: bool = True
     epss_api_url: str = "https://api.first.org/data/v1/epss"
     kev_feed_url: str = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
     intel_cache_seconds: int = 24 * 3600

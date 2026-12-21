@@ -74,11 +74,20 @@ def test_malicious_packages_rank_at_the_top():
     assert any("malicious package" in t.lower() for t in texts(issues[0]))
 
 
-def test_unused_dependencies_rank_lower():
-    used = score_finding(package("CVE-1", "a", "1.0.0", reachable="imported"))
-    unused = score_finding(package("CVE-1", "b", "1.0.0", reachable="not_imported"))
-    assert used.score > unused.score
-    assert any("Not imported anywhere" in r.text for r in unused.reasons)
+def test_not_imported_only_counts_for_direct_dependencies():
+    def score(**kw):
+        return score_finding(package("CVE-1", "a", "1.0.0", **kw)).score
+
+    assert score(dependency="direct", reachable="imported") > score(dependency="direct", reachable="not_imported")
+    # An indirect package is loaded by another package (Express runs qs): "not imported" adds nothing there.
+    assert score(dependency="indirect", reachable="not_imported") == score(dependency="indirect")
+
+
+def test_logic_findings_are_in_the_list():
+    flaw = finding("logic", "logic.mass-assignment", "high", cwe=["CWE-915"],
+                   location={"kind": "file", "path": "a.js"}, extra={"suspected": True})
+    issues = prioritize([flaw])
+    assert len(issues) == 1 and issues[0].engines == ["logic"]
 
 
 def test_suspected_logic_findings_are_marked_and_slightly_discounted():
@@ -88,13 +97,6 @@ def test_suspected_logic_findings_are_marked_and_slightly_discounted():
                                       extra={"suspected": True, "confidence": "low"}))
     assert any("Suspected" in r.text for r in suspected.reasons)
     assert suspected.score < confirmed.score
-
-
-def test_proved_website_findings_rank_above_unconfirmed_ones():
-    proved = score_finding(web("zap.40018", "http://app/x", proved=True))
-    unconfirmed = score_finding(web("zap.40018", "http://app/x", proved=False))
-    assert proved.score > unconfirmed.score
-    assert any("Proved exploitable" in r.text for r in proved.reasons)
 
 
 # --------------------------------------------------------------------------- grouping

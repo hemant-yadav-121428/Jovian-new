@@ -40,13 +40,17 @@ import { ProjectContext } from './project.page';
       <div class="flex items-center justify-between gap-3">
         <div>
           <h2 class="font-semibold">Re-check dependencies for new advisories</h2>
-          <p class="j-muted mt-1 text-sm">Re-checks the latest dependency scan's packages against OSV — new CVEs and newly-flagged malicious packages — without a full rescan.</p>
+          <p class="j-muted mt-1 text-sm">Re-checks the latest dependency scan's packages against OSV — new CVEs and newly-flagged malicious packages — without a full rescan. Dependency scans and this check send package names and versions to osv.dev, private package names included; an administrator can turn that off (JOVIAN_ENABLE_OSV=false).</p>
         </div>
         <button class="j-btn-secondary" (click)="recheck()" [disabled]="rechecking()">{{ rechecking() ? 'Checking…' : 'Re-check now' }}</button>
       </div>
       @if (recheckResult(); as r) {
         @if (r.status === 'no_sbom') {
           <p class="j-muted mt-3 text-sm">No dependency scan with an SBOM yet. Run a dependency scan first.</p>
+        } @else if (r.status === 'no_baseline') {
+          <p class="j-muted mt-3 text-sm">The last dependency scan has nothing to compare with yet. Run one new dependency scan, then re-check any time.</p>
+        } @else if (r.status === 'incomplete') {
+          <p class="mt-3 text-sm text-amber-700 dark:text-amber-300">osv.dev couldn't be checked completely, so there may be new advisories we don't know about. Try again later.</p>
         } @else if (r.new_count === 0) {
           <p class="mt-3 text-sm text-emerald-700 dark:text-emerald-300">No new advisories since the last scan. Checked {{ r.packages }} packages.</p>
         } @else {

@@ -204,74 +204,56 @@ Notes:
   - CVSS 4.0.
   - Matching code to routes from route definitions rather than file names.
 
-## 5c. Step 3 done: website scans that prove issues (2026-12-21)
+## 5c. Step 3, partly done: evidence, API import, login check (2026-12-21, corrected the same day)
 
-- **Proof of exploit.** When ZAP's active scanner confirms an issue, Jovian fetches the exact request it
-  sent and the response that proved it, and attaches them to the finding as **proof**. The finding is
-  marked **proved**; an active-scan finding we couldn't capture a confirming exchange for is **unconfirmed**.
-  - Redaction runs first (`jovian/dast/proof.py`): Authorization, Cookie, API-key headers and Set-Cookie
-    are replaced with `[redacted]`, so the scan's login is never stored or shown. The attack payload and
-    the response that confirms the bug are kept. Verified against real ZAP: the payload shows, the auth
-    header and cookie don't.
-  - This is the flagship of a VAPT report — "here's the request, here's the response, this is real" — and
-    it feeds the priority list: a proved finding outranks an unconfirmed one.
-- **API scanning.** An OpenAPI/Swagger URL or a GraphQL endpoint is imported into ZAP, so endpoints a
-  crawler can't discover (especially in single-page apps and B2B APIs) still get tested. The definition
-  must be on the same verified host as the target. Verified: ZAP imported our own OpenAPI and learned 49
-  endpoints it would otherwise never see.
-- **Login check.** With a login header and a "logged-in" indicator (text or regex), the scan confirms the
-  session is actually valid before spending its time, and records the result. A scan that silently ran
-  logged-out finds almost nothing — this catches that.
-- **Still missing** (noted in the plan, step 3a): a dedicated ZAP container per scan (infra), full
-  form/OAuth login *flows*, and a safe confirming re-check for passive/nuclei injection findings.
+- **Recorded exchange, not proof.** For findings from ZAP's active rules, the request ZAP sent and the response
+  are saved on the finding (login headers, cookies and secret-looking values masked). A reviewer can judge the
+  finding from it. **Nothing is re-tested**, so nothing is called "proved". The first version did call it that,
+  and picked active rules by number (40000 and up), which missed 15 active rules and included 9 passive ones.
+  A real confirming re-test is still open.
+- **API definitions need an active scan.** Importing an OpenAPI or GraphQL definition makes ZAP call every
+  operation in it. Measured against a throwaway server: `POST /items` and `DELETE /items/10` were sent during
+  the import alone. The first version allowed this in passive ("safe for production") scans. Now it's refused
+  there, and active scans are for admins only.
+- **Login check.** With a login header and a "logged in" text, the scan checks the session and shows a warning
+  next to the scan if it isn't logged in. The login header is never sent on to another site by a redirect.
+- **A passive scan no longer closes findings only an active scan can see.** It used to mark them "fixed".
 
-## 5d. Step 4 done: dependency scanning that says what matters (2026-12-21)
+## 5d. Step 4, mostly done: dependency findings with context (2026-12-21, corrected the same day)
 
-The dependency scan used to be a flat list of CVEs. Now it adds the context that decides whether a CVE
-matters, and catches risks a CVE feed misses. New package `jovian/sca/`.
+- **Malicious packages.** Every package is looked up on OSV; a `MAL-` advisory becomes a critical finding.
+  NodeGoat: `fsevents` 1.2.9 (`MAL-2023-462`). If OSV can't be reached, the scan says so and leaves earlier
+  malicious-package findings open.
+- **Imports.** We check whether your own code imports the package. This is weaker than it sounds: on NodeGoat all
+  81 "not imported" findings were simply the indirect ones, and packages like `qs` and `send` do run, inside
+  Express. So it only lowers the rank of a *direct* dependency your code never imports, and nothing is called
+  "unused". Real reachability (is the vulnerable function called?) is still open.
+- **Licence policy** per project, off by default.
+- **Re-check for new advisories** compares OSV's answer now with its answer at scan time. The first version
+  compared it with our findings, which use CVE ids where OSV uses GHSA ids: 104 "new" advisories on NodeGoat on the day
+  of the scan, none of them new.
+- **Privacy:** these lookups send package names and versions, private ones included, to osv.dev. Turn off with
+  `JOVIAN_ENABLE_OSV=false`.
 
-- **Malicious packages.** Every package in the tree is checked against OSV, which publishes `MAL-`
-  advisories for malware (typosquats, hijacked releases, cryptominers) that Trivy's CVE database doesn't
-  carry. A hit is a **critical** finding and goes to the very top of the "fix first" list. Verified
-  against OSV: `electron-native-notify@1.1.6` → `MAL-2025-19452`.
-- **Reachability (import-level).** A lockfile pins hundreds of packages; most are pulled in indirectly and
-  many are never used. We answer the cheap, high-value question: does your own code import this package?
-  npm is confident (the import name equals the package name), so an unused vulnerable package is marked
-  **not imported** and ranked down; Python confirms a hit but stays **unknown** on a miss because the
-  import name often differs. Full call-graph/function-level reachability is the follow-up.
-- **Licence policy.** A project can deny licence categories (a copyleft preset) or specific SPDX ids;
-  Trivy's licence scanner then flags each dependency that breaks the policy, with severity from the
-  licence category. Off by default (licences are just listed).
-- **SBOM re-check.** New CVEs and malicious-package advisories appear daily. The re-check re-queries OSV
-  against the last scan's SBOM and reports anything new **without re-cloning** — so a project learns it's
-  newly affected between scans. On-demand today (settings tab); a scheduled alert is the follow-up.
-- **Ranking.** Malicious ≫ everything; a package your code imports outranks one it doesn't; this stacks
-  with the direct/indirect and EPSS/KEV signals from steps 1–2.
-- **Still missing** (plan step 4a): function-level reachability and govulncheck for Go, container-image
-  scanning, and a scheduled background re-check.
+## 5e. Step 5 done: logic-flaw review (2026-12-21, corrected the same day)
 
-## 5e. Step 5 done: logic-flaw review (2026-12-21)
+An AI reads routes, handlers, middleware and models for flaws with no fixed pattern: who may see or change what
+(IDOR, missing admin checks, mass assignment), CSRF, open redirects, sessions, rate limits. Every finding is
+marked **suspected**, for a person to confirm.
 
-Scanners find what has a shape — injection, weak crypto, known CVEs. They can't tell whether a handler
-that loads a record checks you're allowed to see it, or whether an update lets you set your own `isAdmin`.
-Those are the bugs that actually get apps breached, and they're invisible to pattern matching. New engine
-`logic` (`jovian/logic_review/`) adds an AI reviewer for them.
-
-- **What it looks for:** object-level authorization (IDOR/BOLA), function-level authorization, mass
-  assignment, CSRF, open redirects, broken authentication / password reset / session handling, privilege
-  escalation, missing rate limits, sensitive data in responses, and business-logic bypasses. It is
-  explicitly told **not** to report injection, XSS, weak crypto or secrets — the other engines own those,
-  so the two don't fight.
-- **Guided by the threat model.** The latest model's relevant threats (access control, CSRF, redirect,
-  mass assignment…) are handed to the review as hints to confirm or rule out. This closes the gap from
-  step 1: the threat model sees the architecture, not the code, so it couldn't tell whether CSRF
-  protection was actually off or a redirect was actually unvalidated — the code review can.
-- **Honest about certainty.** Every finding is **suspected**, with a confidence — a lead for a human, not
-  a proven bug. It ranks just below a scanner hit. Output is validated against a fixed catalogue (wrong
-  types and invented file paths are dropped), and code is fenced as untrusted data with secrets redacted
-  before the model sees it.
-- **Still missing** (plan step 5a): auto-confirming a suspected flaw (e.g. via the DAST proof flow),
-  linking each finding to the threat and element it confirms, and data-flow to cut false positives.
+- **Measured** with `nodegoat-logic`: 6 flaws labelled by reading the code, with NodeGoat's own comments stripped
+  because they give the answers away. **5 of 6 found in each of three runs, no
+  false alarms**; it misses that login doesn't create a new session id. It reads the code twice with a different
+  focus (one broad question found only 3 of 6). Caution: it was tuned on this same app, so expect less elsewhere
+  until more apps are labelled.
+- **Known limit:** the same flaw can be listed twice, once at the route and once at its handler.
+- **Guided by the threat model:** open threats of the relevant kinds go into the prompt. In the first version this
+  never worked (it looked for the threats in the wrong place).
+- **Quotes are checked.** The code the AI quotes must really be in the file, and the line number comes from where
+  it was found. Findings with made-up code are dropped.
+- **"Not mentioned" isn't "fixed".** An AI review varies between runs, so a finding stays open while the line of
+  code it points at is still there. If the AI's answer can't be read, the scan fails instead of looking clean.
+- Logic findings now appear in "Fix first". They were missing from it, and they crashed the PDF report.
 
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;

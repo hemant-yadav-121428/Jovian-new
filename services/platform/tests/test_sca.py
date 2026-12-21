@@ -146,7 +146,8 @@ def stub_trivy(monkeypatch):
     monkeypatch.setattr(get_settings(), "upload_dir", "/tmp/jovian-test-uploads")  # noqa: S108
     # Never hit the real OSV network from tests; per-test override via report["malicious"].
     report["malicious"] = {}
-    monkeypatch.setattr(trivy_sca, "malicious_packages", lambda packages, *a, **k: (report["malicious"], []))
+    report["osv_errors"] = []
+    monkeypatch.setattr(trivy_sca, "advisory_ids", lambda packages: (report["malicious"], report["osv_errors"]))
     return {"seen": seen, "report": report}
 
 
@@ -222,25 +223,52 @@ def test_license_policy_raises_findings(stub_trivy):
     assert items["license.GPL-3.0"]["severity"] == "high"
 
 
-def test_sca_recheck_reports_new_advisories(stub_trivy, monkeypatch):
-    from jovian.api.routes import findings as findings_route
+def _sca_scan(client, project, upload_id):
+    r = client.post(f"/api/v1/projects/{project['id']}/scans",
+                    json={"engine": "sca", "config": {"source": {"type": "upload", "upload_id": upload_id}}})
+    return client.get(f"/api/v1/scans/{r.json()['id']}").json()
+
+
+def test_recheck_compares_with_what_osv_said_at_scan_time(stub_trivy, monkeypatch, db):
+    """OSV answers with GHSA ids where our findings have CVE ids: comparing those made every old issue "new"."""
+    from jovian.sca import recheck
+    from jovian.sca.osv import Pkg
 
     client, _ = register()
     project = make_project(client)
     up = _upload(client, project["id"], _zip_bytes({"requirements.txt": "x"})).json()
-    client.post(f"/api/v1/projects/{project['id']}/scans",
-                json={"engine": "sca", "config": {"source": {"type": "upload", "upload_id": up["id"]}}})
+    pkg = Pkg("npm", "left-pad", "1.0.0")
+    stub_trivy["report"]["malicious"] = {pkg: ["GHSA-old"]}
+    _sca_scan(client, project, up["id"])
+    url = f"/api/v1/projects/{project['id']}/sca/recheck"
 
-    # The stubbed SBOM has component "examplelib" (no purl) -> add a purl via a fake re-check.
-    def fake_new(sbom, known_ids, fetch=None):
-        assert "CVE-2021-44228" in known_ids  # existing findings are treated as known
-        return ([{"id": "MAL-2026-5", "package": "evil", "version": "1.0.0", "ecosystem": "npm",
-                  "malicious": True, "url": "https://osv.dev/vulnerability/MAL-2026-5"}], [])
+    monkeypatch.setattr(recheck, "advisory_ids", lambda packages, fetch: ({pkg: ["GHSA-old"]}, []))
+    assert client.get(url).json()["new_count"] == 0  # nothing changed since the scan
+    monkeypatch.setattr(recheck, "advisory_ids", lambda packages, fetch: ({pkg: ["GHSA-old", "MAL-2026-5"]}, []))
+    body = client.get(url).json()
+    assert [a["id"] for a in body["new"]] == ["MAL-2026-5"] and body["malicious_count"] == 1
+    monkeypatch.setattr(recheck, "advisory_ids", lambda packages, fetch: ({}, ["OSV batch failed"]))
+    assert client.get(url).json()["status"] == "incomplete"  # not "no new advisories"
 
-    monkeypatch.setattr(findings_route, "new_advisories", fake_new)
-    body = client.get(f"/api/v1/projects/{project['id']}/sca/recheck").json()
-    assert body["status"] == "ok" and body["new_count"] == 1 and body["malicious_count"] == 1
-    assert body["new"][0]["id"] == "MAL-2026-5"
+    scan = db.query(Scan).order_by(Scan.created_at.desc()).first()
+    scan.artifacts = {k: v for k, v in scan.artifacts.items() if k != "osv_ids"}
+    db.commit()
+    assert client.get(url).json()["status"] == "no_baseline"
+
+
+def test_osv_outage_does_not_close_a_malicious_package(stub_trivy):
+    from jovian.sca.osv import Pkg
+
+    client, _ = register()
+    project = make_project(client)
+    up = _upload(client, project["id"], _zip_bytes({"requirements.txt": "x"})).json()
+    stub_trivy["report"]["malicious"] = {Pkg("npm", "left-pad", "1.0.0"): ["MAL-2025-9"]}
+    _sca_scan(client, project, up["id"])
+    stub_trivy["report"]["malicious"], stub_trivy["report"]["osv_errors"] = {}, ["OSV batch failed: URLError"]
+    scan = _sca_scan(client, project, up["id"])
+    assert "incomplete" in scan["summary"]["warnings"][0]
+    items = {f["rule_id"]: f for f in client.get(f"/api/v1/projects/{project['id']}/findings").json()["items"]}
+    assert items["MAL-2025-9"]["status"] == "open"
 
 
 def test_upgrade_then_rescan_marks_fixed(stub_trivy):

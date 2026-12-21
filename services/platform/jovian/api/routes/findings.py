@@ -151,14 +151,13 @@ def sca_recheck(project_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
     if not sbom:
         return {"status": "no_sbom", "new": [], "checked_at": _now_iso()}
 
-    known: set[str] = set()
-    for row in db.scalars(select(Finding).where(Finding.project_id == project_id, Finding.engine == Engine.SCA)):
-        known.add(row.rule_id)
-        known.update(str(i) for i in (row.extra or {}).get("osv_ids", []))
+    known = (scan.artifacts or {}).get("osv_ids")
+    if known is None:  # scanned before the baseline was saved, or OSV was unreachable then
+        return {"status": "no_baseline", "new": [], "checked_at": _now_iso()}
 
-    new, errors = new_advisories(sbom, known)
+    new, errors = new_advisories(sbom, set(known))
     return {
-        "status": "ok",
+        "status": "incomplete" if errors else "ok",
         "scan_id": str(scan.id),
         "packages": len(sbom.get("components") or []),
         "new": new[:200],

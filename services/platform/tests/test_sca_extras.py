@@ -2,7 +2,7 @@
 import json
 
 from jovian.sca.licenses import COPYLEFT_PRESET, LicenseItem, LicensePolicy, parse_license_results, violations
-from jovian.sca.osv import Pkg, advisory_ids, malicious_packages, osv_ecosystem
+from jovian.sca.osv import Pkg, advisory_ids, only_malicious, osv_ecosystem
 from jovian.sca.reachability import reachability, scan_imports
 from jovian.sca.recheck import new_advisories, packages_from_sbom
 from jovian.scanners.trivy_sca import license_findings, malicious_findings
@@ -40,10 +40,17 @@ def test_advisory_ids_skips_unmappable_and_batches():
     assert fetch.calls == [1]  # one query (dedup + unmappable dropped)
 
 
-def test_malicious_packages_keeps_only_mal_ids():
-    fetch = _osv_fetch({("npm", "evil", "1.1.6"): ["MAL-2025-1", "CVE-9"], ("npm", "ok", "1.0.0"): ["CVE-1"]})
-    found, _ = malicious_packages([Pkg("npm", "evil", "1.1.6"), Pkg("npm", "ok", "1.0.0")], fetch)
-    assert found == {Pkg("npm", "evil", "1.1.6"): ["MAL-2025-1"]}
+def test_only_malicious_keeps_mal_ids():
+    evil, ok = Pkg("npm", "evil", "1.1.6"), Pkg("npm", "ok", "1.0.0")
+    assert only_malicious({evil: ["MAL-2025-1", "CVE-9"], ok: ["CVE-1"]}) == {evil: ["MAL-2025-1"]}
+
+
+def test_osv_can_be_turned_off(monkeypatch):
+    from jovian.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "enable_osv", False)
+    found, errors = advisory_ids([Pkg("npm", "private-lib", "1.0.0")])  # no fetch given: would go to osv.dev
+    assert found == {} and "turned off" in errors[0]
 
 
 def test_malicious_findings_are_critical():
@@ -70,6 +77,17 @@ def test_js_reachability_is_confident(tmp_path):
     assert reachability("npm", "lodash", corpus) == "imported"
     assert reachability("npm", "left-pad", corpus) == "imported"
     assert reachability("npm", "unused-pkg", corpus) == "not_imported"
+
+
+def test_unread_code_means_unknown_not_unimported(tmp_path, monkeypatch):
+    from jovian.sca import reachability as module
+
+    root = tmp_path / "build"  # a skipped name *above* the source must not hide the whole project
+    root.mkdir()
+    (root / "a.js").write_text("require('lodash')")
+    assert reachability("npm", "lodash", scan_imports(root)) == "imported"
+    monkeypatch.setattr(module, "_MAX_FILES", 1)
+    assert reachability("npm", "left-pad", scan_imports(root)) == "unknown"
 
 
 def test_python_reachability_is_cautious(tmp_path):

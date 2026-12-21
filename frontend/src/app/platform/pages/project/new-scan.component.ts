@@ -99,6 +99,12 @@ const DESCRIPTIONS: Partial<Record<Engine, string>> = {
             </button>
           </div>
           @if (showAdvanced) {
+            @if (mode !== 'active') {
+              <p class="j-muted text-sm md:col-span-3">API definitions need an <b>Active</b> scan: importing one calls every endpoint in it,
+                including ones that create, change or delete data.</p>
+            } @else {
+            <p class="text-sm text-amber-700 dark:text-amber-300 md:col-span-3">Importing calls every endpoint in the definition, including
+              ones that create, change or delete data. Use a test environment.</p>
             <div class="md:col-span-3">
               <label class="j-label" for="openapi">OpenAPI / Swagger URL <span class="font-normal text-slate-400">(optional — tests API endpoints the crawler can't see)</span></label>
               <input id="openapi" class="j-input" name="openapi" [(ngModel)]="openapiUrl" placeholder="https://app.example.com/openapi.json" />
@@ -107,6 +113,7 @@ const DESCRIPTIONS: Partial<Record<Engine, string>> = {
               <label class="j-label" for="graphql">GraphQL endpoint <span class="font-normal text-slate-400">(optional — introspects and tests the schema)</span></label>
               <input id="graphql" class="j-input" name="graphql" [(ngModel)]="graphqlUrl" placeholder="https://app.example.com/graphql" />
             </div>
+            }
             <div class="md:col-span-3">
               <label class="j-label" for="loggedin">“Logged in” text or pattern <span class="font-normal text-slate-400">(optional — with a login header, checks the session is valid)</span></label>
               <input id="loggedin" class="j-input" name="loggedin" [(ngModel)]="loggedInRegex" placeholder="Sign out" />
@@ -180,8 +187,8 @@ export class NewScanComponent {
       Object.assign(config, { mode: this.mode, max_minutes: this.maxMinutes, ajax_spider: this.ajaxSpider });
       if (this.targetUrl.trim()) config['target_url'] = this.targetUrl.trim();
       if (this.headerName.trim() && this.headerValue) secrets.auth_headers = { [this.headerName.trim()]: this.headerValue };
-      if (this.openapiUrl.trim()) config['openapi_url'] = this.openapiUrl.trim();
-      if (this.graphqlUrl.trim()) config['graphql_url'] = this.graphqlUrl.trim();
+      if (this.mode === 'active' && this.openapiUrl.trim()) config['openapi_url'] = this.openapiUrl.trim();
+      if (this.mode === 'active' && this.graphqlUrl.trim()) config['graphql_url'] = this.graphqlUrl.trim();
       if (this.loggedInRegex.trim()) config['logged_in_regex'] = this.loggedInRegex.trim();
     }
     if (engine === 'threat_model' && this.fromModel && this.modelVersion) config['model_version'] = this.modelVersion;

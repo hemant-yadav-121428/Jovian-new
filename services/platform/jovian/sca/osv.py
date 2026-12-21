@@ -17,6 +17,8 @@ import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from jovian.config import get_settings
+
 log = logging.getLogger(__name__)
 
 _OSV_BATCH_URL = "https://api.osv.dev/v1/querybatch"
@@ -73,6 +75,8 @@ def _post(url: str, body: dict) -> bytes:
 
 def advisory_ids(packages: Iterable[Pkg], fetch: Fetcher | None = None) -> tuple[dict[Pkg, list[str]], list[str]]:
     """OSV advisory ids for each package. Returns ({pkg: [ids...]}, errors)."""
+    if fetch is None and not get_settings().enable_osv:
+        return {}, ["OSV lookups are turned off (JOVIAN_ENABLE_OSV)"]
     fetcher = fetch or (lambda body: _post(_OSV_BATCH_URL, json.loads(body)))
     queryable = [p for p in dict.fromkeys(packages) if p.osv_query() is not None]
     out: dict[Pkg, list[str]] = {}
@@ -92,8 +96,7 @@ def advisory_ids(packages: Iterable[Pkg], fetch: Fetcher | None = None) -> tuple
     return out, errors
 
 
-def malicious_packages(packages: Iterable[Pkg], fetch: Fetcher | None = None) -> tuple[dict[Pkg, list[str]], list[str]]:
+def only_malicious(ids: dict[Pkg, list[str]]) -> dict[Pkg, list[str]]:
     """Packages that have an OSV ``MAL-`` (malware) advisory, with those advisory ids."""
-    ids, errors = advisory_ids(packages, fetch)
     malicious = {p: [i for i in v if i.upper().startswith("MAL-")] for p, v in ids.items()}
-    return {p: v for p, v in malicious.items() if v}, errors
+    return {p: v for p, v in malicious.items() if v}

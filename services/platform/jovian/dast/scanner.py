@@ -21,7 +21,7 @@ from urllib.parse import urlsplit, urlunsplit
 import redis
 
 from jovian.config import get_settings
-from jovian.dast.proof import build_proof, redact_text
+from jovian.dast.exchange import build_exchange, redact_text
 from jovian.dast.zap import ZapClient, ZapError, scope_regex, wait_until
 from jovian.intel import enrich_findings
 from jovian.models.enums import Engine, Severity
@@ -34,10 +34,11 @@ log = logging.getLogger(__name__)
 ZAP_LOCK = "jovian:dast:zap-lock"
 MAX_LOCK_WAIT_SECONDS = 2 * 3600
 MAX_INSTANCES = 20
-# ZAP active-scan rules (the ones that send attack payloads) use plugin ids at or above this; passive
-# rules are below it. Only active-rule alerts can be "proved" with a confirming request/response.
-ACTIVE_RULE_MIN = 40000
-MAX_PROOFS = 50  # cap the request/response fetches so a huge scan doesn't balloon
+# Rule numbers don't cleanly separate ZAP's active rules (which send test requests) from its passive ones.
+# These are the exceptions to "active = 40000 and up", read from the pinned ZAP image's own rule lists.
+_ACTIVE_BELOW_40000 = {0, 6, 7, 10045, 10047, 10048, 10058, 10104, 10106, 20015, 20017, 20018, 20019, 30001, 30002}
+_PASSIVE_FROM_40000 = {50001, 50003, 90001, 90002, 90003, 90011, 90022, 90030, 90033}
+MAX_EXCHANGES = 50  # cap the request/response fetches so a huge scan doesn't balloon
 
 # Time split: nuclei gets up to this share of the scan's time limit (at least NUCLEI_MIN_SECONDS) and runs
 # first; ZAP's crawl and checks get the rest. Measured: the passive template set (~3,000 templates) takes
@@ -58,6 +59,22 @@ _CVE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
 
 
 # --------------------------------------------------------------------------- parsing
+def is_active_rule(plugin: object) -> bool:
+    """Whether a ZAP rule only runs in an active scan."""
+    if not str(plugin).isdigit():
+        return False
+    n = int(str(plugin))
+    return n in _ACTIVE_BELOW_40000 or (n >= 40000 and n not in _PASSIVE_FROM_40000)
+
+
+def passive_scan_covers(f: Any) -> bool:
+    """Whether a passive scan would have reported this open website finding if it were still there."""
+    if f.rule_id.startswith("zap."):
+        return not is_active_rule(f.rule_id.removeprefix("zap."))
+    tags = {str(t).lower() for t in (f.extra or {}).get("tags") or []}
+    return bool(tags & set(NUCLEI_PASSIVE_TAGS)) and not tags & set(NUCLEI_NEVER + NUCLEI_PASSIVE_EXCLUDE)
+
+
 def _origin(url: str) -> str:
     p = urlsplit(url)
     return f"{p.scheme}://{p.netloc}"
@@ -70,13 +87,20 @@ def _without_query(url: str) -> str:
 
 def _fetch_body(url: str, headers: dict[str, str], *, limit: int = 200_000) -> str | None:
     """GET ``url`` with the scan's auth headers and return the response text (for the login check).
-    Best effort: on any error returns None. The target is already an allowed/verified host."""
+    Best effort: on any error returns None. The target is already an allowed/verified host; a redirect to
+    any other origin is not followed, because urllib would send the login header along with it."""
     import urllib.error
     import urllib.request
 
+    class SameOriginRedirects(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, r, fp, code, msg, hdrs, newurl):
+            if _origin(newurl).lower() != _origin(url).lower():
+                return None
+            return super().redirect_request(r, fp, code, msg, hdrs, newurl)
+
     req = urllib.request.Request(url, headers={"User-Agent": "jovian-dast", **headers})  # noqa: S310
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 — target checked before scan
+        with urllib.request.build_opener(SameOriginRedirects).open(req, timeout=20) as resp:
             return resp.read(limit).decode("utf-8", errors="replace")
     except (urllib.error.URLError, OSError, ValueError):
         return None
@@ -95,7 +119,7 @@ def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False)
         plugin = str(a.get("pluginId", "0"))
         # ZAP passive rules (ids below 20000) describe site-wide behaviour (headers, cookies,
         # disclosure); their "param" is e.g. the header or cookie name, not an injection point.
-        site_wide = plugin.isdigit() and int(plugin) < 20000
+        site_wide = plugin.isdigit() and int(plugin) < 20000 and not is_active_rule(plugin)
         if site_wide:
             key = (plugin, _origin(a.get("url", "")), "", a.get("param") or "")
         else:
@@ -109,10 +133,9 @@ def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False)
         owasp = sorted({f"{m.group(2)}:{m.group(1)}" for t in (a.get("tags") or {}) if (m := _OWASP_TAG.match(t))})
         urls = sorted({i.get("url", "") for i in items})
         site_wide = method == ""
-        active_rule = plugin.isdigit() and int(plugin) >= ACTIVE_RULE_MIN
-        # An active-scan rule only alerts after a payload confirmed the issue. If we captured the
-        # confirming request/response, the finding is proved; otherwise it's unconfirmed (observed only).
-        proof = next((i["_proof"] for i in items if i.get("_proof")), None)
+        # The request and response behind the scanner's report. Evidence to judge it by, not independent
+        # proof: nothing has been re-tested, and the scanner can still be wrong.
+        exchange = next((i["_exchange"] for i in items if i.get("_exchange")), None)
         extra: dict[str, Any] = {
             "scope": "site" if site_wide else "page",
             "confidence": a.get("confidence"),
@@ -122,10 +145,8 @@ def parse_zap_alerts(alerts: list[dict], *, include_informational: bool = False)
             "references": [r for r in str(a.get("reference") or "").split("\n") if r.strip()][:10],
             "wasc": a.get("wascid"),
         }
-        if active_rule:
-            extra["proved"] = proof is not None
-            if proof is not None:
-                extra["proof"] = proof
+        if exchange is not None:
+            extra["exchange"] = exchange
         findings.append(
             FindingData(
                 rule_id=f"zap.{plugin}",
@@ -209,6 +230,23 @@ def parse_nuclei_results(
     return findings, sorted(tech)
 
 
+def _warnings(artifacts: dict[str, Any]) -> list[str]:
+    """What the user must know to read the results correctly."""
+    out = []
+    if "authenticated_session_verified" in artifacts:
+        verified = artifacts["authenticated_session_verified"]
+        if verified is None:
+            out.append("Login check: the page could not be read, so we don't know whether the scan was logged in.")
+        elif not verified:
+            out.append("Login check failed: the scan was probably NOT logged in, so pages behind the login "
+                       "were missed.")
+    if (artifacts.get("openapi_import") or {}).get("errors"):
+        out.append("The OpenAPI definition was not imported cleanly, so some API endpoints were not tested.")
+    if (artifacts.get("graphql_import") or {}).get("ok") is False:
+        out.append("The GraphQL schema could not be imported, so it was not tested.")
+    return out
+
+
 # --------------------------------------------------------------------------- scanner
 class DastScanner:
     engine = Engine.DAST
@@ -271,7 +309,8 @@ class DastScanner:
         findings = zap_findings + nuclei_findings
         ctx.progress(93, "Checking known exploitation (CISA KEV) and EPSS")
         artifacts["intel"] = enrich_findings(findings)
-        return ScanResult(findings=findings, artifacts=artifacts)
+        return ScanResult(findings=findings, artifacts=artifacts, warnings=_warnings(artifacts),
+                          keep_open=None if mode == "active" else (lambda f: not passive_scan_covers(f)))
 
     def _zap(self, zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts, deadline):
         def left(cap: float) -> float:
@@ -326,11 +365,16 @@ class DastScanner:
         alerts = zap.alerts(origin)
         artifacts["zap_raw_alerts"] = len(alerts)
         if mode == "active":
-            artifacts["proved"] = self._attach_proofs(zap, alerts, set(headers))
+            artifacts["exchanges_captured"] = self._attach_exchanges(zap, alerts, set(headers))
         return parse_zap_alerts(alerts, include_informational=include_info), zap.urls(origin)
 
     def _import_api_defs(self, zap, origin, context_id, cfg, ctx, artifacts):
-        """Feed an OpenAPI or GraphQL definition to ZAP so endpoints the crawler can't see get tested."""
+        """Feed an OpenAPI or GraphQL definition to ZAP so endpoints the crawler can't see get tested.
+
+        Importing is not read-only: ZAP calls every operation in the definition, including POST and DELETE.
+        So it only ever happens in an active scan (the API refuses it otherwise; this is the second check)."""
+        if cfg.get("mode") != "active":
+            return
         openapi_url = (cfg.get("openapi_url") or "").strip()
         graphql_url = (cfg.get("graphql_url") or "").strip()
         if openapi_url:
@@ -362,6 +406,7 @@ class DastScanner:
         body = _fetch_body(url, headers)
         if body is None:
             log.warning("Login check could not read %s", url)
+            artifacts["authenticated_session_verified"] = None
             return
         ok = True
         if pattern:
@@ -372,25 +417,24 @@ class DastScanner:
         if not ok:
             log.warning("DAST login check failed: the 'logged-in' indicator was not found on %s", url)
 
-    def _attach_proofs(self, zap, alerts, auth_header_names) -> int:
-        """For confirmed active-scan alerts, fetch and redact the request/response as proof.
-        Mutates ``alerts`` in place, adding ``_proof``. Returns how many were proved."""
-        proved = 0
+    def _attach_exchanges(self, zap, alerts, auth_header_names) -> int:
+        """Fetch and redact the request/response behind each active-scan alert.
+        Mutates ``alerts`` in place, adding ``_exchange``. Returns how many were captured."""
+        captured = 0
         for a in alerts:
-            if proved >= MAX_PROOFS:
+            if captured >= MAX_EXCHANGES:
                 break
-            plugin = str(a.get("pluginId", "0"))
             mid = a.get("messageId")
-            if not (plugin.isdigit() and int(plugin) >= ACTIVE_RULE_MIN) or not mid:
+            if not mid or not is_active_rule(a.get("pluginId", "")):
                 continue
             try:
                 message = zap.message(mid)
             except ZapError as e:
-                log.warning("Could not fetch proof for alert %s: %s", a.get("pluginId"), e)
+                log.warning("Could not fetch the exchange for alert %s: %s", a.get("pluginId"), e)
                 continue
-            a["_proof"] = build_proof(message, auth_header_names=auth_header_names)
-            proved += 1
-        return proved
+            a["_exchange"] = build_exchange(message, auth_header_names=auth_header_names)
+            captured += 1
+        return captured
 
     def _nuclei(self, url, mode, headers, include_info, timeout, ctx):
         settings = get_settings()

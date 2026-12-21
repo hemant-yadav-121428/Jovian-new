@@ -148,8 +148,8 @@ ZAP_ALERTS = [
 ]
 
 
-def test_build_proof_redacts_credentials_keeps_payload():
-    from jovian.dast.proof import build_proof, redact_text
+def test_exchange_redacts_credentials_keeps_payload():
+    from jovian.dast.exchange import build_exchange, redact_text
 
     message = {
         "requestHeader": "POST /login HTTP/1.1\nHost: app\nAuthorization: Bearer tok123\n"
@@ -158,7 +158,7 @@ def test_build_proof_redacts_credentials_keeps_payload():
         "responseHeader": "HTTP/1.1 500 Error\nSet-Cookie: sid=newsecret; HttpOnly",
         "responseBody": "SQL syntax error near ''1'='1'",
     }
-    proof = build_proof(message, auth_header_names={"X-Custom-Auth"})
+    proof = build_exchange(message, auth_header_names={"X-Custom-Auth"})
     req = proof["request"]["headers"]
     assert "Bearer tok123" not in req and "sid=abc" not in req and "key123" not in req
     assert req.count("[redacted]") == 3  # Authorization, Cookie, X-Api-Key
@@ -375,26 +375,50 @@ def test_active_mode_needs_admin(dast, db):
     assert "active_scan" in FakeZap.instances[-1].calls
 
 
-def test_active_scan_attaches_redacted_proof(dast, db):
+def test_active_scan_attaches_the_redacted_exchange(dast, db):
     _verified(db, dast["org"], "example.com")
     c, pid = dast["client"], dast["project"]["id"]
     r = c.post(f"/api/v1/projects/{pid}/scans", json={"engine": "dast", "config": {"mode": "active"}})
     assert r.status_code == 202, r.text
-    scan = c.get(f"/api/v1/scans/{r.json()['id']}").json()
-    assert scan["status"] == "succeeded"
-    assert db.get(Scan, uuid.UUID(scan["id"])).artifacts["proved"] == 1
-
+    assert db.get(Scan, uuid.UUID(r.json()["id"])).artifacts["exchanges_captured"] == 1
     items = {f["rule_id"]: f for f in c.get(f"/api/v1/projects/{pid}/findings?size=50").json()["items"]}
-    xss = items["zap.40012"]
-    assert xss["extra"]["proved"] is True
-    proof = xss["extra"]["proof"]
-    assert "<script>alert(1)</script>" in proof["request"]["headers"]  # the payload sent is shown
-    assert "[redacted]" in proof["request"]["headers"]  # but the auth header and cookie are not
-    assert "<script>alert(1)</script>" in proof["response"]["body"]  # and why it confirmed the issue
-    # A passive finding (missing header) is directly observed, so "proved" doesn't apply to it.
-    assert "proved" not in items["zap.10038"]["extra"]
-    blob = json.dumps(xss)
+    exchange = items["zap.40012"]["extra"]["exchange"]
+    assert "GET /search?q=" in exchange["request"]["headers"] and "[redacted]" in exchange["request"]["headers"]
+    assert "<html>" in exchange["response"]["body"]
+    assert "exchange" not in items["zap.10038"]["extra"]
+    # It is the scanner's own evidence: nothing was re-tested, so nothing may claim to be proved.
+    assert not any("proved" in f["extra"] for f in items.values())
+    blob = json.dumps(items)
     assert "HDR-SECRET-1" not in blob and "session=SECRET" not in blob
+
+
+def test_active_rules_are_told_apart_from_passive_ones():
+    from jovian.dast.scanner import is_active_rule
+
+    assert all(is_active_rule(n) for n in (6, 7, 20019, 40012, 40018, "90020"))  # path traversal, redirect...
+    assert not any(is_active_rule(n) for n in (3, 10038, 10021, 90001, 90022, 90033, "", "x"))
+
+
+def test_passive_scan_does_not_close_what_only_an_active_scan_can_see(dast, db):
+    _verified(db, dast["org"], "example.com")
+    c, pid = dast["client"], dast["project"]["id"]
+
+    def scan(mode, alerts):
+        FakeZap.alerts = lambda self, base: [dict(a) for a in alerts]
+        r = c.post(f"/api/v1/projects/{pid}/scans", json={"engine": "dast", "config": {"mode": mode}})
+        assert r.status_code == 202, r.text
+        items = c.get(f"/api/v1/projects/{pid}/findings?size=50").json()["items"]
+        return {f["rule_id"]: f["status"] for f in items}
+
+    original = FakeZap.alerts
+    try:
+        assert scan("active", ZAP_ALERTS)["zap.40012"] == "open"
+        after_passive = scan("passive", [])
+        assert after_passive["zap.40012"] == "open"  # a passive scan never tests for it
+        assert after_passive["zap.10038"] == "fixed"  # but it does check headers
+        assert scan("active", [])["zap.40012"] == "fixed"
+    finally:
+        FakeZap.alerts = original
 
 
 def test_login_check_reports_whether_the_session_is_valid(dast, db, monkeypatch):
@@ -413,13 +437,49 @@ def test_login_check_reports_whether_the_session_is_valid(dast, db, monkeypatch)
     assert scan_with("<a href='/logout'>Sign out</a>")["authenticated_session_verified"] is True
     db.expire_all()
     assert scan_with("<form>Please sign in</form>")["authenticated_session_verified"] is False
+    latest = c.get(f"/api/v1/projects/{pid}/scans").json()["items"][0]
+    assert any("NOT logged in" in w for w in latest["summary"]["warnings"])  # the user is told, not just the log
+
+
+def test_login_check_never_sends_the_header_to_another_site():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    seen = {}
+
+    def server(name, location=None):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                seen[name] = self.headers.get("Authorization")
+                self.send_response(302 if location else 200)
+                if location:
+                    self.send_header("Location", location)
+                self.end_headers()
+                self.wfile.write(b"hello")
+
+            def log_message(self, *a):
+                pass
+
+        srv = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        return srv
+
+    other = server("other")
+    app = server("app", f"http://127.0.0.1:{other.server_port}/")
+    try:
+        assert dast_scanner._fetch_body(f"http://127.0.0.1:{app.server_port}/", {"Authorization": "Bearer X"}) is None
+    finally:
+        app.shutdown()
+        other.shutdown()
+    assert seen == {"app": "Bearer X"}  # the redirect to the other origin was not followed
 
 
 def test_openapi_definition_is_imported(dast, db):
     _verified(db, dast["org"], "example.com")
     c, pid = dast["client"], dast["project"]["id"]
     r = c.post(f"/api/v1/projects/{pid}/scans", json={
-        "engine": "dast", "config": {"openapi_url": "https://app.example.com/api-docs/swagger.json"}})
+        "engine": "dast", "config": {"mode": "active",
+                                     "openapi_url": "https://app.example.com/api-docs/swagger.json"}})
     assert r.status_code == 202, r.text
     scan = c.get(f"/api/v1/scans/{r.json()['id']}").json()
     assert scan["config"]["openapi_url"] == "https://app.example.com/api-docs/swagger.json"
@@ -427,11 +487,25 @@ def test_openapi_definition_is_imported(dast, db):
     assert db.get(Scan, uuid.UUID(scan["id"])).artifacts["openapi_import"]["errors"] == []
 
 
+@pytest.mark.parametrize("key", ["openapi_url", "graphql_url"])
+def test_importing_an_api_definition_needs_active_mode(dast, db, key):
+    """ZAP calls every operation while importing, DELETE included: never in a scan sold as safe for production."""
+    _verified(db, dast["org"], "example.com")
+    c, pid = dast["client"], dast["project"]["id"]
+    r = c.post(f"/api/v1/projects/{pid}/scans", json={
+        "engine": "dast", "config": {"mode": "passive", key: "https://app.example.com/api"}})
+    assert r.status_code == 422 and "active mode" in r.text
+    # Second line of defence, for a config that got past the API.
+    zap = FakeZap()
+    DastScanner()._import_api_defs(zap, "o", "1", {"mode": "passive", key: "https://app.example.com/api"}, None, {})
+    assert zap.calls == []
+
+
 def test_api_definition_must_match_the_target_host(dast, db):
     _verified(db, dast["org"], "example.com")
     c, pid = dast["client"], dast["project"]["id"]
     r = c.post(f"/api/v1/projects/{pid}/scans", json={
-        "engine": "dast", "config": {"openapi_url": "https://other.example.com/openapi.json"}})
+        "engine": "dast", "config": {"mode": "active", "openapi_url": "https://other.example.com/openapi.json"}})
     assert r.status_code == 422 and "same host" in r.text
 
 

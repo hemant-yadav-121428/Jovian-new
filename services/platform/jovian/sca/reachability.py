@@ -1,8 +1,9 @@
 """Import-level reachability: is a vulnerable package actually imported by the project's own code?
 
-A lockfile pins hundreds of packages, most pulled in indirectly. A vulnerability in one your code never
-imports is far less urgent than one in a package you call directly. We can't do full call-graph analysis
-here, but we can answer the cheaper question: does any first-party source file import this package?
+We can't do call-graph analysis here, but we can answer a cheaper question: does any first-party source
+file import this package? "imported" is a useful signal. "not_imported" is NOT the same as unused: an
+indirect package is loaded by the package that depends on it (Express runs qs and send), so for those it
+says nothing beyond "indirect". It only means something for a direct dependency your code never imports.
 
 - npm (JavaScript/TypeScript): ``require('pkg')`` / ``import … from 'pkg'`` / ``import 'pkg'`` — the import
   name equals the package name, so a miss is a confident "not imported".
@@ -48,7 +49,7 @@ def _iter_source_files(root: Path):
             return
         if path.is_dir():
             continue
-        if any(part in _SKIP_DIRS for part in path.parts):
+        if any(part in _SKIP_DIRS for part in path.relative_to(root).parts):
             continue
         if path.suffix.lower() in _JS_EXT or path.suffix.lower() == ".py":
             count += 1
@@ -58,13 +59,19 @@ def _iter_source_files(root: Path):
 def scan_imports(root: Path) -> dict[str, str]:
     """Read the source tree once. Returns the concatenated JS text and Python text to match against."""
     js, py = [], []
-    for path in _iter_source_files(root):
+    truncated = False
+    for n, path in enumerate(_iter_source_files(root), 1):
+        truncated = truncated or n >= _MAX_FILES
         try:
-            text = path.read_text(encoding="utf-8", errors="ignore")[:_MAX_BYTES]
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            truncated = truncated or len(text) > _MAX_BYTES
+            text = text[:_MAX_BYTES]
         except OSError:
+            truncated = True
             continue
         (js if path.suffix.lower() in _JS_EXT else py).append(text)
-    return {"js": "\n".join(js), "py": "\n".join(py)}
+    # Code we didn't read could hold the import, so a miss is then "unknown", not "not imported".
+    return {"js": "\n".join(js), "py": "\n".join(py), "truncated": "yes" if truncated else ""}
 
 
 def reachability(ecosystem: str, package: str, corpus: dict[str, str]) -> str:
@@ -72,7 +79,9 @@ def reachability(ecosystem: str, package: str, corpus: dict[str, str]) -> str:
     eco = (ecosystem or "").lower()
     if eco in _CONFIDENT:
         found = _js_pattern(package).search(corpus.get("js", "")) is not None
-        return REACHABLE if found else NOT_REACHABLE
+        if found:
+            return REACHABLE
+        return UNKNOWN if corpus.get("truncated") else NOT_REACHABLE
     if eco in ("pip", "pipenv", "poetry", "python-pkg"):
         found = _py_pattern(package).search(corpus.get("py", "")) is not None
         return REACHABLE if found else UNKNOWN  # Python import name may differ; don't claim "not imported"

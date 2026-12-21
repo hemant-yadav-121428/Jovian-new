@@ -1,0 +1,27 @@
+# Logic and access-control flaws in OWASP NodeGoat, labelled by reading the code at this commit.
+# NodeGoat's comments explain its own bugs ("Fix for A7 ..."), so they are stripped before the AI reads the
+# code; otherwise this would measure reading comprehension. Uses the AI: results vary a little between runs.
+name: nodegoat-logic
+engine: logic
+description: AI logic review of OWASP NodeGoat, comments stripped, vs hand-labelled flaws (AI)
+needs_ai: true
+source:
+  repo: https://github.com/OWASP/NodeGoat
+  commit: c5cb68a7084e4ae7dcc60e6a98768720a81841e8
+  strip_comments: true
+truth:
+  items:
+    - {id: benefits-no-admin-check, kind: logic, cwe: [862, 269, 639], where: [{path: app/routes/index.js, lines: [55, 56]}, {path: app/routes/benefits.js}],
+       note: "any logged-in user can list everyone and change their benefits; isAdmin exists but isn't used"}
+    - {id: allocations-idor, kind: logic, cwe: [639], where: [{path: app/routes/index.js, lines: 63}, {path: app/routes/allocations.js}],
+       note: "userId comes from the URL, not the session"}
+    - {id: learn-open-redirect, kind: logic, cwe: [601], where: [{path: app/routes/index.js, lines: [70, 72]}]}
+    - {id: no-csrf-protection, kind: logic, cwe: [352], where: [{path: server.js}, {path: app/routes/index.js}, {path: app/routes/profile.js},
+         {path: app/routes/benefits.js}, {path: app/routes/contributions.js}, {path: app/routes/memos.js}, {path: app/routes/session.js},
+         {path: app/views/contributions.html}, {path: app/views/profile.html}, {path: app/views/benefits.html}, {path: app/views/memos.html}]}
+    - {id: login-session-not-regenerated, kind: logic, cwe: [384, 287], where: [{path: app/routes/session.js, lines: [53, 118]}, {path: server.js, lines: [78, 102]}]}
+    - {id: login-no-rate-limit, kind: logic, cwe: [307], where: [{path: app/routes/session.js, lines: [53, 118]}, {path: app/routes/index.js, lines: 34}]}
+    - {id: profile-own-data, label: safe, kind: logic, cwe: [213], where: [{path: app/views/profile.html}, {path: app/routes/profile.js}],
+       note: "users see only their own profile (id from the session)"}
+    - {id: profile-no-mass-assignment, label: safe, kind: logic, cwe: [915], where: [{path: app/routes/profile.js}],
+       note: "the handler picks named fields from the body"}

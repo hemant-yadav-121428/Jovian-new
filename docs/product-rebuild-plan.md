@@ -372,65 +372,21 @@ accuracy measurement are missing. In order:
     - CVSS 4.0 vectors
     - a sort-by-priority option in the findings list
     - stronger code-to-route matching (route definitions instead of file names)
-- [x] 3. DAST proof (2026-12-21): the website scan now shows its work.
-      - **Proof of exploit:** when ZAP's active scanner confirms an issue (an attack payload did something),
-        the confirming request and response are captured and attached as evidence; the finding is marked
-        **proved**. Active-rule findings without a captured exchange are marked **unconfirmed**.
-        Credentials and cookies are stripped from the captured request/response and Set-Cookie
-        (`jovian/dast/proof.py`), before anything is written to the database.
-      - **API scanning:** an OpenAPI/Swagger URL or a GraphQL endpoint is imported into ZAP so endpoints
-        the crawler can't see get tested. The definition URL must be on the same verified host as the
-        target. Verified against our own OpenAPI: ZAP learned 49 endpoints from the spec.
-      - **Login check:** with a login header and a "logged-in" text/regex, the scan fetches the target with
-        the header and records whether the session is actually valid (`authenticated_session_verified`).
-      - **Ranking:** a proved finding ranks above an unconfirmed one (step 2).
-      - **UI:** proof panel and "Proved"/"Unconfirmed" badges on findings; advanced scan options (API
-        definitions, login check).
-  - [ ] 3a. Still open:
-    - A dedicated ZAP container per scan (today one ZAP is shared under a Redis lock, with a fresh session
-      per scan). This is an infra change (dynamic container orchestration), deferred.
-    - Form/OAuth login *flows* (filling a login form, token refresh): today we take a login header or
-      verify a header-based session. ZAP's `authhelper`/`sequence` add-ons are installed for this later.
-    - A safe confirming re-check for nuclei-detected and passive injection findings.
-- [x] 4. SCA says what matters (2026-12-21). New package `jovian/sca/`.
-      - **Malicious packages:** every package in the tree is checked against OSV; any with a `MAL-`
-        advisory becomes a critical "Malicious package" finding (`sca/osv.py`). These are top of the
-        "fix first" list. Trivy's CVE database doesn't carry `MAL-`.
-      - **Reachability (import-level):** is the vulnerable package actually imported by your code?
-        (`sca/reachability.py`). npm/JS/TS is confident (import name == package name), so a miss is
-        "not imported" and ranks lower; Python confirms a hit but stays "unknown" on a miss (import name
-        differs). `extra["reachable"]` = imported / not_imported / unknown.
-      - **Licence policy:** a per-project policy (`projects.license_policy`) — denied categories
-        (copyleft preset) and/or SPDX ids. Trivy's licence scanner runs when a policy is set, and each
-        breaking dependency becomes a finding (`sca/licenses.py`).
-      - **SBOM re-check:** `GET /projects/{id}/sca/recheck` re-queries OSV against the last scan's SBOM to
-        surface new CVEs and newly-malicious packages without re-cloning (`sca/recheck.py`). On the
-        settings tab.
-      - **UI:** Malicious / Unused badges and reachability, malicious and licence details on findings; a
-        licence-policy editor and a "Re-check now" button in settings.
-  - [ ] 4a. Still open:
-    - **Function-level reachability** and **govulncheck for Go** (needs the Go toolchain in the image).
-    - **Container-image scanning** (`trivy image`): registry auth and image pulls are the real work.
-    - A **scheduled** background re-check that alerts automatically (today it's on-demand).
-    - Python import-name → package-name mapping, to make Python reachability confident too.
-- [x] 5. Logic-flaw review (2026-12-21). New engine `logic` (`jovian/logic_review/`), needs the AI key.
-      - An AI reads the routes, controllers, auth middleware and data models and reasons about **intent**:
-        object-level authorization (IDOR), function-level authorization, mass assignment, CSRF, open
-        redirects, broken auth / password reset / sessions, privilege escalation, missing rate limits,
-        sensitive data in responses, business-logic bypasses. It is told NOT to report injection/XSS/crypto
-        (other engines' job).
-      - **Guided by the threat model:** the latest model's access-control / CSRF / redirect / mass-assignment
-        threats are passed as hints to confirm or rule out — so the CSRF and open-redirect the threat model
-        couldn't see in step 1 get found from the code here.
-      - Every finding is **suspected** (`extra["suspected"]`, confidence): a lead to confirm, ranked just
-        below a scanner hit, since the pass reasons rather than matches. Output is validated against a fixed
-        catalogue; off-catalogue types and invented file paths are dropped. Code is untrusted data, fenced,
-        with secrets redacted before the model sees it.
-      - **UI:** a "Logic review" scan type, a Suspected badge, and a review panel on the finding.
-  - [ ] 5a. Still open:
-    - Confirm a suspected flaw automatically (e.g. drive the DAST proof flow against the route).
-    - Link each logic finding to the threat it confirms, and back to the threat-model element.
-    - Function-level data-flow to cut false positives on large codebases.
+- [ ] 3. DAST proof: **partly done** (2026-12-21, details in `vapt-review.md` §5c).
+  - [x] The scanner's request and response saved on active-scan findings, secrets masked (`jovian/dast/exchange.py`)
+  - [x] OpenAPI / GraphQL import, active scans only (importing calls every endpoint, DELETE included)
+  - [x] Login check with a visible warning; passive scans don't close active-scan findings
+  - [ ] A confirming re-test, so a finding can honestly be called proved
+  - [ ] Login flows (forms, OAuth, token refresh); today only a ready-made header
+  - [ ] One ZAP per scan (today one shared ZAP, wiped between scans)
+- [ ] 4. SCA: **mostly done** (2026-12-21, details in `vapt-review.md` §5d). Package `jovian/sca/`.
+  - [x] Malicious packages (OSV `MAL-`); licence policy per project; on-demand re-check for new advisories
+  - [x] Import check for JS and Python (only meaningful for direct dependencies)
+  - [ ] Real reachability: is the vulnerable function called? `govulncheck` for Go
+  - [ ] Container images; a scheduled re-check that alerts
+- [x] 5. Logic-flaw review (2026-12-21, details in `vapt-review.md` §5e). Engine `logic` (`jovian/logic_review/`), needs
+      the AI key. Findings are "suspected". Measured with the `nodegoat-logic` benchmark suite.
+  - [ ] 5a. Still open: confirm a suspected flaw automatically; more labelled apps than NodeGoat.
 - [ ] 6. Threat-model loop: threats linked to findings; ASVS requirements and test cases; fact-checks vs SBOM/DAST.
 - [ ] 7. VAPT-style report (scope, method, standards, evidence, reproduction, retest) and a retest button.
 - [ ] Later: AI-assisted pentest agent (strict scope, validated exploits, human sign-off).

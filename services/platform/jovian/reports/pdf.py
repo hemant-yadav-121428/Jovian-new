@@ -13,7 +13,8 @@ from jovian.models import Finding, Project, Scan, ThreatModel
 from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, Severity
 
 ENGINE_LABEL = {Engine.SAST: "Code (SAST)", Engine.SCA: "Dependencies (SCA)", Engine.DAST: "Web app (DAST)",
-                Engine.THREAT_MODEL: "Threat model", Engine.DEMO: "Demo"}
+                Engine.THREAT_MODEL: "Threat model", Engine.LOGIC: "Logic review (suspected)",
+                Engine.DEMO: "Demo"}
 SEV_ORDER = [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]
 SEV_COLOR = {Severity.CRITICAL: "#dc2626", Severity.HIGH: "#f97316", Severity.MEDIUM: "#f59e0b",
              Severity.LOW: "#0ea5e9", Severity.INFO: "#64748b"}
@@ -79,7 +80,7 @@ def build_report_html(*, project: Project, findings: list[Finding], fixed_count:
         out.append(f"<tr><td>{_sev(s)}</td><td>{by_sev[s]}</td></tr>")
     out.append("</table>")
     out.append("<h3>Scanners</h3><table><tr><th>Scanner</th><th>Issues in scope</th><th>Last successful scan</th></tr>")
-    for engine in [Engine.SAST, Engine.SCA, Engine.DAST, Engine.THREAT_MODEL]:
+    for engine in [Engine.SAST, Engine.LOGIC, Engine.SCA, Engine.DAST, Engine.THREAT_MODEL]:
         last = latest_scan.get(engine)
         when = f"{last.finished_at:%Y-%m-%d %H:%M} UTC" if last and last.finished_at else "not run"
         out.append(f"<tr><td>{ENGINE_LABEL[engine]}</td><td>{by_engine[engine]}</td><td>{when}</td></tr>")
