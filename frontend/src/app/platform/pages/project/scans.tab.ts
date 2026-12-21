@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../../api/api.service';
 import { ENGINE_LABEL, Scan } from '../../api/types';
 import { StatusPill } from '../../shared/badges';
+import { RETEST_LABEL } from '../../shared/retest-panel';
 import { NewScanComponent } from './new-scan.component';
 import { ProjectContext } from './project.page';
 
@@ -32,6 +33,7 @@ import { ProjectContext } from './project.page';
           @for (s of scans(); track s.id) {
             <tr class="border-t border-slate-100 align-top dark:border-slate-800">
               <td class="px-4 py-3 font-medium">{{ label[s.engine] }}
+                @if (s.config['retest_of']) { <span class="ml-1 rounded bg-indigo-100 px-1.5 text-xs text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">retest</span> }
                 @if (s.config['mode'] === 'active') { <span class="ml-1 rounded bg-red-100 px-1.5 text-xs text-red-700 dark:bg-red-950 dark:text-red-300">active</span> }
               </td>
               <td class="px-4 py-3">
@@ -51,6 +53,10 @@ import { ProjectContext } from './project.page';
                     @if (s.summary['new']) { <span class="text-red-600">· {{ s.summary['new'] }} new</span> }
                     @if (s.summary['fixed']) { <span class="text-emerald-600">· {{ s.summary['fixed'] }} fixed</span> }
                   </a>
+                  @if (retest(s); as r) {
+                    <div class="mt-1 max-w-sm text-xs"><a class="font-semibold hover:underline" [routerLink]="['../findings']"
+                      [queryParams]="{ finding: r.finding_id }">Retest: {{ retestLabel[r.result] }}</a></div>
+                  }
                   @for (w of warnings(s); track w) {
                     <div class="mt-1 max-w-sm text-xs text-amber-700 dark:text-amber-300">⚠ {{ w }}</div>
                   }
@@ -98,6 +104,12 @@ export class ScansTab implements OnInit {
       this.scans.set(page.items);
       page.items.filter((s) => s.status === 'running' || s.status === 'queued').forEach((s) => this.watch(s.id));
     });
+  }
+
+  protected retestLabel = RETEST_LABEL;
+
+  retest(s: Scan): { finding_id: string; result: string } | null {
+    return (s.summary['retest'] as { finding_id: string; result: string } | undefined) ?? null;
   }
 
   warnings(s: Scan): string[] {

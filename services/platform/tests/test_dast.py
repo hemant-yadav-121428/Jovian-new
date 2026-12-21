@@ -404,7 +404,8 @@ def test_passive_scan_does_not_close_what_only_an_active_scan_can_see(dast, db):
     c, pid = dast["client"], dast["project"]["id"]
 
     def scan(mode, alerts):
-        FakeZap.alerts = lambda self, base: [dict(a) for a in alerts]
+        FakeZap.alerts = lambda self, base: [
+            {**a, "url": a["url"].replace("https://example.com", "https://app.example.com")} for a in alerts]
         r = c.post(f"/api/v1/projects/{pid}/scans", json={"engine": "dast", "config": {"mode": mode}})
         assert r.status_code == 202, r.text
         items = c.get(f"/api/v1/projects/{pid}/findings?size=50").json()["items"]

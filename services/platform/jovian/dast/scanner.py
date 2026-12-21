@@ -230,6 +230,30 @@ def parse_nuclei_results(
     return findings, sorted(tech)
 
 
+def _unseen_check(origin: str, mode: str, logged_in: bool, visited: list[str], artifacts: dict[str, Any]):
+    """Why this scan can't say an open finding it didn't report is gone (None = it can)."""
+    paths = {urlsplit(u).path.rstrip("/") for u in visited}
+
+    def reason(f: Any) -> str | None:
+        url = str((f.location or {}).get("url") or "")
+        extra = f.extra or {}
+        if "://" in url and _origin(url).lower() != origin.lower():
+            return f"it is on another site than the one scanned ({origin})"
+        if mode != "active" and not passive_scan_covers(f):
+            return "only an active scan tests for this"
+        if extra.get("authenticated") and not logged_in:
+            return "it was found while logged in, and this scan wasn't"
+        if not f.rule_id.startswith("zap."):
+            return "nuclei ran out of time" if artifacts.get("nuclei_time_limit_reached") else None
+        if extra.get("scope") == "page":
+            if artifacts.get("zap_time_limit_reached"):
+                return "the scan ran out of time"
+            if urlsplit(url).path.rstrip("/") not in paths:
+                return "the scan didn't reach that page"
+        return None
+    return reason
+
+
 def _warnings(artifacts: dict[str, Any]) -> list[str]:
     """What the user must know to read the results correctly."""
     out = []
@@ -240,6 +264,9 @@ def _warnings(artifacts: dict[str, Any]) -> list[str]:
         elif not verified:
             out.append("Login check failed: the scan was probably NOT logged in, so pages behind the login "
                        "were missed.")
+    if artifacts.get("zap_time_limit_reached") or artifacts.get("nuclei_time_limit_reached"):
+        out.append("The scan reached its time limit, so some pages or checks may be missing. Raise the limit for full "
+                   "coverage.")
     if (artifacts.get("openapi_import") or {}).get("errors"):
         out.append("The OpenAPI definition was not imported cleanly, so some API endpoints were not tested.")
     if (artifacts.get("graphql_import") or {}).get("ok") is False:
@@ -274,6 +301,9 @@ class DastScanner:
         nuclei_started = time.monotonic()
         nuclei_findings, tech = self._nuclei(url, mode, headers, include_info, nuclei_budget, ctx)
         nuclei_used = time.monotonic() - nuclei_started
+        # It is stopped a little before its budget, so this much time means it was cut off.
+        if nuclei_used >= nuclei_budget - NUCLEI_STOP_GRACE_SECONDS:
+            artifacts["nuclei_time_limit_reached"] = True
         artifacts["nuclei_seconds"] = int(nuclei_used)
         zap_seconds = int(max(60, budget - nuclei_used))
         artifacts["time_split_seconds"] = {"zap": zap_seconds, "nuclei": nuclei_budget}
@@ -309,8 +339,12 @@ class DastScanner:
         findings = zap_findings + nuclei_findings
         ctx.progress(93, "Checking known exploitation (CISA KEV) and EPSS")
         artifacts["intel"] = enrich_findings(findings)
+        logged_in = bool(headers) and artifacts.get("authenticated_session_verified", True) is True
+        artifacts["authenticated"] = logged_in
+        for f in findings:
+            f.extra["authenticated"] = logged_in  # a later scan without a login can't show this one is gone
         return ScanResult(findings=findings, artifacts=artifacts, warnings=_warnings(artifacts),
-                          keep_open=None if mode == "active" else (lambda f: not passive_scan_covers(f)))
+                          keep_open=_unseen_check(origin, mode, logged_in, urls, artifacts))
 
     def _zap(self, zap, url, origin, mode, minutes, headers, include_info, cfg, ctx, artifacts, deadline):
         def left(cap: float) -> float:

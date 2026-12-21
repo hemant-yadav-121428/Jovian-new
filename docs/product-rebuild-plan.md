@@ -393,8 +393,14 @@ accuracy measurement are missing. In order:
   - [x] ASVS 5.0.0 requirements and a manual test per threat type (`threat_model/guidance.py`); test plan as Markdown
   - [x] The model's technologies and encryption claims checked against the SBOM and the scanned address
   - [ ] 6a. Still open: tie a finding to the exact component (today: same kind of issue in the project); tick off tests
-        in the app; include the result in the PDF report (step 7).
-- [ ] 7. VAPT-style report (scope, method, standards, evidence, reproduction, retest) and a retest button.
+        in the app.
+- [x] 7. VAPT-style report and retest (2026-12-21, details in `vapt-review.md` §5g).
+  - [x] Report: scope with exact commit or address, limits, method, issues with evidence, references (CWE, WSTG 4.2,
+        ASVS 5.0.0) and how to check them, threat states, closed and accepted items; full or summary (`reports/`)
+  - [x] Retest a finding (`scans/retest.py`): still there, changed, no longer found, can't tell
+  - [x] "Closed" is only used when a scan could really have seen the issue (same repository, branch, site, login, page)
+  - [ ] 7a. Still open: a sign-off by a named reviewer inside the app; the company's own logo and wording; retesting one
+        finding without re-running its whole scan.
 - [ ] Later: AI-assisted pentest agent (strict scope, validated exploits, human sign-off).
 
 ### Phase 4 — Product features (M each)

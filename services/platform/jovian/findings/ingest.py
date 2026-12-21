@@ -12,6 +12,10 @@ from jovian.models import Finding, Scan, ScanFinding
 from jovian.models.enums import ACTIVE_FINDING_STATUSES, FindingStatus
 from jovian.scanners.base import FindingData
 
+GONE = "No longer reported by the latest full scan"
+SAME_CODE = ("No longer reported, but the scan read the same version of the code, so this is a change in the scanner "
+             "or its rules and not a fix")
+
 
 @dataclass
 class IngestSummary:
@@ -20,6 +24,7 @@ class IngestSummary:
     reopened: int
     fixed: int
     by_severity: dict[str, int]
+    kept_open: int = 0  # not reported this time, but this scan couldn't have confirmed they are gone
 
     def as_dict(self) -> dict:
         return {
@@ -28,12 +33,15 @@ class IngestSummary:
             "reopened": self.reopened,
             "fixed": self.fixed,
             "by_severity": self.by_severity,
+            "kept_open": self.kept_open,
         }
 
 
 def ingest_findings(db: Session, scan: Scan, findings: list[FindingData], *, partial: bool,
-                    keep_open: Callable[[Finding], bool] | None = None) -> IngestSummary:
-    """Upsert findings for ``scan``. Caller commits. ``keep_open``: see ``ScanResult.keep_open``."""
+                    keep_open: Callable[[Finding], str | None] | None = None,
+                    same_code: Callable[[Finding], bool] | None = None) -> IngestSummary:
+    """Upsert findings for ``scan``. Caller commits. ``keep_open``: see ``ScanResult.keep_open``.
+    ``same_code``: whether this scan read the very same commit as the one that last saw a finding."""
     now = datetime.now(UTC)
     by_fp: dict[str, FindingData] = {}
     for f in findings:
@@ -87,7 +95,7 @@ def ingest_findings(db: Session, scan: Scan, findings: list[FindingData], *, par
         db.add(ScanFinding(scan_id=scan.id, finding_id=row.id, is_new=is_new))
         severities[data.severity.value] += 1
 
-    fixed = 0
+    fixed = kept_open = 0
     if not partial:
         stale = db.scalars(
             select(Finding).where(
@@ -99,12 +107,14 @@ def ingest_findings(db: Session, scan: Scan, findings: list[FindingData], *, par
         )
         for row in stale:
             if keep_open is not None and keep_open(row):
+                kept_open += 1
                 continue
             row.status = FindingStatus.FIXED
             row.fixed_at = now
-            row.status_reason = "Fixed: not seen by the latest full scan"
+            row.status_reason = SAME_CODE if same_code and same_code(row) else GONE
             fixed += 1
 
     return IngestSummary(
-        total=len(by_fp), new=new_count, reopened=reopened, fixed=fixed, by_severity=dict(severities)
+        total=len(by_fp), new=new_count, reopened=reopened, fixed=fixed, by_severity=dict(severities),
+        kept_open=kept_open,
     )

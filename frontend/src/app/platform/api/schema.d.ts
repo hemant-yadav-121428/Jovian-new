@@ -198,6 +198,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/{finding_id}/retests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retest Info
+         * @description Whether this finding can be retested, what must be supplied again, and earlier retests.
+         */
+        get: operations["retest_info_api_v1_findings__finding_id__retests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/retest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retest
+         * @description Run the scan that found this issue again, with the same settings, and record the answer for it.
+         */
+        post: operations["retest_api_v1_findings__finding_id__retest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}": {
         parameters: {
             query?: never;
@@ -1182,6 +1222,55 @@ export interface components {
             text: string;
         };
         /**
+         * RetestIn
+         * @description What a retest can't take from the earlier scan, because it is never stored.
+         */
+        RetestIn: {
+            /** Access Token */
+            access_token?: string | null;
+            /** Auth Headers */
+            auth_headers?: {
+                [key: string]: string;
+            } | null;
+            /** Upload Id */
+            upload_id?: string | null;
+        };
+        /** RetestInfo */
+        RetestInfo: {
+            /** Possible */
+            possible: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Needs */
+            needs: ("upload" | "login")[];
+            /** Mode */
+            mode: string | null;
+            /** Max Minutes */
+            max_minutes: number | null;
+            /** History */
+            history: components["schemas"]["RetestRun"][];
+        };
+        /** RetestRun */
+        RetestRun: {
+            /**
+             * Scan Id
+             * Format: uuid
+             */
+            scan_id: string;
+            status: components["schemas"]["ScanStatus"];
+            /** Result */
+            result: ("still_present" | "changed" | "not_found" | "inconclusive") | null;
+            /** Detail */
+            detail: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
          * Role
          * @description Organization roles, lowest to highest privilege.
          * @enum {string}
@@ -1822,6 +1911,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retest_info_api_v1_findings__finding_id__retests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetestInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retest_api_v1_findings__finding_id__retest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetestIn"];
             };
         };
         responses: {
@@ -2623,6 +2778,7 @@ export interface operations {
     report_html_api_v1_projects__project_id__report_html_get: {
         parameters: {
             query?: {
+                summary_only?: boolean;
                 status?: components["schemas"]["FindingStatus"][] | null;
                 severity?: components["schemas"]["Severity"][] | null;
                 engine?: components["schemas"]["Engine"][] | null;
@@ -2664,6 +2820,7 @@ export interface operations {
     report_pdf_api_v1_projects__project_id__report_pdf_get: {
         parameters: {
             query?: {
+                summary_only?: boolean;
                 status?: components["schemas"]["FindingStatus"][] | null;
                 severity?: components["schemas"]["Severity"][] | null;
                 engine?: components["schemas"]["Engine"][] | null;

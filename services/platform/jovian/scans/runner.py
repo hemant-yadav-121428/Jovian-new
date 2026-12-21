@@ -14,13 +14,14 @@ from jovian.config import get_settings
 from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
 from jovian.findings.ingest import ingest_findings
-from jovian.models import Project, Scan, Upload
+from jovian.models import Finding, Project, Scan, Upload
 from jovian.models.enums import Engine, ScanStatus
 from jovian.scanners.base import ScanCancelled, ScanContext, ScanTarget, wants_source
 from jovian.scanners.registry import get_scanner
 from jovian.scans import events
+from jovian.scans.retest import judge, same_code, scope_guard
 from jovian.scans.secrets import pop_scan_secret, pop_source_token
-from jovian.sources import SourceError, clone_repo, extract_zip
+from jovian.sources import COMMIT_FILE, SourceError, clone_repo, extract_zip
 from jovian.threat_model.pipeline import ThreatModelError
 
 log = logging.getLogger(__name__)
@@ -78,6 +79,20 @@ def prepare_source(db: Session, scan: Scan, project: Project, workspace: Path) -
     raise SourceError(f"Unknown source type '{kind}'")
 
 
+def _source_facts(db: Session, scan: Scan, project: Project, workspace: Path) -> dict | None:
+    """Exactly which code was scanned, for the report."""
+    src = (scan.config or {}).get("source")
+    if not src:
+        return None
+    if src.get("type") == "upload":
+        upload = db.get(Upload, uuid.UUID(str(src["upload_id"])))
+        return {"type": "upload", "filename": upload.filename, "sha256": upload.sha256} if upload else None
+    commit = workspace / COMMIT_FILE
+    return {"type": "repo", "url": src.get("url") or project.repo_url,
+            "branch": src.get("branch") or project.default_branch,
+            "commit": commit.read_text().strip() if commit.exists() else None}
+
+
 def execute_scan(scan_id: uuid.UUID | str) -> None:
     scan_id = uuid.UUID(str(scan_id))
     workspace = Path(get_settings().workspace_dir) / str(scan_id)
@@ -133,9 +148,23 @@ def execute_scan(scan_id: uuid.UUID | str) -> None:
             ctx.check_cancelled()
 
             db.refresh(scan)
-            summary = ingest_findings(db, scan, result.findings, partial=result.partial, keep_open=result.keep_open)
+            other_code = scope_guard(db, scan, project)
+
+            def unseen_reason(f: Finding) -> str | None:
+                """Why a finding this scan didn't report may still be there; None = it is gone."""
+                if result.partial:
+                    return "only part of the project was scanned"
+                return other_code(f) or (result.keep_open(f) if result.keep_open else None)
+
+            code = _source_facts(db, scan, project, workspace)
+            unchanged = same_code(db, (code or {}).get("commit"))
+            summary = ingest_findings(db, scan, result.findings, partial=result.partial, keep_open=unseen_reason,
+                                      same_code=unchanged)
             scan.summary = summary.as_dict() | ({"warnings": result.warnings} if result.warnings else {})
-            scan.artifacts = result.artifacts
+            verdict = judge(db, scan, unseen_reason, unchanged)
+            if verdict:
+                scan.summary = scan.summary | {"retest": verdict}
+            scan.artifacts = result.artifacts | {"source": code}
             scan.status = ScanStatus.SUCCEEDED
             scan.progress = 100
             scan.status_message = "Completed"

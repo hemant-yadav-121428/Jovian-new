@@ -233,6 +233,32 @@ class ScanOut(ORM):
     finished_at: datetime | None
 
 
+class RetestIn(BaseModel):
+    """What a retest can't take from the earlier scan, because it is never stored."""
+
+    access_token: SecretStr | None = Field(default=None, max_length=1000)
+    auth_headers: dict[str, SecretStr] | None = Field(default=None, max_length=10)
+    upload_id: uuid.UUID | None = None  # the fixed code, if the project is scanned from ZIPs
+
+
+class RetestRun(BaseModel):
+    scan_id: uuid.UUID
+    status: ScanStatus
+    result: Literal["still_present", "changed", "not_found", "inconclusive"] | None
+    detail: str | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class RetestInfo(BaseModel):
+    possible: bool
+    reason: str | None  # why not, if it isn't
+    needs: list[Literal["upload", "login"]]
+    mode: str | None
+    max_minutes: int | None
+    history: list[RetestRun]
+
+
 # --------------------------------------------------------------------------- findings
 class FindingOut(ORM):
     id: uuid.UUID

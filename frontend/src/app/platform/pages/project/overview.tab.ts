@@ -84,7 +84,8 @@ import { ProjectContext } from './project.page';
         <div class="mb-3 flex flex-wrap items-center gap-3">
           <div><div class="font-medium">Open issues over time</div><div class="j-muted text-xs">Last 90 days, end of each week</div></div>
           <span class="ml-auto flex gap-2">
-            <button class="j-btn-secondary py-1" (click)="report('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing…' : 'Download PDF report' }}</button>
+            <button class="j-btn-secondary py-1" (click)="report(true)" [disabled]="busy()" title="Summary, scope and the issue list">Summary PDF</button>
+            <button class="j-btn-secondary py-1" (click)="report(false)" [disabled]="busy()" title="Everything, with evidence and how to check each issue">{{ busy() ? 'Preparing…' : 'Full report PDF' }}</button>
             <a class="j-btn-secondary py-1" [href]="htmlReport()" target="_blank" rel="noopener">Printable view</a>
           </span>
         </div>
@@ -204,12 +205,12 @@ export class OverviewTab implements OnInit {
     });
   }
 
-  report(kind: 'pdf'): void {
+  report(summary: boolean): void {
     const id = this.ctx.project()?.id;
     if (!id) return;
     this.busy.set(true);
     this.reportError.set(null);
-    this.api.download(this.api.exportUrl(id, kind)).subscribe({
+    this.api.download(summary ? this.api.summaryReportUrl(id) : this.api.exportUrl(id, 'pdf')).subscribe({
       next: () => this.busy.set(false),
       error: (err) => { this.busy.set(false); this.reportError.set(errorMessage(err)); },
     });

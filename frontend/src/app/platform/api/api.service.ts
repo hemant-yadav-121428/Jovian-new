@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import {
   Domain, Engine, Finding, FindingUpdate, Invite, InviteCreated, Member, Organization, Page, Project, ProjectIn,
-  Priorities, ProjectUpdate, Role, Scan, ScanEvent, ThreatModelVerification, ThreatModelVersion,
+  Priorities, ProjectUpdate, RetestInfo, Role, Scan, ScanEvent, ThreatModelVerification, ThreatModelVersion,
   ThreatModelView, Upload,
 } from './types';
 
@@ -88,6 +88,15 @@ export class Api {
     return this.http.post<Scan>(`${API}/projects/${projectId}/scans`, { engine, config, ...secrets });
   }
 
+  /** Whether a finding can be retested, what has to be given again, and earlier answers. */
+  retestInfo(findingId: string): Observable<RetestInfo> {
+    return this.http.get<RetestInfo>(`${API}/findings/${findingId}/retests`);
+  }
+
+  retest(findingId: string, body: { upload_id?: string; access_token?: string; auth_headers?: Record<string, string> }): Observable<Scan> {
+    return this.http.post<Scan>(`${API}/findings/${findingId}/retest`, body);
+  }
+
   cancelScan(id: string): Observable<Scan> {
     return this.http.post<Scan>(`${API}/scans/${id}/cancel`, {});
   }
@@ -169,6 +178,11 @@ export class Api {
     const { page: _p, size: _s, ...filters } = query;
     const qs = params(filters).toString();
     return `${API}/projects/${projectId}/${path}${qs ? `?${qs}` : ''}`;
+  }
+
+  /** The short report: summary, scope and the issue list, without details. */
+  summaryReportUrl(projectId: string): string {
+    return `${API}/projects/${projectId}/report.pdf?summary_only=true`;
   }
 
   /** Download through HttpClient so an expired session is refreshed first (a plain link can't). */

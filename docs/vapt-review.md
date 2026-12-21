@@ -273,6 +273,29 @@ A threat model is a list of guesses until something checks it. The Threat model 
 - **On NodeGoat** (code, dependency and logic scans): 10 threats, of which 1 found, 4 suspected, 1 not tested, 2 need a
   person, 2 nothing found.
 
+## 5g. Step 7 done: the report and retests (2026-12-21)
+
+**The report** is laid out like a VAPT report, but says on the first page that it is an automated assessment that no
+person has verified, with an empty "Reviewed by" line.
+
+- **Scope and limits:** the exact commit, file or address each scan tested, and a list of what the results can't tell
+  you: scans that didn't run, a passive or logged-out website scan, time limits reached, old results, mixed versions.
+- **Issues:** evidence, the scanner's recorded request and response if there is one, CWE, OWASP Top 10, WSTG 4.2 and
+  ASVS ids (tests check them against the official lists), how to check it yourself, the fix, and the latest retest.
+- **Closed and accepted:** what closed and why, and every accepted risk or false positive with the reason given.
+- A filtered report says "Partial" and lists the filters. The summary version keeps the limits.
+
+**Retest** re-runs the scan that found an issue, with the same settings, and gives one of four answers: *still there*;
+*changed, still there* (the same kind of issue is now reported in the same place); *no longer found*; or *can't tell*.
+
+**"Fixed" is now earned.** Before, any scan of the same type closed whatever it didn't report. In a check, scanning a different
+repository closed 19 open findings. Now a finding stays open, with the reason, when the scan read another repository,
+branch or site, wasn't logged in where the first one was, ran out of time, or didn't reach the page. If the code is the
+same commit, the finding is marked as a scanner change and not as a fix.
+
+**Also corrected:** upgrade advice is worked out per installed copy. "Upgrade minimist from 0.0.10, 1.2.0 to 0.2.4" would
+have downgraded one of them.
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

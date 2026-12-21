@@ -68,14 +68,16 @@ def _threat_summaries(db, project_id: uuid.UUID) -> list[str]:
 def _still_there(root: Path, files: dict[str, str]):
     """An AI review doesn't mention everything every time, so "not mentioned" isn't "fixed". Keep a finding
     open for as long as the line of code it points at is still in the file."""
-    def keep(row: Finding) -> bool:
+    def keep(row: Finding) -> str | None:
         name, line = (row.location or {}).get("path") or "", (row.extra or {}).get("code_line")
         path = (root / name).resolve()
         if not line or not path.is_relative_to(root.resolve()) or not path.is_file():
-            return False
+            return None
         # ``files`` has secrets masked, exactly as the AI quoted them; the file on disk covers what wasn't sent.
         texts = [files.get(name, ""), path.read_text(encoding="utf-8", errors="replace")]
-        return any(locate(line, text) is not None for text in texts)
+        if any(locate(line, text) is not None for text in texts):
+            return "the line of code it points at is still there"
+        return None
     return keep
 
 

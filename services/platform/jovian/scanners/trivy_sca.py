@@ -271,7 +271,8 @@ class TrivyScanner:
         ctx.progress(95, "Saving results")
         return ScanResult(findings=findings, artifacts=artifacts, warnings=warnings,
                           # Without OSV's answer we can't say a malicious package is gone.
-                          keep_open=(lambda f: bool((f.extra or {}).get("malicious"))) if osv_errors else None)
+                          keep_open=(lambda f: "osv.dev could not be checked" if (f.extra or {}).get("malicious")
+                                     else None) if osv_errors else None)
 
 
 def trivy_available() -> bool:

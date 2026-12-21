@@ -7,21 +7,23 @@ import csv
 import io
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from jovian.api.deps import DB, CurrentUser, audit, project_for
 from jovian.api.routes.findings import FindingFilters, filtered_findings, ordered
 from jovian.findings.display import where
 from jovian.models import Finding, Project, Scan
-from jovian.models.enums import ACTIVE_FINDING_STATUSES, FindingStatus, Severity
+from jovian.models.enums import ACTIVE_FINDING_STATUSES, Engine, FindingStatus, Severity
 from jovian.reports.pdf import build_report_html, render_pdf
 from jovian.threat_model.scanner import latest_version
+from jovian.threat_model.verify import check_threats, scans_done
 
 router = APIRouter(tags=["reports"])
 
@@ -218,40 +220,64 @@ def export_sarif(
     )
 
 
-def _report_html(db: Session, project: Project, user, filters: FindingFilters) -> str:
-    scope = (
-        "all statuses: " + ", ".join(s.value for s in filters.status_) if filters.status_ else "open and triaged issues"
-    )
-    rows = _findings(db, project.id, filters)
-    fixed = (
-        db.scalar(
-            select(func.count())
-            .select_from(Finding)
-            .where(Finding.project_id == project.id, Finding.status == FindingStatus.FIXED)
-        )
-        or 0
-    )
+def _scope(filters: FindingFilters) -> str:
+    """What the report contains, in words: a filtered report must not look like a complete one."""
+    parts = []
+    if filters.engine:
+        parts.append("scans: " + ", ".join(e.value for e in filters.engine))
+    if filters.severity:
+        parts.append("severity: " + ", ".join(s.value for s in filters.severity))
+    if filters.status_:
+        parts.append("status: " + ", ".join(s.value for s in filters.status_))
+    if filters.kev is not None:
+        parts.append("known exploited only" if filters.kev else "not known exploited")
+    if filters.ai_verdict:
+        parts.append("AI verdict: " + ", ".join(filters.ai_verdict))
+    if filters.scan_id:
+        parts.append(f"one scan ({filters.scan_id}{', new findings only' if filters.new_only else ''})")
+    if filters.q:
+        parts.append(f"search: {filters.q[:100]}")
+    if filters.hide_ai_dismissed:
+        parts.append("without findings the AI judged false alarms")
+    return "Partial: " + "; ".join(parts) if parts else "All open findings, plus closed and accepted ones"
+
+
+def _report_html(db: Session, project: Project, user, filters: FindingFilters, summary_only: bool) -> str:
+    scope = _scope(filters)
+    chosen = filters.status_ or list(FindingStatus)
+
+    def rows(statuses) -> list[Finding]:
+        wanted = [s for s in chosen if s in statuses]
+        return _findings(db, project.id, replace(filters, status_=wanted)) if wanted else []
+
     scans = list(
-        db.scalars(select(Scan).where(Scan.project_id == project.id).order_by(Scan.created_at.desc()).limit(200))
+        db.scalars(select(Scan).where(Scan.project_id == project.id).order_by(Scan.created_at.desc()).limit(500))
     )
+    every_open = list(db.scalars(select(Finding).where(Finding.project_id == project.id,
+                                                       Finding.status.in_(ACTIVE_FINDING_STATUSES))))
+    checks = check_threats([f for f in every_open if f.engine == Engine.THREAT_MODEL],
+                           [f for f in every_open if f.engine != Engine.THREAT_MODEL], scans_done(scans))
     return build_report_html(
         project=project,
-        findings=rows,
-        fixed_count=fixed,
+        findings=rows(ACTIVE_FINDING_STATUSES),
+        closed=rows([s for s in FindingStatus if s not in ACTIVE_FINDING_STATUSES]),
         scans=scans,
         threat_model=latest_version(db, project.id),
+        threat_checks=checks,
         generated_by=user.email,
         scope=scope,
+        summary_only=summary_only,
     )
 
 
 @router.get("/projects/{project_id}/report.html", response_class=HTMLResponse)
 def report_html(
-    project_id: uuid.UUID, request: Request, user: CurrentUser, db: DB, filters: Annotated[FindingFilters, Depends()]
+    project_id: uuid.UUID, request: Request, user: CurrentUser, db: DB, filters: Annotated[FindingFilters, Depends()],
+    summary_only: bool = False,
 ) -> HTMLResponse:
     """Printable report (browser "Save as PDF" works too)."""
     project = project_for(db, user, project_id)
-    html = _report_html(db, project, user, filters)
+    html = _report_html(db, project, user, filters, summary_only)
     audit(
         db,
         request,
@@ -269,10 +295,11 @@ def report_html(
 
 @router.get("/projects/{project_id}/report.pdf")
 def report_pdf(
-    project_id: uuid.UUID, request: Request, user: CurrentUser, db: DB, filters: Annotated[FindingFilters, Depends()]
+    project_id: uuid.UUID, request: Request, user: CurrentUser, db: DB, filters: Annotated[FindingFilters, Depends()],
+    summary_only: bool = False,
 ) -> Response:
     project = project_for(db, user, project_id)
-    html = _report_html(db, project, user, filters)
+    html = _report_html(db, project, user, filters, summary_only)
     pdf = render_pdf(html)  # sync route: FastAPI runs it in a worker thread
     audit(
         db,

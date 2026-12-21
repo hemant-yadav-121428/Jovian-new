@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Api, FindingQuery, errorMessage } from '../../api/api.service';
 import { ENGINE_LABEL, Engine, FINDING_STATUSES, Finding, FindingStatus, SEVERITIES, STATUS_LABEL, Severity } from '../../api/types';
 import { SeverityBadge, StatusPill } from '../../shared/badges';
+import { RetestPanel } from '../../shared/retest-panel';
 import { ProjectContext } from './project.page';
 
 interface Exchange {
@@ -15,7 +16,7 @@ interface Exchange {
 
 @Component({
   selector: 'j-findings',
-  imports: [FormsModule, SeverityBadge, StatusPill, DatePipe, DecimalPipe, JsonPipe],
+  imports: [FormsModule, RetestPanel, SeverityBadge, StatusPill, DatePipe, DecimalPipe, JsonPipe],
   template: `
     <div class="j-card mb-4 flex flex-wrap items-end gap-3 p-4">
       <div class="min-w-48 flex-1">
@@ -179,6 +180,8 @@ interface Exchange {
             <pre class="mt-2 overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.extra | json }}</pre></details>
         </section>
 
+        <j-retest-panel [finding]="f" (finished)="refresh(f.id)" />
+
         <form class="mt-6 space-y-3 border-t border-slate-200 pt-5 dark:border-slate-800" (ngSubmit)="saveTriage(f)">
           <h3 class="font-semibold">Triage</h3>
           @if (triageError()) { <div class="j-error" role="alert">{{ triageError() }}</div> }
@@ -308,6 +311,13 @@ export class FindingsTab implements OnInit {
     this.triageReason = f.status_reason ?? '';
     this.triageError.set(null);
     this.triageSaved.set(false);
+  }
+
+  /** After a retest: show the finding's new status without losing the open panel. */
+  protected refresh(id: string): void {
+    this.api.finding(id).subscribe((f) => { if (this.selected()?.id === id) this.open(f); });
+    this.load();
+    this.ctx.refreshSummary();
   }
 
   saveTriage(f: Finding): void {

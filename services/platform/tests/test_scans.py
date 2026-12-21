@@ -42,7 +42,7 @@ def test_rescan_tracks_fixed_and_new():
     second = run_demo_scan(client, project["id"], findings=ALL[:2])
 
     assert second["summary"] == {"total": 2, "new": 0, "reopened": 0, "fixed": 1,
-                                 "by_severity": {"high": 1, "medium": 1}}
+                                 "by_severity": {"high": 1, "medium": 1}, "kept_open": 0}
     fixed = _findings(client, project["id"], status="fixed")["items"]
     assert [f["rule_id"] for f in fixed] == ["demo.CVE-2099-0001"]
     assert fixed[0]["fixed_at"] is not None

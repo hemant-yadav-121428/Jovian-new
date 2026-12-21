@@ -71,9 +71,9 @@ class ScanResult:
     artifacts: dict[str, Any] = field(default_factory=dict)
     # A partial scan (e.g. only changed files) must not mark unseen findings as fixed.
     partial: bool = False
-    # Called with each open finding this scan did not report. True = this scan couldn't have confirmed it is
-    # gone (e.g. a passive website scan never tests for injection), so it stays open.
-    keep_open: Callable[[Any], bool] | None = None
+    # Called with each open finding this scan did not report. Returns why this scan couldn't have confirmed it
+    # is gone (e.g. a passive website scan never tests for injection), so it stays open; None = it is gone.
+    keep_open: Callable[[Any], str | None] | None = None
     # Things the user should know about the run (shown next to the scan), e.g. "the session was not logged in".
     warnings: list[str] = field(default_factory=list)
 

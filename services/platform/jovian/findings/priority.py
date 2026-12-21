@@ -188,7 +188,8 @@ def upgrade_target(installed: str, fixed_lists: list[str]) -> str | None:
     current = _version_key(installed)
     chosen = []
     for fixed in fixed_lists:
-        candidates = [v.strip() for v in fixed.split(",") if v.strip() and _version_key(v.strip()) > current]
+        versions = [re.sub(r"^[^\dv]+", "", v.strip()) for v in fixed.split(",")]  # some advisories say ">=2.6.0"
+        candidates = [v for v in versions if v and _version_key(v) > current]
         if not candidates:
             return None
         same_major = [v for v in candidates if _version_key(v)[0] == current[0]]
@@ -325,31 +326,62 @@ def _grouped(items: list[Scored], key) -> list[Issue]:
     return [Issue(primary=max(g, key=lambda s: s.score), members=g) for g in groups.values()]
 
 
+def _versions(f: Any) -> list[str]:
+    """Installed versions a dependency finding applies to (one lockfile can hold several copies)."""
+    return [v.strip() for v in str((f.location or {}).get("version") or "").split(",") if v.strip()]
+
+
+def _upgrade_advice(name: str, members: list[Scored]) -> tuple[str | None, bool, bool]:
+    """(what to upgrade, does it fix everything, is a major version needed).
+
+    Worked out per installed copy: with 0.0.10 and 1.2.0 both installed, "upgrade to 0.2.4" would downgrade one."""
+    fixes: dict[str, list[str | None]] = defaultdict(list)
+    for m in members:
+        for v in _versions(m.finding):
+            fixes[v].append((m.finding.extra or {}).get("fixed_version"))
+    targets = {v: upgrade_target(v, lists) if all(lists) else None for v, lists in fixes.items()}
+    by_target: dict[str, list[str]] = defaultdict(list)
+    for v in sorted(targets, key=_version_key):
+        if targets[v]:
+            by_target[targets[v]].append(v)
+    if not by_target:
+        known = any((m.finding.extra or {}).get("fixed_version") for m in members)
+        return (f"Upgrade {name} (fixed versions differ per advisory; see details)" if known else None), False, False
+    major = any(t and _version_key(t)[0] != _version_key(v)[0] for v, t in targets.items())
+    steps = [f"{', '.join(vs)} to {t}" for t, vs in by_target.items()]
+    text = f"Upgrade {name} from {steps[0]}" if len(steps) == 1 else f"Upgrade {name}: {'; '.join(steps)}"
+    left = [v for v, t in targets.items() if not t]
+    if left:
+        text += f". No full fix yet for {', '.join(sorted(left, key=_version_key))}"
+    return text, not left, major
+
+
 def _package_issues(items: list[Scored]) -> list[Issue]:
     groups: dict[tuple, list[Scored]] = defaultdict(list)
     for s in items:
         loc = s.finding.location or {}
-        groups[(loc.get("ecosystem"), loc.get("name"), loc.get("version"))].append(s)
+        groups[(loc.get("ecosystem"), loc.get("name"))].append(s)
     issues = []
-    for (_eco, name, version), members in groups.items():
+    for (_eco, name), members in groups.items():
         primary = max(members, key=lambda s: s.score)
         issue = Issue(primary=primary, members=members)
-        fixes = [m.finding.extra.get("fixed_version") for m in members]
-        target = upgrade_target(str(version or ""), fixes) if all(fixes) else None
-        if len(members) > 1:
-            issue.title = f"{len(members)} vulnerabilities in {name} {version}"
-        if len(members) > 1:
-            primary.reasons = [r for r in primary.reasons if not r.text.startswith("Fixed in ")]
-        if target:
-            issue.action = f"Upgrade {name} from {version} to {target}"
-            if _version_key(target)[0] != _version_key(str(version or ""))[0]:
-                issue.reasons.append(Reason("Needs a major-version upgrade: check for breaking changes"))
-        elif any(fixes):
-            issue.action = f"Upgrade {name} (fixed versions differ per advisory; see details)"
+        issue.action, complete, major = _upgrade_advice(str(name), members)
+        if major:
+            issue.reasons.append(Reason("Needs a major-version upgrade: check for breaking changes"))
         if len(members) > 1:
             n = len(members)
-            text = f"One upgrade fixes all {n}" if target else f"{n} vulnerabilities in this package"
-            issue.reasons.append(Reason(text, min(6, 2 * (len(members) - 1))))
+            versions = sorted({v for m in members for v in _versions(m.finding)}, key=_version_key)
+            issue.title = f"{n} vulnerabilities in {name} {', '.join(versions)}".strip()
+            primary.reasons = [r for r in primary.reasons if not r.text.startswith("Fixed in ")]
+            text = f"One upgrade fixes all {n}" if complete else f"{n} vulnerabilities in this package"
+            issue.reasons.append(Reason(text, min(6, 2 * (n - 1))))
+        bad = [m for m in members if (m.finding.extra or {}).get("malicious")]
+        if bad:  # malware: "upgrade" or "2 vulnerabilities" would hide what this is
+            versions = ", ".join(sorted({v for m in bad for v in _versions(m.finding)}, key=_version_key))
+            others = len(members) - len(bad)
+            issue.title = f"Malicious package: {name} {versions}" + (
+                f" (and {others} known vulnerabilit{'y' if others == 1 else 'ies'})" if others else "")
+            issue.action = f"Remove {name} {versions} now, and check every machine that installed it"
         issues.append(issue)
     return issues
 

@@ -12,6 +12,7 @@ export type ProjectIn = S['ProjectIn'];
 export type ProjectUpdate = S['ProjectUpdate'];
 export type Scan = S['ScanOut'];
 export type ScanIn = S['ScanIn'];
+export type RetestInfo = S['RetestInfo'];
 export type Finding = S['FindingOut'];
 export type FindingUpdate = S['FindingUpdate'];
 export type Upload = S['UploadOut'];

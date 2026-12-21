@@ -96,6 +96,9 @@ def _dir_size(path: Path) -> int:
     return total
 
 
+COMMIT_FILE = "source-commit"
+
+
 def clone_repo(url: str, dest: Path, *, branch: str | None = None, token: str | None = None) -> Path:
     """Shallow-clone ``url`` into ``dest`` (which must not exist). Returns ``dest``."""
     settings = get_settings()
@@ -141,6 +144,10 @@ def clone_repo(url: str, dest: Path, *, branch: str | None = None, token: str | 
             detail = "authentication failed or repository not found (check the URL and access token)"
         raise SourceError(f"Could not clone repository: {detail}")
 
+    commit = subprocess.run(["git", "-C", str(dest), "rev-parse", "HEAD"], env=env,  # noqa: S603, S607 — fixed argv
+                            capture_output=True, text=True, timeout=30).stdout.strip()
+    if commit:
+        (dest.parent / COMMIT_FILE).write_text(commit)  # which version was scanned; read by the runner
     shutil.rmtree(dest / ".git", ignore_errors=True)  # history isn't needed for scanning
     if _dir_size(dest) > settings.max_repo_mb * 1024 * 1024:
         shutil.rmtree(dest, ignore_errors=True)

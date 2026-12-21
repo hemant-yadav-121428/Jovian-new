@@ -10,18 +10,20 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from jovian.api.deps import DB, CurrentUser, audit, project_for, require_org_role, scan_for
+from jovian.api.deps import DB, CurrentUser, audit, finding_for, project_for, require_org_role, scan_for
 from jovian.config import get_settings
 from jovian.dast.targets import TargetError, check_target
 from jovian.db import SessionLocal
-from jovian.models import Project, Scan, ThreatModel, Upload
+from jovian.models import Finding, Project, Scan, ThreatModel, Upload
 from jovian.models.enums import Engine, Role, ScanStatus, ScanTrigger
 from jovian.scanners.base import wants_source
 from jovian.scanners.registry import available_scanners
 from jovian.scans import events
+from jovian.scans.retest import RETEST_KEY, history, last_scan
+from jovian.scans.retest import plan as retest_plan
 from jovian.scans.runner import scan_event
 from jovian.scans.secrets import store_scan_secret, store_source_token
-from jovian.schemas import Page, ScanIn, ScanOut
+from jovian.schemas import Page, RetestIn, RetestInfo, ScanIn, ScanOut
 from jovian.sources import SourceError, validate_repo_url
 
 router = APIRouter(tags=["scans"])
@@ -161,7 +163,12 @@ def _validated_headers(headers: dict | None) -> dict[str, str]:
 
 @router.post("/projects/{project_id}/scans", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED)
 def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: CurrentUser, db: DB) -> ScanOut:
-    project = project_for(db, user, project_id, Role.MEMBER)
+    return _start(project_for(db, user, project_id, Role.MEMBER), body, request, user, db)
+
+
+def _start(project: Project, body: ScanIn, request: Request, user, db: Session, *,
+           retest_of: Finding | None = None) -> ScanOut:
+    """Validate, queue and audit a scan. ``retest_of`` can only come from the retest endpoint, never from config."""
     scanner = available_scanners().get(body.engine)
     if scanner is None:
         hint = {
@@ -171,7 +178,7 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
         raise _unprocessable(f"Engine '{body.engine.value}' is not available{hint}")
     if _has_secret_keys(body.config):
         raise _unprocessable("Don't put credentials in config; use access_token / auth_headers")
-    config = dict(body.config)
+    config = {k: v for k, v in body.config.items() if k != RETEST_KEY}
     if config.get("model_version") is not None:
         try:
             version = int(config["model_version"])
@@ -188,6 +195,8 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     if getattr(scanner, "needs_verified_target", False):
         config = _validated_dast_config(db, project, user, config)
         headers = _validated_headers(body.auth_headers)
+    if retest_of is not None:
+        config[RETEST_KEY] = str(retest_of.id)
 
     scan = Scan(
         project_id=project.id,
@@ -203,7 +212,8 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     audit(db, request, "scan.start", actor=user, organization_id=project.organization_id,
           target_type="scan", target_id=scan.id,
           data={"engine": body.engine.value, "private_repo_token": body.access_token is not None,
-                "mode": config.get("mode"), "target": config.get("target"), "auth_headers": sorted(headers)})
+                "mode": config.get("mode"), "target": config.get("target"), "auth_headers": sorted(headers),
+                "retest_of": config.get(RETEST_KEY)})
     db.commit()
 
     if body.access_token is not None and wants_source(scanner, config):
@@ -216,6 +226,42 @@ def start_scan(project_id: uuid.UUID, body: ScanIn, request: Request, user: Curr
     run_scan.delay(str(scan.id))
     db.refresh(scan)
     return ScanOut.model_validate(scan)
+
+
+@router.get("/findings/{finding_id}/retests", response_model=RetestInfo)
+def retest_info(finding_id: uuid.UUID, user: CurrentUser, db: DB) -> dict:
+    """Whether this finding can be retested, what must be supplied again, and earlier retests."""
+    finding = finding_for(db, user, finding_id)
+    scans = history(db, finding.project_id, {str(finding_id)}).get(str(finding_id), [])
+    return retest_plan(finding, last_scan(db, finding)) | {
+        "history": [{"scan_id": s.id, "status": s.status, "created_at": s.created_at, "finished_at": s.finished_at,
+                     "result": ((s.summary or {}).get("retest") or {}).get("result"),
+                     "detail": ((s.summary or {}).get("retest") or {}).get("detail") or s.error} for s in scans]}
+
+
+@router.post("/findings/{finding_id}/retest", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED)
+def retest(finding_id: uuid.UUID, body: RetestIn, request: Request, user: CurrentUser, db: DB) -> ScanOut:
+    """Run the scan that found this issue again, with the same settings, and record the answer for it."""
+    finding = finding_for(db, user, finding_id, Role.MEMBER)
+    before = last_scan(db, finding)
+    how = retest_plan(finding, before)
+    if not how["possible"]:
+        raise _unprocessable(how["reason"])
+    if "login" in how["needs"] and not body.auth_headers:
+        raise _unprocessable("This was found while logged in: pass the login header again (it is never stored)")
+    if "upload" in how["needs"] and body.upload_id is None:
+        raise _unprocessable("This was found in an uploaded ZIP: upload the fixed code to retest it")
+    running = history(db, finding.project_id, {str(finding_id)}).get(str(finding_id), [])
+    if any(not s.status.is_terminal for s in running):
+        raise HTTPException(status.HTTP_409_CONFLICT, "A retest of this issue is already running")
+    config = dict(before.config or {})
+    if "target" in config:
+        config["target_url"] = config.pop("target")  # validated again: the domain may have been removed since
+    if body.upload_id is not None and "source" in config:
+        config["source"] = {"type": "upload", "upload_id": str(body.upload_id)}
+    return _start(db.get(Project, finding.project_id),
+                  ScanIn(engine=finding.engine, config=config, access_token=body.access_token,
+                         auth_headers=body.auth_headers), request, user, db, retest_of=finding)
 
 
 @router.get("/projects/{project_id}/scans", response_model=Page[ScanOut])

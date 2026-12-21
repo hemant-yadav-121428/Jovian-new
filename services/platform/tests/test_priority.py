@@ -113,6 +113,25 @@ def test_one_upgrade_is_one_issue():
     assert len(issues) == 2
 
 
+def test_upgrade_advice_never_downgrades_another_copy():
+    """minimist 0.0.10 and 1.2.0 installed side by side used to give "upgrade from 0.0.10, 1.2.0 to 0.2.4"."""
+    issues = prioritize([package("CVE-1", "minimist", "0.0.10, 1.2.0", fixed="0.2.4, 1.2.6"),
+                         package("CVE-2", "minimist", "0.0.10", fixed="0.2.1, 1.2.3")])
+    assert len(issues) == 1  # one package, one piece of work, whatever the versions
+    assert issues[0].action == "Upgrade minimist: 0.0.10 to 0.2.4; 1.2.0 to 1.2.6"
+    partly = prioritize([package("CVE-1", "a", "1.0.0, 2.0.0", fixed="1.0.1")])[0]
+    assert partly.action == "Upgrade a from 1.0.0 to 1.0.1. No full fix yet for 2.0.0"
+    assert upgrade_target("2.4.24", [">=2.6.0"]) == "2.6.0"
+
+
+def test_a_malicious_package_is_called_that():
+    mal = finding("sca", "MAL-1", "critical", title="Malicious package: evil 1.0.0", extra={"malicious": True},
+                  location={"kind": "package", "ecosystem": "npm", "name": "evil", "version": "1.0.0"})
+    issue = prioritize([mal, package("CVE-1", "evil", "1.0.0", fixed="1.0.1")])[0]
+    assert issue.title == "Malicious package: evil 1.0.0 (and 1 known vulnerability)"
+    assert issue.action.startswith("Remove evil 1.0.0 now")
+
+
 def test_upgrade_target():
     assert upgrade_target("4.17.4", ["4.17.12", "4.17.21, 5.0.1"]) == "4.17.21"
     assert upgrade_target("1.2.0", ["2.0.0"]) == "2.0.0"  # only a new major fixes it
