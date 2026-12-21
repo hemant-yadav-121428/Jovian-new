@@ -413,8 +413,24 @@ accuracy measurement are missing. In order:
     - **Container-image scanning** (`trivy image`): registry auth and image pulls are the real work.
     - A **scheduled** background re-check that alerts automatically (today it's on-demand).
     - Python import-name → package-name mapping, to make Python reachability confident too.
-- [ ] 5. Logic-flaw review (IDOR, missing authorization, mass assignment) guided by the threat model;
-      "suspected" until proved.
+- [x] 5. Logic-flaw review (2026-12-21). New engine `logic` (`jovian/logic_review/`), needs the AI key.
+      - An AI reads the routes, controllers, auth middleware and data models and reasons about **intent**:
+        object-level authorization (IDOR), function-level authorization, mass assignment, CSRF, open
+        redirects, broken auth / password reset / sessions, privilege escalation, missing rate limits,
+        sensitive data in responses, business-logic bypasses. It is told NOT to report injection/XSS/crypto
+        (other engines' job).
+      - **Guided by the threat model:** the latest model's access-control / CSRF / redirect / mass-assignment
+        threats are passed as hints to confirm or rule out — so the CSRF and open-redirect the threat model
+        couldn't see in step 1 get found from the code here.
+      - Every finding is **suspected** (`extra["suspected"]`, confidence): a lead to confirm, ranked just
+        below a scanner hit, since the pass reasons rather than matches. Output is validated against a fixed
+        catalogue; off-catalogue types and invented file paths are dropped. Code is untrusted data, fenced,
+        with secrets redacted before the model sees it.
+      - **UI:** a "Logic review" scan type, a Suspected badge, and a review panel on the finding.
+  - [ ] 5a. Still open:
+    - Confirm a suspected flaw automatically (e.g. drive the DAST proof flow against the route).
+    - Link each logic finding to the threat it confirms, and back to the threat-model element.
+    - Function-level data-flow to cut false positives on large codebases.
 - [ ] 6. Threat-model loop: threats linked to findings; ASVS requirements and test cases; fact-checks vs SBOM/DAST.
 - [ ] 7. VAPT-style report (scope, method, standards, evidence, reproduction, retest) and a retest button.
 - [ ] Later: AI-assisted pentest agent (strict scope, validated exploits, human sign-off).

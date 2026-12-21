@@ -46,6 +46,7 @@ export const ENGINE_LABEL: Record<Engine, string> = {
   sca: 'Dependencies (SCA)',
   dast: 'Web app (DAST)',
   threat_model: 'Threat model',
+  logic: 'Logic review',
   demo: 'Demo',
 };
 

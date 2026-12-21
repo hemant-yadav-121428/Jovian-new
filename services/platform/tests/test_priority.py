@@ -81,6 +81,15 @@ def test_unused_dependencies_rank_lower():
     assert any("Not imported anywhere" in r.text for r in unused.reasons)
 
 
+def test_suspected_logic_findings_are_marked_and_slightly_discounted():
+    confirmed = score_finding(code("CWE-639", "routes/users.js", taint_tracked=True))  # a scanner hit
+    suspected = score_finding(finding("logic", "logic.broken-object-level-authorization", "high",
+                                      cwe=["CWE-639"], location={"kind": "file", "path": "routes/users.js"},
+                                      extra={"suspected": True, "confidence": "low"}))
+    assert any("Suspected" in r.text for r in suspected.reasons)
+    assert suspected.score < confirmed.score
+
+
 def test_proved_website_findings_rank_above_unconfirmed_ones():
     proved = score_finding(web("zap.40018", "http://app/x", proved=True))
     unconfirmed = score_finding(web("zap.40018", "http://app/x", proved=False))

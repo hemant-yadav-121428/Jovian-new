@@ -264,6 +264,13 @@ def score_finding(f) -> Scored:
             reasons.append(Reason("The website scanner is confident", 5))
         elif confidence == "low":
             reasons.append(Reason("The website scanner has low confidence", -8))
+    if engine == "logic":
+        reasons.append(Reason("Suspected: flagged by AI logic review — confirm before fixing", -5))
+        confidence = str(extra.get("confidence") or "").lower()
+        if confidence == "high":
+            reasons.append(Reason("The review is confident", 4))
+        elif confidence == "low":
+            reasons.append(Reason("The review is unsure", -6))
     if engine == "threat_model":
         likelihood = str(extra.get("likelihood") or "").lower()
         if likelihood == "high":

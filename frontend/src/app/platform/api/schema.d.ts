@@ -733,7 +733,7 @@ export interface components {
          * Engine
          * @enum {string}
          */
-        Engine: "sast" | "sca" | "dast" | "threat_model" | "demo";
+        Engine: "sast" | "sca" | "dast" | "threat_model" | "logic" | "demo";
         /** FindingOut */
         FindingOut: {
             /**

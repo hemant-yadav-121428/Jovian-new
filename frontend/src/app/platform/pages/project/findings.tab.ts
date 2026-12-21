@@ -78,6 +78,7 @@ interface Proof {
                   @if (f.extra['kev']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">KEV</span> }
                   @if (f.extra['malicious']) { <span class="ml-1 rounded bg-red-600 px-1 text-white">Malicious</span> }
                   @if (f.extra['proved'] === true) { <span class="ml-1 rounded bg-emerald-600 px-1 text-white">Proved</span> }
+                  @if (f.extra['suspected'] === true) { <span class="ml-1 rounded bg-amber-500 px-1 text-white">Suspected</span> }
                   @if (f.extra['reachable'] === 'not_imported') { <span class="ml-1 rounded bg-slate-200 px-1 text-slate-600 dark:bg-slate-700 dark:text-slate-300">Unused</span> }
                   @if (aiVerdict(f); as v) { <span class="ml-1 rounded px-1" [class]="v === 'false_positive' ? 'bg-slate-200 dark:bg-slate-700' : 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'">AI: {{ v.replace('_', ' ') }}</span> }
                 </div>
@@ -141,6 +142,12 @@ interface Proof {
             </div>
           }
           @if (f.extra['attack'] && !proof(f)) { <div><h3 class="j-label">Attack sent</h3><pre class="overflow-x-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{{ f.extra['attack'] }}</pre></div> }
+          @if (f.extra['review'] === 'ai-logic') {
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/40">
+              <h3 class="j-label flex items-center gap-2"><span class="rounded bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">Suspected</span> AI logic review{{ f.extra['confidence'] ? ' · ' + f.extra['confidence'] + ' confidence' : '' }}</h3>
+              <p class="mt-1 text-sm">Found by reading the code for logic and access-control bugs, not by a fixed pattern. Confirm it against the code before fixing.</p>
+            </div>
+          }
           @if (f.remediation) { <div><h3 class="j-label">How to fix</h3><p class="whitespace-pre-line">{{ f.remediation }}</p></div> }
           @if (f.extra['ai_triage']; as ai) {
             <div class="rounded-lg border border-violet-200 bg-violet-50 p-3 dark:border-violet-900 dark:bg-violet-950/40">
@@ -214,7 +221,7 @@ export class FindingsTab implements OnInit {
   protected severities: Severity[] = SEVERITIES;
   protected statuses: FindingStatus[] = FINDING_STATUSES;
   protected triageStatuses: FindingStatus[] = ['open', 'triaged', 'false_positive', 'accepted_risk'];
-  protected engines: Engine[] = ['sast', 'sca', 'dast', 'threat_model'];
+  protected engines: Engine[] = ['sast', 'sca', 'dast', 'threat_model', 'logic'];
   protected engineLabel = ENGINE_LABEL;
   protected statusLabel = STATUS_LABEL;
   protected size = 50;

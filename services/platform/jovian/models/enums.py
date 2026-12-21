@@ -22,6 +22,7 @@ class Engine(enum.StrEnum):
     SCA = "sca"
     DAST = "dast"
     THREAT_MODEL = "threat_model"
+    LOGIC = "logic"  # AI logic/access-control review (findings marked "suspected")
     DEMO = "demo"  # built-in scanner used to exercise the pipeline
 
 

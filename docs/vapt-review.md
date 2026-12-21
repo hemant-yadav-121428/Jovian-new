@@ -250,6 +250,29 @@ matters, and catches risks a CVE feed misses. New package `jovian/sca/`.
 - **Still missing** (plan step 4a): function-level reachability and govulncheck for Go, container-image
   scanning, and a scheduled background re-check.
 
+## 5e. Step 5 done: logic-flaw review (2026-12-21)
+
+Scanners find what has a shape — injection, weak crypto, known CVEs. They can't tell whether a handler
+that loads a record checks you're allowed to see it, or whether an update lets you set your own `isAdmin`.
+Those are the bugs that actually get apps breached, and they're invisible to pattern matching. New engine
+`logic` (`jovian/logic_review/`) adds an AI reviewer for them.
+
+- **What it looks for:** object-level authorization (IDOR/BOLA), function-level authorization, mass
+  assignment, CSRF, open redirects, broken authentication / password reset / session handling, privilege
+  escalation, missing rate limits, sensitive data in responses, and business-logic bypasses. It is
+  explicitly told **not** to report injection, XSS, weak crypto or secrets — the other engines own those,
+  so the two don't fight.
+- **Guided by the threat model.** The latest model's relevant threats (access control, CSRF, redirect,
+  mass assignment…) are handed to the review as hints to confirm or rule out. This closes the gap from
+  step 1: the threat model sees the architecture, not the code, so it couldn't tell whether CSRF
+  protection was actually off or a redirect was actually unvalidated — the code review can.
+- **Honest about certainty.** Every finding is **suspected**, with a confidence — a lead for a human, not
+  a proven bug. It ranks just below a scanner hit. Output is validated against a fixed catalogue (wrong
+  types and invented file paths are dropped), and code is fenced as untrusted data with secrets redacted
+  before the model sees it.
+- **Still missing** (plan step 5a): auto-confirming a suspected flaw (e.g. via the DAST proof flow),
+  linking each finding to the threat and element it confirms, and data-flow to cut false positives.
+
 ## 6. Things not to do
 - Don't add more scanners or areas (IaC, cloud, mobile) before the four engines are measured and ranked;
   breadth without accuracy is what makes alert-heavy tools unpopular.

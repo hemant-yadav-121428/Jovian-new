@@ -11,6 +11,7 @@ const DESCRIPTIONS: Partial<Record<Engine, string>> = {
   sca: 'Finds known vulnerabilities in your dependencies (Trivy), with exploit data and an SBOM.',
   dast: 'Tests the running website (ZAP + nuclei). Only verified domains can be scanned.',
   threat_model: 'AI builds an architecture model from the code and lists STRIDE threats.',
+  logic: 'AI reviews the code for logic and access-control bugs scanners miss (IDOR, missing authorization, mass assignment). Findings are marked “suspected” to confirm.',
   demo: 'Sample findings, for trying the platform out.',
 };
 
@@ -141,7 +142,7 @@ export class NewScanComponent {
   protected error = signal<string | null>(null);
   protected needsCode = computed(() => {
     const e = this.engine();
-    return e === 'sast' || e === 'sca' || (e === 'threat_model' && !this.fromModel);
+    return e === 'sast' || e === 'sca' || e === 'logic' || (e === 'threat_model' && !this.fromModel);
   });
 
   sourceType: 'repo' | 'upload' = 'repo';
